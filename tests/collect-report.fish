@@ -49,15 +49,18 @@ else
 end
 
 section "Journal Hyprland (erreurs et plugin, 80 dernières lignes)"
-set -l log $XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log
-if test -f $log
-    run "grep -iE 'error|warn|plugin|crash|egl|dmabuf' $log | tail -n 80"
+set -l log "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log"
+if test -n "$HYPRLAND_INSTANCE_SIGNATURE" -a -f "$log"
+    run "grep -iE 'error|warn|plugin|crash|egl|dmabuf' \"$log\" | tail -n 80"
 else
     echo "journal non trouvé : $log" >> $out
 end
 
 section "Rapports de plantage"
-set -l crashes (ls -t ~/.cache/hyprland/hyprlandCrashReport*.txt 2>/dev/null | head -n 3)
+set -l crashes ~/.cache/hyprland/hyprlandCrashReport*.txt
+if test (count $crashes) -gt 0
+    set crashes (ls -t $crashes | head -n 3)
+end
 if test (count $crashes) -gt 0
     for c in $crashes
         echo "### $c" >> $out

@@ -31,10 +31,16 @@ for i in (seq $n)
         echo "FAIL  cycle $i : load=$l unload=$u"
         exit 1
     end
-    if not test -d /proc/$pid
+    if not test -d /proc/$pid; or grep -q '^State:.*Z' /proc/$pid/status
         echo "FAIL  Hyprland (pid $pid) a disparu au cycle $i"
         exit 1
     end
+end
+
+sleep 1
+if not test -d /proc/$pid; or grep -q '^State:.*Z' /proc/$pid/status
+    echo "FAIL  Hyprland (pid $pid) a disparu pendant ou juste après les cycles"
+    exit 1
 end
 
 set -l fd1 (count /proc/$pid/fd/*)

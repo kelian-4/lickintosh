@@ -24,7 +24,7 @@ commit et dans son compte rendu **ce qui a été vérifié et ce qui ne l'a pas 
 | A2 | `cmake` configure sans erreur ; compilation contre les en-têtes du commit de référence si possible, sinon le dire clairement | B |
 | A3 | Aucune API Hyprland utilisée qui n'existe pas au commit de référence (vérifié par `grep` dans le source cloné au commit exact) | B |
 | A4 | Aucun secret (PAT, clés) dans l'arbre ni dans l'historique : `git grep -nE 'ghp_|github_pat_'` vide | B |
-| A5 | Scripts fish : `fish -n fichier.fish` (non disponible côté Claude, voir B1) | M |
+| A5 | Scripts fish : `fish -n` puis exécution contre un faux `hyprctl` et un faux processus Hyprland (chemins de succès et d'échec). Fait avec fish 3.7 ; la version de Kelian peut différer, d'où B1 | M |
 | A6 | Chaque commit : message descriptif, auteur `claude`, aucun trailer, branche `dev` uniquement | B |
 | A7 | Le plugin refuse proprement de se charger si le commit de Hyprland diffère de celui de compilation | B |
 | A8 | Toute ressource GL/EGL créée a sa libération (relecture : création ↔ destruction) | M |
