@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="lickintosh_blur_v1">
+  <copyright>
+    Protocole maison du plugin lickintosh-plugin. Réservé aux processus autorisés
+    (contrôle côté compositeur, voir docs/PROTOCOLE.md).
+  </copyright>
+
+  <interface name="lickintosh_blur_manager_v1" version="1">
+    <description summary="accès aux scènes du compositeur">
+      Permet à un client autorisé de recevoir, sous forme de buffers dmabuf, la scène
+      rendue derrière un niveau de layer-shell d'un moniteur.
+    </description>
+
+    <enum name="level">
+      <description summary="niveau de la scène demandée">
+        Scène visible derrière les surfaces de ce niveau.
+      </description>
+      <entry name="bottom" value="0" summary="derrière les layers bottom : fond d'écran seul"/>
+      <entry name="top" value="1" summary="derrière les layers top : fond, bottom et fenêtres"/>
+      <entry name="overlay" value="2" summary="derrière les layers overlay : tout sauf overlay et popups"/>
+    </enum>
+
+    <enum name="error">
+      <entry name="unauthorized" value="0" summary="processus non autorisé"/>
+      <entry name="invalid_level" value="1" summary="niveau inconnu"/>
+      <entry name="unknown_output" value="2" summary="moniteur inconnu"/>
+    </enum>
+
+    <request name="destroy" type="destructor"/>
+
+    <request name="get_scene">
+      <description summary="demande le flux de scène d'un moniteur">
+        Crée un flux pour la scène derrière `level` sur le moniteur nommé `output`
+        (nom Hyprland, par exemple DP-1). Erreur de protocole si le processus n'est pas autorisé.
+      </description>
+      <arg name="id" type="new_id" interface="lickintosh_blur_scene_v1"/>
+      <arg name="output" type="string" summary="nom du moniteur"/>
+      <arg name="level" type="uint" enum="level"/>
+    </request>
+  </interface>
+
+  <interface name="lickintosh_blur_scene_v1" version="1">
+    <description summary="flux de scène">
+      Le compositeur annonce deux buffers (index 0 et 1) avec `buffer`, puis envoie
+      `frame` quand un buffer contient une nouvelle image. Le buffer indiqué appartient au
+      client jusqu'à `release`. Si les deux buffers sont retenus, des images sont sautées.
+      Le contenu est complet (copie plein cadre) et prêt à lire à la réception de `frame`.
+    </description>
+
+    <enum name="flags" bitfield="true">
+      <entry name="y_inverted" value="1" summary="la première ligne de mémoire est le bas de l'image"/>
+    </enum>
+
+    <enum name="failure">
+      <entry name="unsupported" value="0" summary="export dmabuf impossible sur ce GPU/pilote"/>
+      <entry name="output_removed" value="1" summary="moniteur retiré"/>
+      <entry name="plugin_unloaded" value="2" summary="plugin déchargé"/>
+      <entry name="gpu_error" value="3" summary="erreur GL/EGL"/>
+    </enum>
+
+    <request name="destroy" type="destructor"/>
+
+    <request name="release">
+      <description summary="rend un buffer au compositeur"/>
+      <arg name="index" type="uint"/>
+    </request>
+
+    <event name="reset">
+      <description summary="les buffers annoncés précédemment sont invalides">
+        Envoyé avant une nouvelle annonce (changement de taille). Le client doit
+        fermer ses imports et ses descripteurs.
+      </description>
+    </event>
+
+    <event name="buffer">
+      <description summary="annonce un buffer dmabuf (un seul plan)"/>
+      <arg name="index" type="uint"/>
+      <arg name="fd" type="fd"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="stride" type="uint"/>
+      <arg name="offset" type="uint"/>
+      <arg name="format" type="uint" summary="DRM fourcc"/>
+      <arg name="modifier_hi" type="uint"/>
+      <arg name="modifier_lo" type="uint"/>
+      <arg name="flags" type="uint" enum="flags"/>
+    </event>
+
+    <event name="frame">
+      <description summary="un buffer contient une nouvelle image"/>
+      <arg name="index" type="uint"/>
+      <arg name="serial" type="uint"/>
+      <arg name="tv_sec_hi" type="uint"/>
+      <arg name="tv_sec_lo" type="uint"/>
+      <arg name="tv_nsec" type="uint"/>
+    </event>
+
+    <event name="failed">
+      <description summary="le flux est terminé, ce proxy n'enverra plus rien"/>
+      <arg name="reason" type="uint" enum="failure"/>
+    </event>
+  </interface>
+</protocol>

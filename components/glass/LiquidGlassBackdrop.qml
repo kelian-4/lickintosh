@@ -25,12 +25,18 @@ Item {
     property bool instantReveal: false
     property int captureInterval: 400
 
+    // Scène exportée par le plugin Hyprland (niveau de layer sous lequel le verre est affiché :
+    // "bottom", "top" ou "overlay"). Sans plugin ni module, la chaîne d'origine est utilisée.
+    property bool useCompositorScene: ShellConfig.options.glass.compositorScene
+    property string sceneLevel: "top"
+    readonly property bool compositorScene: pluginLoader.item !== null && pluginLoader.item.ok
+
     property real blurRadius: Theme.glassValue(root.element, "blurRadius")
     property real blurDownscale: 0.5
     property real aa: GlassTracker.backdropScale
 
     readonly property Item blurSource: blurFinal
-    readonly property bool captureSettled: warm && (!captureWindows || (windowsLoader.item !== null && windowsLoader.item.latched))
+    readonly property bool captureSettled: warm && (compositorScene || !captureWindows || (windowsLoader.item !== null && windowsLoader.item.latched))
     readonly property string shaderDir: Quickshell.shellDir + "/assets/shaders/liquidglass/"
 
     function registerQuad(q) {
@@ -98,7 +104,19 @@ Item {
         width: root.screenSize.width
         height: root.screenSize.height
 
+        Loader {
+            id: pluginLoader
+            anchors.fill: parent
+            active: root.useCompositorScene && root.monitorName !== ""
+            source: "PluginScene.qml"
+            onLoaded: {
+                item.output = Qt.binding(function () { return root.monitorName })
+                item.level = Qt.binding(function () { return root.sceneLevel })
+            }
+        }
+
         WallpaperCrossfade {
+            visible: !root.compositorScene
             anchors.fill: parent
             path: root.wallpaperPath
             targetSize: Qt.size(scene.width, scene.height)
@@ -106,6 +124,7 @@ Item {
 
         DesktopSnapshot {
             anchors.fill: parent
+            visible: !root.compositorScene
             shown: root.showDesktopItems
             widgetsShown: root.showDesktopWidgets
         }
@@ -113,7 +132,7 @@ Item {
         Loader {
             id: windowsLoader
             anchors.fill: parent
-            active: root.captureWindows
+            active: root.captureWindows && !root.compositorScene
             sourceComponent: GlassWindows {
                 monitorName: root.monitorName
                 region: root.captureRegion

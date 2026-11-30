@@ -50,6 +50,13 @@ if [ -z "${QS_ICON_THEME:-}" ]; then
         fi
     done
 fi
+# Module QML optionnel Lickintosh.Blur (scène du compositeur via le plugin Hyprland, voir tools/blur-qml)
+for blur_dir in "$HOME/.local/lib/lickintosh/qml"; do
+    if [ -d "$blur_dir/Lickintosh/Blur" ]; then
+        export QML_IMPORT_PATH="$blur_dir${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+        break
+    fi
+done
 export QT_LOGGING_RULES="${QT_LOGGING_RULES:-qt.multimedia.ffmpeg*=false}"
 export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="${QT_FFMPEG_DECODING_HW_DEVICE_TYPES:-vaapi,cuda}"
 
