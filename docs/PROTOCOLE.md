@@ -1,0 +1,64 @@
+# Protocole `lickintosh_blur_v1`
+
+Définition : `protocol/lickintosh-blur-v1.xml`. Protocole maison, réservé au processus du shell.
+
+## Principe
+
+1. Le client lie `lickintosh_blur_manager_v1` et appelle `get_scene(output, level)`.
+2. Le compositeur crée deux buffers dmabuf (index 0 et 1), les annonce avec `buffer`
+   (descripteur, taille, stride, format DRM, modificateur, drapeaux).
+3. À chaque image rendue, le compositeur copie la scène dans un buffer libre et envoie
+   `frame(index, serial, horodatage)`. Le contenu est prêt à lire à ce moment-là.
+4. Le buffer appartient au client jusqu'à `release(index)`. Si les deux sont retenus, le
+   compositeur saute des images (le client a du retard) ; la suivante est complète.
+5. Changement de taille : `reset` puis nouvelle annonce `buffer`. Le client ferme ses imports.
+6. `failed(reason)` termine le flux. Le client peut envoyer `destroy` sans erreur, même après
+   le déchargement du plugin.
+
+## Niveaux
+
+| Niveau | Contenu de la scène | Point de capture |
+|---|---|---|
+| `bottom` | fond d'écran seul | après le fond, avant les layers bottom (`RENDER_POST_WALLPAPER`) |
+| `top` | fond, layers bottom, fenêtres | après les fenêtres (`RENDER_POST_WINDOWS`) |
+| `overlay` | tout sauf layers overlay et popups | juste avant le premier layer overlay (accroche de `renderLayer`), repli `RENDER_LAST_MOMENT` |
+
+## Format des buffers
+
+- Alloués par GBM : `ARGB8888`, **linéaires**, **un seul plan** (importables par tout pilote).
+- `flags` bit 0 `y_inverted` : la première ligne de mémoire est le bas de l'image.
+- Un plugin ne sait pas ce que les clients feront du buffer : il ne le modifie plus après `frame`
+  tant qu'il n'est pas relâché.
+
+## Synchronisation (v1)
+
+Le compositeur attend la fin de la copie GPU (`glFinish`) avant d'envoyer `frame`. Simple et
+correct ; coûte un arrêt du fil de rendu pendant la copie. Amélioration prévue : fence native
+(`EGL_ANDROID_native_fence_sync`) transmise avec `frame`.
+
+## Coût et effets sur le rendu
+
+Tant qu'au moins un flux existe pour un (moniteur, niveau), Hyprland :
+- redessine l'image **en entier** à chaque image rendue (`requiresFullDamage`) ;
+- ne saute plus les éléments masqués (`disableSimplification`) pour que la scène soit complète.
+
+Sans flux, aucun élément n'est ajouté et le plugin ne coûte rien (test F4).
+
+## Sécurité
+
+- Le contrôle est fait **dans le compositeur**, à chaque `get_scene` : l'UID doit être celui de
+  la session et le nom de l'exécutable (`/proc/<pid>/exe`) ou `comm` doit figurer dans la liste
+  autorisée (par défaut `quickshell`). Les préfixes `.` et suffixes `-wrapped` des
+  enveloppes Nix sont ignorés.
+- Sinon : erreur de protocole `unauthorized`, le client est déconnecté.
+- Liste : variable d'environnement `LICKINTOSH_BLUR_ALLOW` (séparée par des virgules), ou
+  en Lua `hl.plugin.lickintosh_blur.allow("blurdump")` / `.deny(...)` / `.status()`.
+- Limite : ce contrôle protège contre les clients quelconques ou les bacs à sable. Un processus
+  hostile du même utilisateur peut renommer son exécutable ; il pourrait de toute façon
+  capturer l'écran avec `grim` ou `ptrace` le shell.
+
+## Déchargement
+
+Le code du plugin est épinglé en mémoire (`RTLD_NODELETE`) pour que des ressources Wayland de
+clients encore vivantes ne pointent jamais vers du code déchargé. À `plugin unload`, les clients
+reçoivent `failed(plugin_unloaded)` ; un nouveau `get_scene` obtient aussitôt le même `failed`.

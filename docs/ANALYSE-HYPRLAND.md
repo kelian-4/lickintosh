@@ -41,8 +41,9 @@ Tout ce qui est marqué **HYPOTHÈSE** doit être validé par un test (`TESTS.md
 4. **Passe simplifiée et dommages partiels.** La passe ne redessine que les zones
    endommagées et écarte les éléments masqués par des surfaces opaques. Une copie peut
    donc être partielle. À tester explicitement.
-5. Export dmabuf d'une texture GL via EGL (`eglCreateImage` + export dmabuf) ;
-   `GLTexture` expose `m_texID` et `m_eglImage`. À prototyper.
+5. Buffers exportables : alloués par GBM (linéaires, un plan) à partir du descripteur DRM de
+   l'allocateur d'Aquamarine, importés en GL (`EGL_LINUX_DMA_BUF_EXT`) pour recevoir la copie.
+   Choisi plutôt que l'export EGL de Mesa (`EGL_MESA_image_dma_buf_export`), propre à Mesa.
 6. Aucun zéro-copie existant : le buffer exposé sera une copie ou une capture dédiée.
 
 ## Réponses provisoires aux questions ouvertes
