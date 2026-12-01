@@ -661,6 +661,13 @@ Scope {
 
     property string hourPickerPath: ""
 
+    function calcErrorText(r) {
+        var s = I18n.tr(r.error)
+        var a = r.args || []
+        for (var i = 0; i < a.length; i++) s = s.split("%" + (i + 1)).join(a[i])
+        return s
+    }
+
     function applyHours(path, hours) {
         for (var i = 0; i < hours.length; i++) ShellConfig.options.wallpaper.hourly["h" + hours[i]] = path
         root.hourPickerPath = ""
@@ -920,7 +927,7 @@ Scope {
                         if (calcRes.ok) {
                             sections.push({ title: "Calculatrice", items: [{ title: calcRes.display, description: "Entrée pour copier", icon: "accessories-calculator", isCalc: true, value: calcRes.display }] })
                         } else {
-                            sections.push({ title: "Calculatrice", items: [{ title: calcRes.error, description: "Expression invalide", icon: "dialog-error", isCalcError: true }] })
+                            sections.push({ title: "Calculatrice", items: [{ title: root.calcErrorText(calcRes), description: "Expression invalide", icon: "dialog-error", isCalcError: true }] })
                         }
                     }
 
@@ -945,7 +952,7 @@ Scope {
                                 if (calcRes2.ok) {
                                     out.push({ title: calcRes2.display, description: "Calculatrice (Entrée pour copier)", icon: "accessories-calculator", isCalc: true, value: calcRes2.display })
                                 } else {
-                                    out.push({ title: calcRes2.error, description: "Expression invalide", icon: "dialog-error", isCalcError: true })
+                                    out.push({ title: root.calcErrorText(calcRes2), description: "Expression invalide", icon: "dialog-error", isCalcError: true })
                                 }
                             }
                         }

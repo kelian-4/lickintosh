@@ -793,5 +793,19 @@
  "Micro : %1": "Microphone: %1",
  "Notes · %1": "Notes · %1",
  "Source d'alimentation : %1": "Power source: %1",
- "Session ↓%1 ↑%2 Go": "Session ↓%1 ↑%2 GB"
+ "Session ↓%1 ↑%2 Go": "Session ↓%1 ↑%2 GB",
+ "Nombre invalide : %1": "Invalid number: %1",
+ "Caractère non reconnu : '%1'": "Unrecognized character: '%1'",
+ "La factorielle n'est définie que pour les entiers positifs": "Factorial is only defined for non-negative integers",
+ "Nombre trop grand pour la factorielle": "Number too large for factorial",
+ "Division par zéro": "Division by zero",
+ "Expression incomplète": "Incomplete expression",
+ "Parenthèse fermante manquante": "Missing closing parenthesis",
+ "Fonction inconnue : %1": "Unknown function: %1",
+ "'%1' est une fonction, utilisez %1(...)": "'%1' is a function, use %1(...)",
+ "Symbole inconnu : '%1'": "Unknown symbol: '%1'",
+ "Expression invalide près de '%1'": "Invalid expression near '%1'",
+ "Expression vide": "Empty expression",
+ "Caractères inattendus après l'expression : '%1'": "Unexpected characters after the expression: '%1'",
+ "Résultat indéfini": "Undefined result"
 }

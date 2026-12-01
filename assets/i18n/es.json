@@ -1073,5 +1073,19 @@
  "Micro : %1": "Micrófono: %1",
  "Notes · %1": "Notas · %1",
  "Source d'alimentation : %1": "Fuente de alimentación: %1",
- "Session ↓%1 ↑%2 Go": "Sesión ↓%1 ↑%2 GB"
+ "Session ↓%1 ↑%2 Go": "Sesión ↓%1 ↑%2 GB",
+ "Nombre invalide : %1": "Número no válido: %1",
+ "Caractère non reconnu : '%1'": "Carácter no reconocido: '%1'",
+ "La factorielle n'est définie que pour les entiers positifs": "El factorial solo está definido para enteros no negativos",
+ "Nombre trop grand pour la factorielle": "Número demasiado grande para el factorial",
+ "Division par zéro": "División por cero",
+ "Expression incomplète": "Expresión incompleta",
+ "Parenthèse fermante manquante": "Falta el paréntesis de cierre",
+ "Fonction inconnue : %1": "Función desconocida: %1",
+ "'%1' est une fonction, utilisez %1(...)": "'%1' es una función, usa %1(...)",
+ "Symbole inconnu : '%1'": "Símbolo desconocido: '%1'",
+ "Expression invalide près de '%1'": "Expresión no válida cerca de '%1'",
+ "Expression vide": "Expresión vacía",
+ "Caractères inattendus après l'expression : '%1'": "Caracteres inesperados después de la expresión: '%1'",
+ "Résultat indéfini": "Resultado indefinido"
 }

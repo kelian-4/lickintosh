@@ -1,5 +1,11 @@
 .pragma library
 
+function calcErr(tpl) {
+    var e = new Error(tpl)
+    e.args = Array.prototype.slice.call(arguments, 1)
+    return e
+}
+
 var CONSTANTS = {
     pi: Math.PI,
     tau: Math.PI * 2,
@@ -54,7 +60,7 @@ function tokenize(input) {
                 while (i < n && input[i] >= "0" && input[i] <= "9") i++
             }
             var raw = input.slice(start, i)
-            if ((raw.match(/\./g) || []).length > 1) throw new Error("Nombre invalide : " + raw)
+            if ((raw.match(/\./g) || []).length > 1) throw calcErr("Nombre invalide : %1", raw)
             tokens.push({ type: "num", value: parseFloat(raw) })
             continue
         }
@@ -71,7 +77,7 @@ function tokenize(input) {
             i++
             continue
         }
-        throw new Error("Caractère non reconnu : '" + c + "'")
+        throw calcErr("Caractère non reconnu : '%1'", c)
     }
     return tokens
 }
@@ -172,20 +178,20 @@ function parse(tokens) {
                 next()
                 if (FUNCTIONS.hasOwnProperty(t.value)) return FUNCTIONS[t.value](args[0])
                 if (MULTI_FUNCTIONS.hasOwnProperty(t.value)) return MULTI_FUNCTIONS[t.value].apply(null, args)
-                throw new Error("Fonction inconnue : " + t.value)
+                throw calcErr("Fonction inconnue : %1", t.value)
             }
             if (CONSTANTS.hasOwnProperty(t.value)) return CONSTANTS[t.value]
             if (FUNCTIONS.hasOwnProperty(t.value) || MULTI_FUNCTIONS.hasOwnProperty(t.value)) {
-                throw new Error("'" + t.value + "' est une fonction, utilisez " + t.value + "(...)")
+                throw calcErr("'%1' est une fonction, utilisez %1(...)", t.value)
             }
-            throw new Error("Symbole inconnu : '" + t.value + "'")
+            throw calcErr("Symbole inconnu : '%1'", t.value)
         }
-        throw new Error("Expression invalide près de '" + t.value + "'")
+        throw calcErr("Expression invalide près de '%1'", t.value)
     }
 
     if (tokens.length === 0) throw new Error("Expression vide")
     var result = parseExpression()
-    if (pos < tokens.length) throw new Error("Caractères inattendus après l'expression : '" + tokens[pos].value + "'")
+    if (pos < tokens.length) throw calcErr("Caractères inattendus après l'expression : '%1'", tokens[pos].value)
     return result
 }
 
@@ -206,6 +212,6 @@ function evaluate(expr) {
         var result = parse(tokens)
         return { ok: true, value: result, display: formatResult(result) }
     } catch (e) {
-        return { ok: false, error: e.message || "Expression invalide" }
+        return { ok: false, error: e.message || "Expression invalide", args: e.args || [] }
     }
 }
