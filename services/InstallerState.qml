@@ -185,6 +185,7 @@ Singleton {
 
     Process {
         id: runner
+        environment: ({ LICKINTOSH_LANG: I18n.lang })
         stdout: SplitParser { onRead: d => root.onLine(d) }
         stderr: SplitParser { onRead: d => root.onLine(d) }
         onExited: (code, status) => {
@@ -234,6 +235,7 @@ Singleton {
 
     Process {
         id: depsProc
+        environment: ({ LICKINTOSH_LANG: I18n.lang })
         stdout: SplitParser {
             onRead: line => {
                 var m = /^\[exit (\d+)\]$/.exec(line)
