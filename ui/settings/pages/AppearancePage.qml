@@ -98,7 +98,7 @@ ContentPage {
             anchors.top: _preview.bottom
             anchors.topMargin: 8
             anchors.horizontalCenter: _preview.horizontalCenter
-            text: tile.label
+            text: I18n.tr(tile.label)
             font.pixelSize: 12
             font.weight: tile.selected ? Font.DemiBold : Font.Normal
             gray: !tile.selected
@@ -153,7 +153,7 @@ ContentPage {
             id: _numComp
 
             ParamSlider {
-                text: param.spec.label
+                text: I18n.tr(param.spec.label)
                 from: param.spec.min
                 to: param.spec.max
                 decimals: param.spec.type === "int" ? 0 : (param.spec.max <= 2 ? 3 : 1)
@@ -168,7 +168,7 @@ ContentPage {
             id: _boolComp
 
             ParamSwitch {
-                text: param.spec.label
+                text: I18n.tr(param.spec.label)
                 source: Theme.blurValue(param.spec.key) === true
                 onCommitted: function(v) { Theme.setBlurParam(param.spec.key, v) }
             }
@@ -347,7 +347,7 @@ ContentPage {
                     CFText {
                         id: _chipText
                         anchors.centerIn: parent
-                        text: chip.modelData.name
+                        text: I18n.tr(chip.modelData.name)
                         font.pixelSize: 12
                         color: root.glassTarget === chip.modelData.id ? Theme.onAccent : Theme.textPrimary
                     }
@@ -370,7 +370,7 @@ ContentPage {
                 required property var modelData
 
                 Layout.fillWidth: true
-                text: gs.modelData.label
+                text: I18n.tr(gs.modelData.label)
                 from: gs.modelData.min
                 to: gs.modelData.max
                 decimals: gs.modelData.max <= 2 ? 2 : 1
@@ -433,7 +433,7 @@ ContentPage {
 
                     required property var modelData
 
-                    label: presetTile.modelData.name
+                    label: I18n.tr(presetTile.modelData.name)
                     selected: Theme.blurPreset === presetTile.modelData.id
                     palette: "glass"
                     windowTint: "#a0101010"
@@ -446,7 +446,7 @@ ContentPage {
         CFText {
             Layout.fillWidth: true
             visible: Theme.compositorBlur && Theme.blurPresetData !== null
-            text: Theme.blurPresetData ? Theme.blurPresetData.description : ""
+            text: Theme.blurPresetData ? I18n.tr(Theme.blurPresetData.description) : ""
             font.pixelSize: 12
             gray: true
             wrapMode: Text.WordWrap
@@ -455,7 +455,7 @@ ContentPage {
         CFText {
             Layout.fillWidth: true
             visible: Theme.compositorBlur && ShellConfig.options.appearance.blurStatus.length > 0
-            text: ShellConfig.options.appearance.blurStatus === "ok" ? "Hyprland a accepté le préréglage et les règles de couches." : "Hyprland a répondu : " + ShellConfig.options.appearance.blurStatus
+            text: ShellConfig.options.appearance.blurStatus === "ok" ? I18n.tr("Hyprland a accepté le préréglage et les règles de couches.") : I18n.tr("Hyprland a répondu : %1").replace("%1", ShellConfig.options.appearance.blurStatus)
             font.pixelSize: 12
             color: ShellConfig.options.appearance.blurStatus === "ok" ? Theme.textSecondary : "#ff453a"
             wrapMode: Text.WordWrap
@@ -529,7 +529,7 @@ ContentPage {
     }
 
     ContentSection {
-        title: Theme.blurPresetData ? "Réglages " + Theme.blurPresetData.name : ""
+        title: Theme.blurPresetData ? I18n.tr("Réglages %1").replace("%1", I18n.tr(Theme.blurPresetData.name)) : ""
         visible: Theme.variantSpecList.length > 0
 
         Repeater {

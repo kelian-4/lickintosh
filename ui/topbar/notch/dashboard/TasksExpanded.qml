@@ -94,7 +94,7 @@ Item {
                 font.family: "SF Pro Text"
             }
             Text {
-                text: root.pending.length === 0 ? "Tout est fait" : root.pending.length + " à faire"
+                text: root.pending.length === 0 ? I18n.tr("Tout est fait") : I18n.tr("%1 à faire").replace("%1", root.pending.length)
                 color: "#8A8A8A"
                 font.pixelSize: 15
                 font.family: "SF Pro Text"

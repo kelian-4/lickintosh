@@ -178,7 +178,7 @@ ContentPage {
             }
 
             CFText {
-                text: LockClockStyle.styleAt(root.cfg.clockStyle).name
+                text: I18n.tr(LockClockStyle.styleAt(root.cfg.clockStyle).name)
                 font.pixelSize: 12
                 gray: true
             }

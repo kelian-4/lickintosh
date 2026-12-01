@@ -405,7 +405,7 @@ ContentPage {
                 id: _actionRow
                 required property string modelData
                 Layout.fillWidth: true
-                text: modelData
+                text: I18n.tr(modelData)
                 checked: root._isActionEnabled(modelData)
                 onToggled: function(v) { root._setActionEnabled(_actionRow.modelData, v) }
             }

@@ -266,8 +266,8 @@ ContentPage {
 
             CFText {
                 text: AiConfig.keyringAvailable
-                          ? "Stockée dans le trousseau système (secret-tool)."
-                          : "Trousseau système indisponible — clé stockée en clair dans le fichier de config."
+                          ? I18n.tr("Stockée dans le trousseau système (secret-tool).")
+                          : I18n.tr("Trousseau système indisponible — clé stockée en clair dans le fichier de config.")
                 font.pixelSize: 11
                 gray: true
                 Layout.fillWidth: true

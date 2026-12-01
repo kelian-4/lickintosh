@@ -18,7 +18,7 @@ ContentPage {
                                                  ? BatteryHistoryState.screenUsage24h
                                                  : BatteryHistoryState.screenUsage10days
 
-    readonly property string _chargingStateLabel: BatteryHealthState.onBattery ? "Sur batterie" : "En charge"
+    readonly property string _chargingStateLabel: BatteryHealthState.onBattery ? I18n.tr("Sur batterie") : I18n.tr("En charge")
 
     ContentSection {
         RowLayout {

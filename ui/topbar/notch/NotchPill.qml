@@ -42,7 +42,7 @@ Item {
             case "bluetooth":      return NotchState.topUrgent ? NotchState.topUrgent.title : I18n.tr("Bluetooth")
             case "gamemode":       return "Game Mode"
             case "focus":          return "Focus"
-            case "capture-camera": return "Caméra active"
+            case "capture-camera": return I18n.tr("Caméra active")
             case "capture-mic":    return "Micro actif"
             default:               return ""
         }

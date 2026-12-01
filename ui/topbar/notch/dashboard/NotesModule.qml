@@ -206,7 +206,7 @@ Item {
                     padding: 2
                     wrapMode: TextEdit.Wrap
                     color: "#E6E6E6"
-                    placeholderText: root.composing ? "Écris ta note…" : "Appuie sur + Nouvelle pour écrire une note"
+                    placeholderText: root.composing ? I18n.tr("Écris ta note…") : I18n.tr("Appuie sur + Nouvelle pour écrire une note")
                     placeholderTextColor: "#6A6A6A"
                     readOnly: !root.composing && root.current === null
                     selectByMouse: true

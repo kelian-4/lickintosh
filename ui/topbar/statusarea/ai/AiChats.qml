@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.services
 
 Singleton {
     id: root
@@ -65,7 +66,7 @@ Singleton {
                 return t.length > 48 ? t.substring(0, 48) + "…" : (t || "Sans titre")
             }
         }
-        return "Nouvelle conversation"
+        return I18n.tr("Nouvelle conversation")
     }
 
     function _toBase64(str) {

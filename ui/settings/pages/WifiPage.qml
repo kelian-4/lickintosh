@@ -113,7 +113,7 @@ ContentPage {
 
                 CFText {
                     text: NetworkManager.active ? NetworkManager.active.ssid
-                          : (NetworkManager.wifiEnabled ? "Non connecté" : "Wi-Fi désactivé")
+                          : (NetworkManager.wifiEnabled ? I18n.tr("Non connecté") : I18n.tr("Wi-Fi désactivé"))
                     font.pixelSize: 14
                     color: Theme.textPrimary
                 }

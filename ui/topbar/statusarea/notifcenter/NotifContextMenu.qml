@@ -181,7 +181,7 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
-                    text: "Rappeler dans " + Math.round(root._remindMinutes) + " min"
+                    text: I18n.tr("Rappeler dans %1 min").replace("%1", Math.round(root._remindMinutes))
                     font.pixelSize: 12
                     font.weight: Font.DemiBold
                     font.family: "SF Pro Text"

@@ -92,7 +92,7 @@ Singleton {
                     const kk = devices[j].bluetoothAddress || devices[j].address || devices[j].name
                     if (kk === key) { dev = devices[j]; break }
                 }
-                root._pushUrgent("bluetooth", dev ? dev.name : "Bluetooth", "Connecté", dev ? BluetoothState.deviceIcon(dev) : "", 3500)
+                root._pushUrgent("bluetooth", dev ? dev.name : "Bluetooth", I18n.tr("Connecté"), dev ? BluetoothState.deviceIcon(dev) : "", 3500)
             }
         }
         root._btKnownConnected = nowConnected

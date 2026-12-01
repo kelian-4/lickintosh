@@ -9,7 +9,7 @@ Item {
     property var items: []
     property int selectedIndex: 0
     property bool active: false
-    property string emptyMessage: "Aucune correspondance — choisis une valeur de la liste"
+    property string emptyMessage: I18n.tr("Aucune correspondance — choisis une valeur de la liste")
     property real maxHeight: 280
     signal itemChosen(var item)
 

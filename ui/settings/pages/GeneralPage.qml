@@ -550,11 +550,11 @@ Item {
 
                     CFText {
                         text: {
-                            if (GeneralState.packageManager === "" || GeneralState.packageManager === "unknown") return "Non disponible"
-                            if (GeneralState.checkingUpdates) return "Vérification…"
-                            if (GeneralState.updateCount < 0) return "Inconnu"
-                            if (GeneralState.updateCount === 0) return "À jour"
-                            return GeneralState.updateCount + " mise" + (GeneralState.updateCount > 1 ? "s" : "") + " à jour disponible" + (GeneralState.updateCount > 1 ? "s" : "")
+                            if (GeneralState.packageManager === "" || GeneralState.packageManager === "unknown") return I18n.tr("Non disponible")
+                            if (GeneralState.checkingUpdates) return I18n.tr("Vérification…")
+                            if (GeneralState.updateCount < 0) return I18n.tr("Inconnu")
+                            if (GeneralState.updateCount === 0) return I18n.tr("À jour")
+                            return I18n.tr(GeneralState.updateCount > 1 ? "%1 mises à jour disponibles" : "%1 mise à jour disponible").replace("%1", GeneralState.updateCount)
                         }
                         gray: true
                         font.pixelSize: 13

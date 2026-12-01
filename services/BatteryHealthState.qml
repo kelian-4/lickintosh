@@ -16,10 +16,10 @@ Singleton {
                                            ? Math.round((energyFull / energyFullDesign) * 100)
                                            : 100
     readonly property string healthLabel: {
-        if (energyFullDesign <= 0) return "Inconnu"
-        if (healthPercent >= 80) return "Normal"
-        if (healthPercent >= 60) return "Réduite"
-        return "Service requis"
+        if (energyFullDesign <= 0) return I18n.tr("Inconnu")
+        if (healthPercent >= 80) return I18n.tr("Normal")
+        if (healthPercent >= 60) return I18n.tr("Réduite")
+        return I18n.tr("Service requis")
     }
 
     property string batteryDevicePath: ""

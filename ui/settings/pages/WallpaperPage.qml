@@ -485,8 +485,8 @@ ContentPage {
 
         CFText {
             text: root.userList.length === 0
-                ? "Aucune image dans " + root.userDir + " — le dossier se règle dans Réglages > Spotlight."
-                : "Dossier : " + root.userDir
+                ? I18n.tr("Aucune image dans %1 — le dossier se règle dans Réglages > Spotlight.").replace("%1", root.userDir)
+                : I18n.tr("Dossier : %1").replace("%1", root.userDir)
             font.pixelSize: 12
             gray: true
             Layout.fillWidth: true

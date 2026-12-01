@@ -106,7 +106,7 @@ Scope {
         if (!root._brtReady || root.blocked || root.batteryShowing) return
         _currentType  = "brightness"
         _currentValue = root.brtValue
-        _currentLabel = "Luminosité"
+        _currentLabel = I18n.tr("Luminosité")
         _currentFill  = Theme.accent
         _currentIconL = "sun-small.svg"
         _currentIconH = "sun-huge.svg"
@@ -118,7 +118,7 @@ Scope {
         if (!root._kbdReady || root.blocked || root.batteryShowing) return
         _currentType  = "kbdbrt"
         _currentValue = root.kbdBrtValue
-        _currentLabel = "Luminosité clavier"
+        _currentLabel = I18n.tr("Luminosité clavier")
         _currentFill  = "#FFD60A"
         _currentIconL = "brightness/display-brightness-off-symbolic.svg"
         _currentIconH = "brightness/display-brightness-symbolic.svg"
