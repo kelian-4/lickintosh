@@ -178,7 +178,7 @@ Singleton {
     function detached(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
     readonly property string startCmd: "setsid sh " + q(shellInstallDir + "/tools/lickintosh-start") + " >/dev/null 2>&1 &"
     function startShell() { detached(startCmd) }
-    function stopShell() { detached("pkill -f lickintosh-start; qs -c lickintosh kill") }
+    function stopShell() { detached("pkill -f '[l]ickintosh-start'; qs -c lickintosh kill") }
     function restartShell() { detached("qs -c lickintosh kill >/dev/null 2>&1; sleep 1; " + startCmd) }
     function lockScreen() { detached("qs -c lickintosh ipc call lock lock") }
     function openPath(p) { Quickshell.execDetached(["xdg-open", p]) }
