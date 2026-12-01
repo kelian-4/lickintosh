@@ -195,7 +195,7 @@ Item {
         Text {
             width: parent.width
             horizontalAlignment: w.isLarge ? Text.AlignRight : Text.AlignLeft
-            text: WeatherState.description
+            text: I18n.tr(WeatherState.description)
             elide: Text.ElideRight
             color: w.fg
             font.family: w.fam

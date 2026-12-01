@@ -31,7 +31,7 @@ Item {
             Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: 5; color: "#FBBF24" }
             Text {
                 Layout.fillWidth: true
-                text: "Micro : " + MediaCaptureState.micApps.join(", ")
+                text: I18n.tr("Micro : %1").replace("%1", MediaCaptureState.micApps.join(", "))
                 color: "#FFFFFF"
                 font.pixelSize: 12
                 font.family: "SF Pro Text"

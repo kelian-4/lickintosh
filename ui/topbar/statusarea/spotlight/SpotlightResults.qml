@@ -112,7 +112,7 @@ ListView {
             topPadding: row.index === 0 ? 2 : 14
             bottomPadding: 4
             leftPadding: 12
-            text: row.modelData._section || ""
+            text: I18n.tr(row.modelData._section || "")
             color: Theme.ink(parent, false)
             opacity: 0.5
             font.family:    root.fontFamilyMedium
@@ -222,10 +222,10 @@ ListView {
             anchors.right:        parent.right
             anchors.rightMargin:  12
             text: {
-                if (row.isApp) return "Application"
-                if (row.modelData.isWallpaper) return "Fond d'écran"
-                if (row.modelData.isCalc) return "Calculatrice"
-                if (row.modelData.isWeb) return "Recherche"
+                if (row.isApp) return I18n.tr("Application")
+                if (row.modelData.isWallpaper) return I18n.tr("Fond d'écran")
+                if (row.modelData.isCalc) return I18n.tr("Calculatrice")
+                if (row.modelData.isWeb) return I18n.tr("Recherche")
                 return I18n.tr(row.modelData.description || "")
             }
             color:          "#80ffffff"

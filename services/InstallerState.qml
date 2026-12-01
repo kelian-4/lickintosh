@@ -191,8 +191,8 @@ Singleton {
             root.busy = false
             var k = root.runKind
             if (k === "install" || k === "update" || k === "uninstall") {
-                root.onLine(code === 0 ? "✓ Terminé" : "! Terminé avec le code " + code)
-                root.notice = code === 0 ? (k === "uninstall" ? "Lickintosh a été entièrement supprimé." : "Terminé.") : "Une erreur est survenue : voir la sortie ci-dessous."
+                root.onLine(code === 0 ? I18n.tr("✓ Terminé") : I18n.tr("! Terminé avec le code %1").replace("%1", code))
+                root.notice = code === 0 ? (k === "uninstall" ? I18n.tr("Lickintosh a été entièrement supprimé.") : I18n.tr("Terminé.")) : I18n.tr("Une erreur est survenue : voir la sortie ci-dessous.")
                 stateWatch.reload()
                 if (k === "install" || k === "update") root.runPlan()
                 if (k === "update") root.readBranch()

@@ -138,7 +138,7 @@ Item {
                 }
                 Caption {
                     color: "#6A6A6A"
-                    text: "Session ↓" + ResourcesState.netTotalDownGb.toFixed(2) + " ↑" + ResourcesState.netTotalUpGb.toFixed(2) + " Go"
+                    text: I18n.tr("Session ↓%1 ↑%2 Go").replace("%1", ResourcesState.netTotalDownGb.toFixed(2)).replace("%2", ResourcesState.netTotalUpGb.toFixed(2))
                 }
             }
         }

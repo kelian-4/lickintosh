@@ -924,7 +924,7 @@ Scope {
                         }
                     }
 
-                    sections.push({ title: "Web", items: [{ title: "Rechercher '" + t + "'", description: "Recherche", icon: "internet-web-browser", isWeb: true, query: t }] })
+                    sections.push({ title: "Web", items: [{ title: I18n.tr("Rechercher '%1'").replace("%1", t), description: "Recherche", icon: "internet-web-browser", isWeb: true, query: t }] })
 
                     return sections
                 }
@@ -992,7 +992,7 @@ Scope {
                                             if (todoRest !== null) {
                                                 var task = todoRest.trim()
                                                 if (task !== "") {
-                                                    out.push({ title: "Ajouter : '" + task + "'", description: "Entrée pour enregistrer", icon: "notch/plus-circle.svg", isTodoAdd: true, value: task })
+                                                    out.push({ title: I18n.tr("Ajouter : '%1'").replace("%1", task), description: "Entrée pour enregistrer", icon: "notch/plus-circle.svg", isTodoAdd: true, value: task })
                                                 } else if (root.todos.length === 0) {
                                                     out.push({ title: "Aucune tâche", description: "Tape du texte après >todo pour en ajouter", icon: "notch/list.svg", dummy: true, targetPrefix: ">todo " })
                                                 } else {
@@ -1078,20 +1078,20 @@ Scope {
                     if (searchField.text === "" || win.answers.length === 0) return ""
                     var a = win.answers[win.currentIdx] || win.answers[0]
                     if (!a || a.dummy) return ""
-                    if (typeof a.execute === "function") return "Ouvrir"
-                    if (a.isWallpaper) return "Appliquer"
-                    if (a.isCalc) return "Copier"
-                    if (a.isWeb) return "Rechercher"
-                    if (a.clipFile) return "Copier"
-                    if (a.clipImage) return "Copier"
-                    if (a.isEmoji) return "Copier"
-                    if (a.isShellCmd) return "Exécuter"
-                    if (a.isTodoAdd) return "Enregistrer"
-                    if (a.isTodoItem) return a.todoDone ? "Supprimer" : "Marquer fait"
-                    if (a.randomWallpaper) return "Changer"
-                    if (a.reindex) return "Actualiser"
-                    if (a.cmd) return "Exécuter"
-                    if (a.path) return "Ouvrir"
+                    if (typeof a.execute === "function") return I18n.tr("Ouvrir")
+                    if (a.isWallpaper) return I18n.tr("Appliquer")
+                    if (a.isCalc) return I18n.tr("Copier")
+                    if (a.isWeb) return I18n.tr("Rechercher")
+                    if (a.clipFile) return I18n.tr("Copier")
+                    if (a.clipImage) return I18n.tr("Copier")
+                    if (a.isEmoji) return I18n.tr("Copier")
+                    if (a.isShellCmd) return I18n.tr("Exécuter")
+                    if (a.isTodoAdd) return I18n.tr("Enregistrer")
+                    if (a.isTodoItem) return a.todoDone ? I18n.tr("Supprimer") : I18n.tr("Marquer fait")
+                    if (a.randomWallpaper) return I18n.tr("Changer")
+                    if (a.reindex) return I18n.tr("Actualiser")
+                    if (a.cmd) return I18n.tr("Exécuter")
+                    if (a.path) return I18n.tr("Ouvrir")
                     return ""
                 }
 
@@ -1225,8 +1225,8 @@ Scope {
                         var out = shellCaptureOut.text
                         var err = shellCaptureErr.text
                         var combined = out
-                        if (err.trim() !== "") combined += (combined.trim() !== "" ? "\n\n--- erreurs ---\n" : "") + err
-                        if (combined.trim() === "") combined = "(aucune sortie)"
+                        if (err.trim() !== "") combined += (combined.trim() !== "" ? "\n\n" + I18n.tr("--- erreurs ---") + "\n" : "") + err
+                        if (combined.trim() === "") combined = I18n.tr("(aucune sortie)")
                         win.shellOutput = combined
                         win.showingShellOutput = true
                     }
@@ -1581,7 +1581,7 @@ Scope {
                                             Text {
                                                 id: closeLabel
                                                 anchors.centerIn: parent
-                                                text: "Fermer (Échap)"
+                                                text: I18n.tr("Fermer (Échap)")
                                                 color: Theme.ink(parent, false)
                                                 opacity: 0.75
                                                 font.pixelSize: 11

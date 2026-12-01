@@ -66,7 +66,7 @@ Item {
         }
 
         CFText {
-            text: "Power Source: " + root.powerSourceText
+            text: I18n.tr("Source d'alimentation : %1").replace("%1", root.powerSourceText)
             gray: true
             font.pixelSize: 12
             font.weight: Font.Bold

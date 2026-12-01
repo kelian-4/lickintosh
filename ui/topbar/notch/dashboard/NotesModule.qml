@@ -89,7 +89,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "Notes · " + NotesState.notes.length
+                text: I18n.tr("Notes · %1").replace("%1", NotesState.notes.length)
                 color: "#8A8A8A"
                 font.pixelSize: 12
                 font.bold: true
