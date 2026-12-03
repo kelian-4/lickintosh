@@ -1,5 +1,13 @@
 # Catalogue de traductions de setup.fish. Format : TYPE||francais||anglais||espagnol||END (END protege les espaces de fin)
 # E = message entier (apres retrait des espaces de tete), F = fragment remplace dans tout message
+E||Applications GTK (settings.ini)||GTK applications (settings.ini)||Aplicaciones GTK (settings.ini)||END
+E||Curseur par defaut (X11, Xwayland)||Default cursor (X11, Xwayland)||Cursor predeterminado (X11, Xwayland)||END
+E||Rechargement de Hyprland||Reloading Hyprland||Recargando Hyprland||END
+E||curseur MacOS-Tahoe-Cursor absent, etape ignoree||MacOS-Tahoe-Cursor cursor missing, step skipped||cursor MacOS-Tahoe-Cursor ausente, paso omitido||END
+E||configuration Hyprland rechargee||Hyprland configuration reloaded||configuracion de Hyprland recargada||END
+E||pas dans une session Hyprland, ignore||not in a Hyprland session, skipped||no estas en una sesion de Hyprland, se omite||END
+E||ignore (--no-hypr)||skipped (--no-hypr)||omitido (--no-hypr)||END
+E||hyprctl reload a echoue : relance Hyprland ou lance hyprctl reload||hyprctl reload failed: restart Hyprland or run hyprctl reload||hyprctl reload fallo: reinicia Hyprland o ejecuta hyprctl reload||END
 E||Session||Session||Sesion||END
 E||Outils||Tools||Herramientas||END
 E||Services||Services||Servicios||END
@@ -53,6 +61,8 @@ E||Fonds d'ecran||Wallpapers||Fondos de pantalla||END
 E||Installer ttf-nerd-fonts-symbols ?||Install ttf-nerd-fonts-symbols?||¿Instalar ttf-nerd-fonts-symbols?||END
 E||police de symboles Nerd Font absente||Nerd Font symbols font missing||fuente de simbolos Nerd Font ausente||END
 E||police de symboles absente : le pingouin de la barre ne s'affiche pas sans elle||symbols font missing: the menu bar penguin does not display without it||fuente de simbolos ausente: el pinguino de la barra no se muestra sin ella||END
+F||existe deja, conserve||already exists, kept||ya existe, se conserva||END
+F||fichier cree :||file created:||archivo creado:||END
 F||police(s) installee(s),||font(s) installed,||fuente(s) instalada(s),||END
 F||: desinstallation refusee pour ne pas supprimer le depot||: uninstall refused so the repository is not deleted||: desinstalacion rechazada para no borrar el repositorio||END
 F||paquets manquants||missing packages||paquetes que faltan||END

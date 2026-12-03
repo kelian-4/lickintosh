@@ -1218,6 +1218,47 @@ else
     msg "    non modifie"
 end
 
+say "Applications GTK (settings.ini)"
+set -l gtk_pending
+for gtk_file in ~/.config/gtk-3.0/settings.ini ~/.config/gtk-4.0/settings.ini
+    for kv in gtk-icon-theme-name=MacTahoe-dark gtk-cursor-theme-name=MacOS-Tahoe-Cursor gtk-cursor-theme-size=24 gtk-application-prefer-dark-theme=1
+        set -l kvp (string split -m 1 = -- $kv)
+        set -l cur (ini_get $gtk_file Settings $kvp[1])
+        if test "$cur" != "$kvp[2]"
+            set -a gtk_pending "$gtk_file|$kvp[1]|$kvp[2]"
+            msg "    $gtk_file [Settings] $kvp[1] : '$cur' -> '$kvp[2]'"
+        end
+    end
+end
+if test (count $gtk_pending) -eq 0
+    msg "    deja a jour"
+else if ask "    Appliquer ?"
+    set -l gtk_saved
+    for entry in $gtk_pending
+        set -l gp (string split '|' -- $entry)
+        if not contains -- $gp[1] $gtk_saved
+            backup $gp[1]
+            set -a gtk_saved $gp[1]
+        end
+        ini_set $gp[1] Settings $gp[2] $gp[3]
+    end
+    msg "    applique"
+else
+    msg "    non modifie"
+end
+
+say "Curseur par defaut (X11, Xwayland)"
+set -l cursor_index ~/.icons/default/index.theme
+if not test -d $icons_dst/MacOS-Tahoe-Cursor
+    msg "    curseur MacOS-Tahoe-Cursor absent, etape ignoree"
+else if test -f $cursor_index
+    msg "    $cursor_index existe deja, conserve"
+else
+    mkdir -p (dirname $cursor_index)
+    printf '[Icon Theme]\nName=Default\nInherits=MacOS-Tahoe-Cursor\n' > $cursor_index
+    msg "    fichier cree : $cursor_index"
+end
+
 say "Polices par defaut (fontconfig)"
 set -l fc_file ~/.config/fontconfig/fonts.conf
 set -l fc_tmp (mktemp)
@@ -1249,6 +1290,20 @@ if test (count $warnings) -gt 0
     msg "    a regarder :"
     for w in $warnings
         msg "      - $w"
+    end
+end
+
+say "Rechargement de Hyprland"
+if set -q _flag_no_hypr
+    msg "    ignore (--no-hypr)"
+else if test -z "$HYPRLAND_INSTANCE_SIGNATURE"; or not command -q hyprctl
+    msg "    pas dans une session Hyprland, ignore"
+else
+    test -d $icons_dst/MacOS-Tahoe-Cursor; and hyprctl setcursor MacOS-Tahoe-Cursor 24 >/dev/null 2>&1
+    if hyprctl reload >/dev/null 2>&1
+        msg "    configuration Hyprland rechargee"
+    else
+        msg "    hyprctl reload a echoue : relance Hyprland ou lance hyprctl reload" >&2
     end
 end
 
