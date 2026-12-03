@@ -77,13 +77,13 @@ Singleton {
 
             property JsonObject dockAppearance: JsonObject {
                 property bool enable:            true
-                property real height:            60
+                property real height:            52
                 property bool hoverToReveal:     true
                 property bool monochromeIcons:   false
                 property bool iconTint:          false
                 property string iconTintColor:   "#0a84ff"
                 property real iconTintStrength:  1.0
-                property int  iconSize:          54
+                property int  iconSize:          46
                 property real iconScale:         1.15
                 property int  iconOverflow:      4
                 property real magnification:     1.50
@@ -106,6 +106,7 @@ Singleton {
                 property string blurPreset:   ""
                 property real   blurWindowOpacity: 0.80
                 property real   blurWindowOpacityInactive: 0.80
+                property bool   blurWindows:  false
                 property var    blurParams:   ({})
                 property var    glassElements: ({})
                 property bool   blurLayers:   true
@@ -238,10 +239,10 @@ Singleton {
                 property bool keepAwakeSeeded: true
                 property list<var> items: [
                     { "uid": "wifiWidget", "type": "wifiWidget", "x": 0, "y": 0 },
-                    { "uid": "btWidget", "type": "btWidget", "x": 2, "y": 0 },
-                    { "uid": "adWidget", "type": "adWidget", "x": 3, "y": 0 },
-                    { "uid": "musicWidget", "type": "musicWidget", "x": 0, "y": 1 },
-                    { "uid": "focusWidget", "type": "focusWidget", "x": 2, "y": 1 },
+                    { "uid": "musicWidget", "type": "musicWidget", "x": 2, "y": 0 },
+                    { "uid": "adWidget", "type": "adWidget", "x": 0, "y": 1 },
+                    { "uid": "btWidget", "type": "btWidget", "x": 1, "y": 1 },
+                    { "uid": "focusWidget", "type": "focusWidget", "x": 0, "y": 2 },
                     { "uid": "stageWidget", "type": "stageWidget", "x": 2, "y": 2 },
                     { "uid": "shareWidget", "type": "shareWidget", "x": 3, "y": 2 },
                     { "uid": "darkWidget", "type": "darkWidget", "x": 0, "y": 3 },

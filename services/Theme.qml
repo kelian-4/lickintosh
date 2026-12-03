@@ -416,11 +416,14 @@ Singleton {
         var flat = root.effective()
         flat.enabled = true
         flat.variant = root.blurPresetData.variant
-        var a = root.blurWindowOpacity.toFixed(2)
-        var b = root.blurWindowOpacityInactive.toFixed(2)
+        var onWindows = ShellConfig.options.appearance.blurWindows
+        var a = onWindows ? root.blurWindowOpacity.toFixed(2) : "1.00"
+        var b = onWindows ? root.blurWindowOpacityInactive.toFixed(2) : "1.00"
         var lua = "hl.config({ decoration = { active_opacity = " + a + ", inactive_opacity = " + b + ", blur = " + root._luaTable(root._nest(flat)) + " } })\n"
             + "pcall(function() if _G.lickintosh_rule then _G.lickintosh_rule:set_enabled(false) end end)\n"
-            + "_G.lickintosh_rule = hl.window_rule({ name = \"lickintosh-blur-@TS@\", match = { class = \".*\" }, opacity = \"" + a + " override " + b + " override 1.0 override\" })\n"
+            + (onWindows
+                ? "_G.lickintosh_rule = hl.window_rule({ name = \"lickintosh-blur-@TS@\", match = { class = \".*\" }, opacity = \"" + a + " override " + b + " override 1.0 override\" })\n"
+                : "pcall(function() _G.lickintosh_rule = hl.window_rule({ name = \"lickintosh-noblur-@TS@\", match = { class = \".*\" }, no_blur = true }) end)\n")
             + "pcall(function() for _, r in ipairs(_G.lickintosh_layers or {}) do r:set_enabled(false) end end)\n"
             + "_G.lickintosh_layers = {}\n"
         if (ShellConfig.options.appearance.blurLayers) {

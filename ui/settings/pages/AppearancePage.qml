@@ -465,7 +465,15 @@ ContentPage {
     ContentSection {
         title: I18n.tr("Fenêtres et couches")
 
+        ParamSwitch {
+            text: I18n.tr("Appliquer le flou aux fenêtres")
+            description: I18n.tr("Rend les fenêtres translucides avec le flou choisi. Désactivé : seules les couches Quickshell reçoivent le flou.")
+            source: ShellConfig.options.appearance.blurWindows
+            onCommitted: function(v) { ShellConfig.options.appearance.blurWindows = v }
+        }
+
         ParamSlider {
+            visible: ShellConfig.options.appearance.blurWindows
             text: I18n.tr("Opacité des fenêtres actives")
             from: 0.3
             to: 1.0
@@ -475,6 +483,7 @@ ContentPage {
         }
 
         ParamSlider {
+            visible: ShellConfig.options.appearance.blurWindows
             text: I18n.tr("Opacité des fenêtres inactives")
             from: 0.3
             to: 1.0

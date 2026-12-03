@@ -173,9 +173,6 @@ Scope {
 
             if (missing && !thumbProc.running) thumbProc.running = true
 
-            if (root.currentWallpaper === "" && ShellConfig.options.wallpaper.videoPath === "" && out.length > 0) {
-                root.setWallpaper(out[0].path, true, true)
-            }
         }
     }
 

@@ -15,7 +15,7 @@ Text {
 
     Process {
         id: hostnameProc
-        command: ["hostname", "-s"]
+        command: ["sh", "-c", ". /etc/os-release 2>/dev/null; printf '%s\\n' \"${NAME:-${PRETTY_NAME:-Linux}}\""]
         running: true
         stdout: SplitParser {
             onRead: data => hostname = data.trim()

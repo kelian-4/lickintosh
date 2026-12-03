@@ -807,5 +807,7 @@
  "Expression invalide près de '%1'": "Invalid expression near '%1'",
  "Expression vide": "Empty expression",
  "Caractères inattendus après l'expression : '%1'": "Unexpected characters after the expression: '%1'",
- "Résultat indéfini": "Undefined result"
+ "Résultat indéfini": "Undefined result",
+ "Appliquer le flou aux fenêtres": "Apply blur to windows",
+ "Rend les fenêtres translucides avec le flou choisi. Désactivé : seules les couches Quickshell reçoivent le flou.": "Makes windows translucent with the chosen blur. Off: only Quickshell layers get the blur."
 }

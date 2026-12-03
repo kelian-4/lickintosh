@@ -1087,5 +1087,7 @@
  "Expression invalide près de '%1'": "Expresión no válida cerca de '%1'",
  "Expression vide": "Expresión vacía",
  "Caractères inattendus après l'expression : '%1'": "Caracteres inesperados después de la expresión: '%1'",
- "Résultat indéfini": "Resultado indefinido"
+ "Résultat indéfini": "Resultado indefinido",
+ "Appliquer le flou aux fenêtres": "Aplicar el desenfoque a las ventanas",
+ "Rend les fenêtres translucides avec le flou choisi. Désactivé : seules les couches Quickshell reçoivent le flou.": "Hace translúcidas las ventanas con el desenfoque elegido. Desactivado: solo las capas de Quickshell reciben el desenfoque."
 }

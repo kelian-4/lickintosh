@@ -13,6 +13,7 @@ Singleton {
     reloadableId: "desktopFiles"
 
     property string dir: Quickshell.env("HOME") + "/Desktop"
+    property bool dirOk: false
     property alias model: folderModel
     property var selection: []
     property var layout: []
@@ -52,20 +53,31 @@ Singleton {
     property var infoTarget: null
 
     Process {
+        id: _dirProc
         running: true
-        command: ["sh", "-c", "command -v xdg-user-dir >/dev/null 2>&1 && xdg-user-dir DESKTOP || true"]
+        command: ["sh", "-c", "d=$(command -v xdg-user-dir >/dev/null 2>&1 && xdg-user-dir DESKTOP 2>/dev/null); if [ -z \"$d\" ] || [ \"$d\" = \"$HOME\" ]; then d=\"$HOME/Desktop\"; fi; [ -d \"$d\" ] && printf '%s\\n' \"$d\""]
         stdout: StdioCollector {
             onStreamFinished: {
                 var path = text.trim()
-                if (path !== "" && path !== Quickshell.env("HOME")) root.dir = path
+                root.dirOk = path !== ""
+                if (path !== "") root.dir = path
             }
         }
+    }
+
+    Timer {
+        interval: 5000
+        repeat: true
+        running: !root.dirOk
+        onTriggered: _dirProc.running = true
     }
 
     FolderListModel {
         id: folderModel
         folder: "file://" + root.dir
-        showDirs: true
+        showFiles: root.dirOk
+        showDirs: root.dirOk
+        nameFilters: root.dirOk ? ["*"] : ["\u0001aucun"]
         showDirsFirst: true
         showHidden: WidgetState.showHidden
         showDotAndDotDot: false
