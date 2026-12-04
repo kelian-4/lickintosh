@@ -5,7 +5,7 @@ Définition : `protocol/lickintosh-blur-v1.xml`. Protocole maison, réservé au 
 ## Principe
 
 1. Le client lie `lickintosh_blur_manager_v1` et appelle `get_scene(output, level)`.
-2. Le compositeur crée deux buffers dmabuf (index 0 et 1), les annonce avec `buffer`
+2. Le compositeur crée trois buffers dmabuf (index 0 à 2 ; un client doit accepter 2 à 4), les annonce avec `buffer`
    (descripteur, taille, stride, format DRM, modificateur, drapeaux).
 3. À chaque image rendue, le compositeur copie la scène dans un buffer libre et envoie
    `frame(index, serial, horodatage)`. Le contenu est prêt à lire à ce moment-là.
@@ -30,11 +30,14 @@ Définition : `protocol/lickintosh-blur-v1.xml`. Protocole maison, réservé au 
 - Un plugin ne sait pas ce que les clients feront du buffer : il ne le modifie plus après `frame`
   tant qu'il n'est pas relâché.
 
-## Synchronisation (v1)
+## Synchronisation
 
-Le compositeur attend la fin de la copie GPU (`glFinish`) avant d'envoyer `frame`. Simple et
-correct ; coûte un arrêt du fil de rendu pendant la copie. Amélioration prévue : fence native
-(`EGL_ANDROID_native_fence_sync`) transmise avec `frame`.
+Par défaut, le compositeur lance la copie GPU puis `glFlush` avant d'envoyer `frame` : la fence
+d'écriture est attachée au dmabuf par le noyau (synchronisation implicite) et le lecteur attend la
+fin de l'écriture sans bloquer le compositeur. C'est le comportement des pilotes Mesa (Intel, AMD).
+Pour un pilote sans synchronisation implicite : `LICKINTOSH_BLUR_SYNC=finish` (variable d'environnement
+de Hyprland) ou `hl.plugin.lickintosh_blur.sync("finish")` en Lua ; le compositeur attend alors la fin
+de la copie avant `frame`, au prix d'un arrêt de son fil de rendu.
 
 ## Coût et effets sur le rendu
 

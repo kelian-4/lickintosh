@@ -140,13 +140,17 @@ struct SExportBuf {
     bool        held = false;
 };
 
+// Nombre de buffers exportés par flux. Trois : le compositeur écrit dans l'un, le client lit le
+// deuxième et garde le troisième jusqu'à la frame suivante, sans qu'une image soit sautée à 60 Hz.
+constexpr int BUF_COUNT = 3;
+
 struct SScene {
     wl_resource* res    = nullptr;
     wl_client*   client = nullptr;
     std::string  monitor;
     uint32_t     level  = 0;
     int          w = 0, h = 0;
-    SExportBuf   bufs[2];
+    SExportBuf   bufs[BUF_COUNT];
     bool         announced = false;
     bool         dead      = false;
     uint32_t     serial    = 0;
@@ -156,6 +160,7 @@ static std::vector<UP<SScene>>  g_scenes;
 static std::vector<SExportBuf>  g_graveyard; // ressources GL à libérer quand le contexte est courant
 static wl_global*               g_global = nullptr;
 static bool                     g_loaded = false;
+static bool                     g_syncFinish = false; // LICKINTOSH_BLUR_SYNC=finish ou Lua sync("finish")
 
 static PFNEGLCREATEIMAGEKHRPROC               pEglCreateImage  = nullptr;
 static PFNEGLDESTROYIMAGEKHRPROC              pEglDestroyImage = nullptr;
@@ -260,7 +265,7 @@ static bool ensureBuffers(SScene& s, int w, int h) {
     glGetIntegerv(GL_TEXTURE_BINDING_2D, &prevTex);
 
     bool ok = true;
-    for (int i = 0; i < 2 && ok; i++) {
+    for (int i = 0; i < BUF_COUNT && ok; i++) {
         auto& b = s.bufs[i];
         b.bo = gbm_bo_create(g_gbm, w, h, GBM_FORMAT_ARGB8888, GBM_BO_USE_RENDERING | GBM_BO_USE_LINEAR);
         if (!b.bo) {
@@ -347,7 +352,7 @@ static void captureScene(SScene& s, Render::CRenderContext& ctx) {
         return;
 
     int idx = -1;
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < BUF_COUNT; i++) {
         if (!s.bufs[i].held) {
             idx = i;
             break;
@@ -368,7 +373,13 @@ static void captureScene(SScene& s, Render::CRenderContext& ctx) {
     glBindFramebuffer(GL_READ_FRAMEBUFFER, SRC);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, s.bufs[idx].fbo);
     glBlitFramebuffer(0, 0, W, H, 0, 0, W, H, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-    glFinish(); // v1 : synchronisation par attente CPU, le contenu est prêt à l'envoi de frame
+    // Synchronisation : par défaut implicite (flush). Le noyau attache la fence d'écriture au dmabuf,
+    // le lecteur (autre processus) attend sa fin sans bloquer le compositeur. `finish` (attente CPU)
+    // reste disponible pour les pilotes sans synchronisation implicite.
+    if (g_syncFinish)
+        glFinish();
+    else
+        glFlush();
 
     if (SCISSOR)
         glEnable(GL_SCISSOR_TEST);
@@ -432,7 +443,7 @@ static void queueCapture(Render::CRenderContext& ctx, const PHLMONITOR& mon, uin
 // ---------------------------------------------------------------------------------------
 static void sceneRelease(wl_client*, wl_resource* res, uint32_t index) {
     auto* s = (SScene*)wl_resource_get_user_data(res);
-    if (s && index < 2)
+    if (s && index < (uint32_t)BUF_COUNT)
         s->bufs[index].held = false;
 }
 
@@ -580,11 +591,16 @@ static int luaDeny(lua_State* L) {
     g_allowed.erase(normalizeName(luaL_checkstring(L, 1)));
     return 0;
 }
+static int luaSync(lua_State* L) {
+    g_syncFinish = lua_isstring(L, 1) && std::string_view(lua_tostring(L, 1)) == "finish";
+    return 0;
+}
+
 static int luaStatus(lua_State* L) {
     std::string out = std::format("scenes={} allowed=", g_scenes.size());
     for (const auto& a : g_allowed)
         out += a + ",";
-    out += std::format(" overlay_hook={}", g_renderLayerHook ? "oui" : "non");
+    out += std::format(" overlay_hook={} buffers={} sync={}", g_renderLayerHook ? "oui" : "non", BUF_COUNT, g_syncFinish ? "finish" : "flush");
     lua_pushstring(L, out.c_str());
     return 1;
 }
@@ -610,6 +626,8 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         dlopen(info.dli_fname, RTLD_NOW | RTLD_NODELETE);
 
     loadDefaultAllowList();
+    if (const char* e = getenv("LICKINTOSH_BLUR_SYNC"); e)
+        g_syncFinish = std::string_view(e) == "finish";
     g_loaded = true;
 
     g_global = wl_global_create(g_pCompositor->m_wlDisplay, &lickintosh_blur_manager_v1_interface, 1, nullptr, bindManager);
@@ -632,10 +650,11 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
     HyprlandAPI::addLuaFunction(PHANDLE, "lickintosh_blur", "allow", luaAllow);
     HyprlandAPI::addLuaFunction(PHANDLE, "lickintosh_blur", "deny", luaDeny);
+    HyprlandAPI::addLuaFunction(PHANDLE, "lickintosh_blur", "sync", luaSync);
     HyprlandAPI::addLuaFunction(PHANDLE, "lickintosh_blur", "status", luaStatus);
 
     BLOG("chargé (ABI {})", HASH);
-    return {"lickintosh_blur", "Expose la scène rendue derrière chaque niveau de layer aux clients autorisés (dmabuf)", "claude", "0.1.0"};
+    return {"lickintosh_blur", "Expose la scène rendue derrière chaque niveau de layer aux clients autorisés (dmabuf)", "kelian-4", "0.1.0"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {

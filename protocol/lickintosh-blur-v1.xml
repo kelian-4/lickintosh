@@ -41,9 +41,11 @@
 
   <interface name="lickintosh_blur_scene_v1" version="1">
     <description summary="flux de scène">
-      Le compositeur annonce deux buffers (index 0 et 1) avec `buffer`, puis envoie
+      Le compositeur annonce plusieurs buffers (2 à 4, index consécutifs depuis 0 ; trois actuellement)
+      avec `buffer`, puis envoie
       `frame` quand un buffer contient une nouvelle image. Le buffer indiqué appartient au
-      client jusqu'à `release`. Si les deux buffers sont retenus, des images sont sautées.
+      client jusqu'à `release`. Si tous les buffers sont retenus, des images sont sautées. Un client doit rendre un buffer
+      dès qu'il a fini de le lire (au plus tard à la frame suivante).
       Le contenu est complet (copie plein cadre) et prêt à lire à la réception de `frame`.
     </description>
 

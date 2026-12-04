@@ -37,7 +37,8 @@ struct buf {
 static struct wl_display*               g_dpy;
 static struct lickintosh_blur_manager_v1* g_mgr;
 static struct lickintosh_blur_scene_v1*   g_scene;
-static struct buf                       g_bufs[2];
+#define MAX_BUFS 4
+static struct buf                       g_bufs[MAX_BUFS];
 static int                              g_failed = -1;
 static int                              g_got = 0, g_want = 1;
 static const char*                      g_prefix = NULL;
@@ -177,14 +178,14 @@ static int buf_import(struct buf* b) {
 
 // ------------------------------------------------------------------ événements
 static void on_reset(void* d, struct lickintosh_blur_scene_v1* s) {
-    for (int i = 0; i < 2; i++)
+    for (int i = 0; i < MAX_BUFS; i++)
         buf_release_gl(&g_bufs[i]);
     fprintf(stderr, "reset : buffers invalidés\n");
 }
 
 static void on_buffer(void* d, struct lickintosh_blur_scene_v1* s, uint32_t index, int32_t fd, uint32_t w, uint32_t h, uint32_t stride, uint32_t offset,
                       uint32_t format, uint32_t mod_hi, uint32_t mod_lo, uint32_t flags) {
-    if (index > 1) { close(fd); return; }
+    if (index >= MAX_BUFS) { close(fd); return; }
     buf_release_gl(&g_bufs[index]);
     struct buf* b = &g_bufs[index];
     b->fd = fd; b->w = w; b->h = h; b->stride = stride; b->offset = offset;
@@ -195,7 +196,7 @@ static void on_buffer(void* d, struct lickintosh_blur_scene_v1* s, uint32_t inde
 }
 
 static void on_frame(void* d, struct lickintosh_blur_scene_v1* s, uint32_t index, uint32_t serial, uint32_t sec_hi, uint32_t sec_lo, uint32_t nsec) {
-    if (index > 1 || !g_bufs[index].valid) {
+    if (index >= MAX_BUFS || !g_bufs[index].valid) {
         fprintf(stderr, "frame pour un buffer inconnu (%u)\n", index);
         g_exit = 1;
         return;
