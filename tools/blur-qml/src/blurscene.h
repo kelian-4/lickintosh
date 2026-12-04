@@ -75,6 +75,8 @@ private:
     std::thread m_thread;
     std::atomic<bool> m_quit{false};
     int m_wake = -1;
+    int m_retryMs = 1000;
+    void loop();
 
     // état partagé (thread Wayland <-> thread de rendu)
     std::mutex m_mx;

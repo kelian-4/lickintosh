@@ -31,3 +31,8 @@ target_link_libraries(lickintosh_blur_qml PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt
 # La bibliothèque de support et le greffon vivent côte à côte dans le dossier du module.
 set_target_properties(lickintosh_blur_qml PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${QML_OUT} BUILD_RPATH "$ORIGIN" INSTALL_RPATH "$ORIGIN")
 set_target_properties(lickintosh_blur_qmlplugin PROPERTIES BUILD_RPATH "$ORIGIN" INSTALL_RPATH "$ORIGIN")
+
+# Installation dans le dossier d'import QML standard de Qt : aucun QML_IMPORT_PATH nécessaire.
+#   sudo cmake --install build            (préfixe /usr/local par défaut : ajouter --prefix /usr sur Arch)
+set(LICKINTOSH_QML_INSTALL_DIR "lib/qt6/qml" CACHE STRING "Dossier d'import QML (relatif au préfixe, ou absolu)")
+install(DIRECTORY ${QML_OUT}/ DESTINATION ${LICKINTOSH_QML_INSTALL_DIR}/Lickintosh/Blur USE_SOURCE_PERMISSIONS)

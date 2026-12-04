@@ -30,6 +30,16 @@ Item {
     property bool useCompositorScene: ShellConfig.options.glass.compositorScene
     property string sceneLevel: "top"
     readonly property bool compositorScene: pluginLoader.item !== null && pluginLoader.item.ok
+    // Raison du repli (vide si la scène du plugin est utilisée ou désactivée par la config)
+    readonly property string sceneIssue: {
+        if (!root.useCompositorScene || root.monitorName === "") return ""
+        if (pluginLoader.status === Loader.Error) return "module QML Lickintosh.Blur introuvable"
+        if (pluginLoader.item !== null) return pluginLoader.item.ok ? "" : (pluginLoader.item.error !== "" ? pluginLoader.item.error : "connexion au plugin en cours")
+        return pluginLoader.status === Loader.Loading ? "" : "module QML Lickintosh.Blur introuvable"
+    }
+    onSceneIssueChanged: GlassSceneStatus.report(String(root), root.sceneIssue)
+    Component.onCompleted: GlassSceneStatus.report(String(root), root.sceneIssue)
+    Component.onDestruction: GlassSceneStatus.forget(String(root))
 
     property real blurRadius: Theme.glassValue(root.element, "blurRadius")
     property real blurDownscale: 0.5

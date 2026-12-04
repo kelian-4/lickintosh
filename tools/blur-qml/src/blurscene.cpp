@@ -107,7 +107,7 @@ void BlurScene::restart()
         return;
     setError({});
     m_quit = false;
-    m_thread = std::thread([this] { run(); });
+    m_thread = std::thread([this] { loop(); });
 }
 
 void BlurScene::stop()
@@ -184,6 +184,7 @@ void BlurScene::onFrame(void *d, lickintosh_blur_scene_v1 *, uint32_t idx, uint3
         s->m_latest = int(idx);
     }
     QMetaObject::invokeMethod(s, [s] {
+        s->setError({});
         s->setAvailable(true);
         s->m_frames++;
         emit s->framesChanged();
@@ -197,6 +198,25 @@ void BlurScene::onFailed(void *d, lickintosh_blur_scene_v1 *, uint32_t reason)
     static const char *names[] = {"unsupported", "output_removed", "plugin_unloaded", "gpu_error"};
     s->m_failed = true;
     s->m_failMsg = QStringLiteral("failed: %1").arg(reason < 4 ? names[reason] : "?");
+}
+
+// Reconnexion automatique : plugin absent au démarrage, déchargé puis rechargé, scène terminée.
+// Tant que la scène n'est pas disponible, `available` reste faux et `error` dit pourquoi ;
+// le client peut donc basculer sur un repli et revenir dès que le plugin est là.
+void BlurScene::loop()
+{
+    while (!m_quit) {
+        m_retryMs = 1000;
+        run();
+        if (m_quit)
+            break;
+        pollfd p = {m_wake, POLLIN, 0};
+        poll(&p, 1, m_retryMs);
+        if (p.revents & POLLIN) {
+            uint64_t v;
+            (void)!read(m_wake, &v, sizeof v);
+        }
+    }
 }
 
 void BlurScene::run()
@@ -243,6 +263,8 @@ void BlurScene::run()
         }
         if (wl_display_dispatch_pending(dpy) < 0) {
             int err = wl_display_get_error(dpy);
+            if (err == EPROTO)
+                m_retryMs = 5000;
             fail(err == EPROTO ? QStringLiteral("erreur de protocole (processus non autorisé ?)")
                                : QStringLiteral("connexion Wayland perdue"));
             break;
@@ -250,6 +272,7 @@ void BlurScene::run()
         if (m_failed && !sceneDead) {
             sceneDead = true;
             fail(m_failMsg);
+            break; // loop() retente dans une seconde
         }
         uint32_t mask;
         {
