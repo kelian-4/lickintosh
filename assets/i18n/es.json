@@ -1182,5 +1182,6 @@
  "Échec de lecture de %1 avant édition :": "Error al leer %1 antes de editar:",
  "Échec : aucun des blocs 'edit' ne correspond au contenu actuel de %1. Fichier non modifié.": "Error: ninguno de los bloques 'edit' coincide con el contenido actual de %1. Archivo sin modificar.",
  "Fichier modifié : %1 (%2/%3 remplacement(s) appliqué(s))": "Archivo modificado: %1 (%2/%3 sustitución(es) aplicada(s))",
- " — bloc(s) #%1 non trouvé(s), ignoré(s)": " — bloque(s) #%1 no encontrado(s), ignorado(s)"
+ " — bloc(s) #%1 non trouvé(s), ignoré(s)": " — bloque(s) #%1 no encontrado(s), ignorado(s)",
+ "NetworkManager a signalé une erreur interne : lance « setup.fish --doctor »": "NetworkManager informó de un error interno: ejecuta «setup.fish --doctor»"
 }

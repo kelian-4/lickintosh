@@ -166,10 +166,14 @@ Singleton {
             return { reason: "timeout", message: I18n.tr("La connexion a expiré : le routeur ne répond pas") }
         var lines = (raw || "").split("\n")
         var line = ""
+        var sawNoise = false
         for (var i = 0; i < lines.length; i++) {
+            if (/nm-(critical|warning)|^\s*\(process:\d+\)/i.test(lines[i])) { sawNoise = true; continue }
             var l = lines[i].replace(/^\s*(Error|Erreur)\s*:\s*/i, "").trim()
             if (l) { line = l; break }
         }
+        if (!line && sawNoise)
+            return { reason: "internal", message: I18n.tr("NetworkManager a signalé une erreur interne : lance « setup.fish --doctor »") }
         if (line.length > 120) line = line.substring(0, 117) + "…"
         return { reason: "unknown",
                  message: line ? I18n.tr("Échec de la connexion : ") + line : I18n.tr("Échec de la connexion (cause inconnue)") }
