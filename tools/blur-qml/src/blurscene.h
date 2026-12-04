@@ -78,7 +78,8 @@ private:
 
     // état partagé (thread Wayland <-> thread de rendu)
     std::mutex m_mx;
-    Buf m_buf[2];
+    static constexpr int kMaxBufs = 4;
+    Buf m_buf[kMaxBufs];
     uint32_t m_gen = 1;
     int m_latest = -1;      // index du dernier frame reçu non encore consommé
     int m_current = -1;     // index affiché

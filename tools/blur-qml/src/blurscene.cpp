@@ -153,7 +153,7 @@ void BlurScene::onBuffer(void *d, lickintosh_blur_scene_v1 *, uint32_t idx, int3
                          uint32_t flags)
 {
     auto *s = static_cast<BlurScene *>(d);
-    if (idx > 1) {
+    if (idx >= uint32_t(kMaxBufs)) {
         close(fd);
         return;
     }
@@ -175,7 +175,7 @@ void BlurScene::onBuffer(void *d, lickintosh_blur_scene_v1 *, uint32_t idx, int3
 void BlurScene::onFrame(void *d, lickintosh_blur_scene_v1 *, uint32_t idx, uint32_t, uint32_t, uint32_t, uint32_t)
 {
     auto *s = static_cast<BlurScene *>(d);
-    if (idx > 1)
+    if (idx >= uint32_t(kMaxBufs))
         return;
     {
         std::lock_guard<std::mutex> l(s->m_mx);
@@ -258,7 +258,7 @@ void BlurScene::run()
             m_releaseMask = 0;
         }
         if (!sceneDead) {
-            for (uint32_t i = 0; i < 2; i++)
+            for (uint32_t i = 0; i < uint32_t(kMaxBufs); i++)
                 if (mask & (1u << i))
                     lickintosh_blur_scene_v1_release(scene, i);
         }
