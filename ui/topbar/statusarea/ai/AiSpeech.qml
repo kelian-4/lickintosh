@@ -1,9 +1,16 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.services
 
 Item {
     id: root
+
+    function trf(key) {
+        var t = I18n.tr(key)
+        for (var i = 1; i < arguments.length; i++) t = t.split("%" + i).join(String(arguments[i]))
+        return t
+    }
 
     property var resultCallback: null
     property var errorCallback: null
@@ -44,7 +51,7 @@ Item {
         interval: 25000
         repeat: false
         onTriggered: {
-            root._fail("Timeout : aucune étape n'a abouti en 25s (micro, whisper-cli, ou modèle). Vérifie manuellement en CLI : pw-record test.wav puis whisper-cli -m <modele> -f test.wav")
+            root._fail(I18n.tr("Timeout : aucune étape n'a abouti en 25s (micro, whisper-cli, ou modèle). Vérifie manuellement en CLI : pw-record test.wav puis whisper-cli -m <modele> -f test.wav"))
         }
     }
 
@@ -60,7 +67,7 @@ Item {
             if (root._tmpWav === "") return
             if (exitCode !== 0) {
                 var detail = recProc._stderrText.trim()
-                root._fail("pw-record a échoué (code " + exitCode + ")" + (detail !== "" ? " : " + detail.substring(0, 200) : " — vérifie que PipeWire tourne et que pw-record est installé") + ".")
+                root._fail(root.trf("pw-record a échoué (code %1)", exitCode) + (detail !== "" ? " : " + detail.substring(0, 200) : " — " + I18n.tr("vérifie que PipeWire tourne et que pw-record est installé")) + ".")
                 return
             }
             checkWavProc.command = ["sh", "-c", "test -s '" + root._tmpWav + "' && echo ok || echo empty"]
@@ -75,7 +82,7 @@ Item {
         stdout: StdioCollector {
             onStreamFinished: {
                 if (text.trim() !== "ok") {
-                    root._fail("Aucun son enregistré (fichier vide). Vérifie que ton micro est bien détecté : pw-record --list-targets")
+                    root._fail(I18n.tr("Aucun son enregistré (fichier vide). Vérifie que ton micro est bien détecté : pw-record --list-targets"))
                     return
                 }
                 root._transcribe()
@@ -101,7 +108,7 @@ Item {
             onStreamFinished: {
                 var bin = text.trim().split("\n")[0]
                 if (bin === "") {
-                    root._fail("whisper-cpp introuvable dans le PATH. Vérifie ton installation Nix (environment.systemPackages).")
+                    root._fail(I18n.tr("whisper-cpp introuvable dans le PATH. Vérifie ton installation Nix (environment.systemPackages)."))
                     return
                 }
                 root._binCache = bin
@@ -133,7 +140,7 @@ Item {
             onStreamFinished: {
                 var p = text.trim()
                 if (p === "") {
-                    root._fail("Modèle whisper introuvable (nom attendu : ggml-" + AiConfig.whisperModel + ".bin). Télécharge-le avec : mkdir -p ~/.local/share/whisper.cpp && curl -L -o ~/.local/share/whisper.cpp/ggml-" + AiConfig.whisperModel + ".bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-" + AiConfig.whisperModel + ".bin")
+                    root._fail(root.trf("Modèle whisper introuvable (nom attendu : ggml-%1.bin). Télécharge-le avec : mkdir -p ~/.local/share/whisper.cpp && curl -L -o ~/.local/share/whisper.cpp/ggml-%1.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-%1.bin", AiConfig.whisperModel))
                     return
                 }
                 root._modelPath = p
@@ -179,7 +186,7 @@ Item {
             if (!root.transcribing) return
             if (exitCode !== 0) {
                 var detail = whisperProc._stderrText.trim()
-                root._fail("whisper-cli a échoué (code " + exitCode + ")" + (detail !== "" ? " : " + detail.substring(0, 200) : "") + ".")
+                root._fail(root.trf("whisper-cli a échoué (code %1)", exitCode) + (detail !== "" ? " : " + detail.substring(0, 200) : "") + ".")
                 return
             }
             readTxtProc.command = ["sh", "-c", "cat '" + root._tmpWav.replace(".wav", "") + ".txt' 2>/dev/null"]
@@ -200,7 +207,7 @@ Item {
                 cleanupProc.running = true
                 var meaningful = txt.replace(/[.\u2026\s]/g, "")
                 if (txt === "" || meaningful === "") {
-                    if (root.errorCallback) root.errorCallback("Aucune parole claire détectée (parle plus fort/près du micro, ou le modèle '" + AiConfig.whisperModel + "' est peut-être trop léger pour ce cas).")
+                    if (root.errorCallback) root.errorCallback(root.trf("Aucune parole claire détectée (parle plus fort/près du micro, ou le modèle '%1' est peut-être trop léger pour ce cas).", AiConfig.whisperModel))
                 } else {
                     if (root.resultCallback) root.resultCallback(txt)
                 }
