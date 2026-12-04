@@ -88,7 +88,7 @@ set -g hypr_dst ~/.config/hypr
 
 set -g setup_only_assets fonts icons_desktop MacOS-Tahoe-Cursor config
 set -g managed shell.qml settings.qml installer.qml components services ui tools
-set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon
+set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon 'wpa_supplicant|iwctl:wpa_supplicant' hyprpolkitagent:hyprpolkitagent
 
 set -l orig_argv $argv
 argparse skip-deps no-launch no-hypr doctor uninstall y/yes deps-plan deps-only gui cli -- $argv; or exit 1
@@ -130,8 +130,37 @@ end
 function have_any
     for c in $argv
         command -q $c; and return 0
+        switch $c
+            case wpa_supplicant
+                test -x /usr/sbin/wpa_supplicant; and return 0
+                test -x /sbin/wpa_supplicant; and return 0
+            case hyprpolkitagent
+                systemctl --user cat hyprpolkitagent.service >/dev/null 2>&1; and return 0
+                test -x /usr/lib/hyprpolkitagent/hyprpolkitagent; and return 0
+        end
     end
     return 1
+end
+
+function net_conflict_units
+    command -q systemctl; or return 0
+    systemctl is-active --quiet NetworkManager.service; or return 0
+    if systemctl is-active --quiet systemd-networkd.service
+        if networkctl --no-legend list 2>/dev/null | string match -qr '\swlan\s+\S+\s+(configured|configuring)'
+            echo systemd-networkd.service
+        end
+    end
+    for u in dhcpcd connman netctl
+        systemctl is-active --quiet $u.service; and echo $u.service
+    end
+end
+
+function in_group --argument-names grp
+    id -nG 2>/dev/null | string split ' ' | contains -- $grp
+end
+
+function has_backlight
+    test -d /sys/class/backlight; and test (count /sys/class/backlight/*) -gt 0 2>/dev/null
 end
 
 function version_ge --argument-names have want
@@ -251,6 +280,13 @@ function pkg_for --argument-names family item
                     echo pipewire-utils
                 case '*'
                     echo pipewire
+            end
+        case wpa_supplicant
+            switch $family
+                case debian
+                    echo wpasupplicant
+                case '*'
+                    echo wpa_supplicant
             end
         case networkmanager
             switch $family
@@ -547,6 +583,17 @@ function run_doctor
             d_bad "$u est installe mais inactif : sudo systemctl enable --now $u"
         else
             d_info "$u n'est pas installe"
+        end
+    end
+    set -l doc_conflicts (net_conflict_units)
+    if test (count $doc_conflicts) -gt 0
+        d_bad "gestionnaires reseau en conflit avec NetworkManager : $doc_conflicts (Wi-Fi instable) : sudo systemctl disable --now $doc_conflicts"
+    end
+    if has_backlight
+        if in_group video
+            d_ok "utilisateur dans le groupe video (luminosite)"
+        else
+            d_bad "utilisateur hors du groupe video, brightnessctl peut etre refuse : sudo usermod -aG video $USER"
         end
     end
     for u in pipewire wireplumber
@@ -947,6 +994,31 @@ else
                     as_root systemctl enable --now $sys_off
                 else
                     set -a warnings "services inactifs : $sys_off"
+                end
+            end
+            set -l net_conflicts (net_conflict_units)
+            if test (count $net_conflicts) -gt 0
+                msg "    gestionnaires reseau en conflit avec NetworkManager : $net_conflicts"
+                if ask "    Les desactiver pour que NetworkManager gere seul le reseau ?"
+                    set -l net_stop $net_conflicts
+                    contains -- systemd-networkd.service $net_conflicts; and begin
+                        for extra in systemd-networkd.socket systemd-networkd-wait-online.service
+                            systemctl cat $extra >/dev/null 2>&1; and set -a net_stop $extra
+                        end
+                    end
+                    as_root systemctl disable --now $net_stop
+                    as_root systemctl restart NetworkManager.service
+                else
+                    set -a warnings "gestionnaires reseau en conflit avec NetworkManager : $net_conflicts (Wi-Fi instable)"
+                end
+            end
+            if has_backlight; and not in_group video
+                msg "    ton utilisateur n'est pas dans le groupe video : brightnessctl peut etre refuse"
+                if ask "    L'ajouter au groupe video ?"
+                    as_root usermod -aG video $USER
+                    set -a warnings "reconnecte-toi pour que le groupe video soit pris en compte"
+                else
+                    set -a warnings "utilisateur hors du groupe video : sudo usermod -aG video $USER"
                 end
             end
             set -l usr_off
