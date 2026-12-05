@@ -633,7 +633,13 @@ function run_doctor
         d_bad "police SF Pro introuvable (fc-list) : lance setup.fish"
     end
     test -d $icons_dst/MacTahoe-dark; and d_ok "theme d'icones MacTahoe-dark"; or d_bad "theme d'icones MacTahoe-dark absent de $icons_dst"
-    test -d $icons_dst/MacOS-Tahoe-Cursor; and d_ok "curseur MacOS-Tahoe-Cursor"; or d_bad "curseur MacOS-Tahoe-Cursor absent de $icons_dst"
+    if test -d $icons_dst/MacOS-Tahoe-Cursor/cursors; and test -f $icons_dst/MacOS-Tahoe-Cursor/index.theme
+        d_ok "curseur MacOS-Tahoe-Cursor"
+    else if test -d $icons_dst/MacOS-Tahoe-Cursor
+        d_bad "curseur MacOS-Tahoe-Cursor incomplet dans $icons_dst (pas de cursors/index.theme a la racine) : relance setup.fish"
+    else
+        d_bad "curseur MacOS-Tahoe-Cursor absent de $icons_dst"
+    end
 
     say "Etat du shell"
     if qs_running
@@ -650,6 +656,13 @@ function run_doctor
             for l in $errs
                 msg "         $l"
             end
+        end
+        if grep -q 'was built against Qt .* but the system has updated' $log
+            d_bad "Quickshell a ete compile avec une autre version de Qt que celle du systeme (plantages probables) : reinstalle ou recompile le paquet quickshell"
+        end
+        set -l capture_fails (grep -c 'screencopy failure' $log)
+        if test "$capture_fails" -gt 20 2>/dev/null
+            d_info "$capture_fails echecs de capture d'ecran (screencopy) dans le journal : le verre peut afficher le fond d'ecran seul"
         end
     else
         d_info "pas encore de journal ($log)"
@@ -1130,13 +1143,17 @@ end
 
 say "Curseur"
 set -l cursor_src $repo/assets/MacOS-Tahoe-Cursor
+test -d $cursor_src/MacOS-Tahoe-Cursor/cursors; and set cursor_src $cursor_src/MacOS-Tahoe-Cursor
 if not test -d $cursor_src
     msg "    assets/MacOS-Tahoe-Cursor est absent, etape ignoree"
 else
     test -d $cursor_src/cursors; or msg "    attention : $cursor_src ne contient pas de dossier cursors"
     set -l cursor_install 1
     if test -e $icons_dst/MacOS-Tahoe-Cursor; or test -L $icons_dst/MacOS-Tahoe-Cursor
-        if ask "    $icons_dst/MacOS-Tahoe-Cursor existe deja. Le remplacer ?"
+        if not test -d $icons_dst/MacOS-Tahoe-Cursor/cursors
+            msg "    $icons_dst/MacOS-Tahoe-Cursor est incomplet (pas de dossier cursors), remplace"
+            rm -rf $icons_dst/MacOS-Tahoe-Cursor
+        else if ask "    $icons_dst/MacOS-Tahoe-Cursor existe deja. Le remplacer ?"
             rm -rf $icons_dst/MacOS-Tahoe-Cursor
         else
             set cursor_install 0
