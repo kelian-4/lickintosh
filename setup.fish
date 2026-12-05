@@ -1167,17 +1167,16 @@ set -l plug_build $plug_root/build
 set -l plug_so $plug_root/plugins/lickintosh_blur.so
 set -l plug_qml ~/.local/lib/lickintosh/qml
 set -l plug_missing
-for tool in cmake ninja g++ pkg-config
+for tool in cmake ninja pkg-config
     command -q $tool; or set -a plug_missing $tool
 end
+command -q g++; or command -q c++; or command -q clang++; or set -a plug_missing g++
 if command -q pkg-config
     for mod in hyprland pixman-1 libdrm libinput libudev xkbcommon wayland-server wayland-client egl glesv2 gbm
         pkg-config --exists $mod; or set -a plug_missing $mod
     end
 end
-if set -q _flag_no_hypr
-    msg "    ignore (--no-hypr)"
-else if not test -f $repo/plugin/CMakeLists.txt; or not test -f $repo/plugin/qml/CMakeLists.txt
+if not test -f $repo/plugin/CMakeLists.txt; or not test -f $repo/plugin/qml/CMakeLists.txt
     msg "    $repo/plugin est absent, etape ignoree"
 else if test (count $plug_missing) -gt 0
     msg "    prerequis manquants : $plug_missing"
@@ -1197,7 +1196,7 @@ else
         cmake -S $repo/plugin -B $plug_build/plugin -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TEST_CLIENT=OFF >/dev/null; and cmake --build $plug_build/plugin >/dev/null; or set plug_ok 0
         if test $plug_ok -eq 1; and test -f $plug_build/plugin/lickintosh_blur.so
             mkdir -p (dirname $plug_so)
-            cp -f $plug_build/plugin/lickintosh_blur.so $plug_so; and msg "    plugin installe : $plug_so"
+            cp -f $plug_build/plugin/lickintosh_blur.so $plug_so; and msg "    plugin copie dans : $plug_so"
         else
             set plug_ok 0
         end
@@ -1205,13 +1204,17 @@ else
             rm -rf $plug_build/qml
             cmake -S $repo/plugin/qml -B $plug_build/qml -G Ninja -DCMAKE_BUILD_TYPE=Release -DLICKINTOSH_QML_INSTALL_DIR=$plug_qml >/dev/null; and cmake --build $plug_build/qml >/dev/null; and cmake --install $plug_build/qml >/dev/null
             if test -f $plug_qml/Lickintosh/Blur/qmldir
-                msg "    module QML installe : $plug_qml/Lickintosh/Blur"
+                msg "    module QML copie dans : $plug_qml/Lickintosh/Blur"
             else
                 set plug_ok 0
             end
         end
         if test $plug_ok -eq 1
-            msg "    le plugin est charge par ~/.config/hypr/hyprlua/plugins.lua au prochain demarrage de Hyprland"
+            if set -q _flag_no_hypr
+                msg "    configuration Hyprland conservee (--no-hypr) : pour charger le plugin a chaque demarrage, ajoute a ta config Lua : hl.plugin.load(\"$plug_so\")"
+            else
+                msg "    le plugin est charge par ~/.config/hypr/hyprlua/plugins.lua a chaque demarrage de Hyprland"
+            end
             if test -n "$HYPRLAND_INSTANCE_SIGNATURE"; and command -q hyprctl
                 hyprctl plugin unload $plug_so >/dev/null 2>&1
                 hyprctl plugin load $plug_so >/dev/null 2>&1; and msg "    plugin charge dans la session en cours"
