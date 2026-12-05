@@ -91,7 +91,7 @@ set -g managed shell.qml settings.qml installer.qml components services ui tools
 set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon 'wpa_supplicant|iwctl:wpa_supplicant' hyprpolkitagent:hyprpolkitagent
 
 set -l orig_argv $argv
-argparse skip-deps no-launch no-hypr doctor uninstall y/yes deps-plan deps-only gui cli -- $argv; or exit 1
+argparse skip-deps no-launch no-hypr reinstall doctor uninstall y/yes deps-plan deps-only gui cli -- $argv; or exit 1
 set -q _flag_yes; and set -g assume_yes 1
 
 if test (id -u) -eq 0
@@ -1088,7 +1088,11 @@ else
     set -l overwrite 0
     if test (count $conflicts) -gt 0
         msg "    "(count $conflicts)" police(s) existent deja dans $fonts_dst"
-        ask "    Ecraser les polices existantes ?"; and set overwrite 1
+        if set -q _flag_reinstall
+            set overwrite 1
+        else
+            ask "    Ecraser les polices existantes ?"; and set overwrite 1
+        end
     end
     mkdir -p $fonts_dst
     set -l installed 0
@@ -1129,7 +1133,7 @@ else
     for t in $themes
         set -l name (basename $t)
         if test -e $icons_dst/$name; or test -L $icons_dst/$name
-            if ask "    $icons_dst/$name existe deja. Le remplacer ?"
+            if set -q _flag_reinstall; or ask "    $icons_dst/$name existe deja. Le remplacer ?"
                 rm -rf $icons_dst/$name
             else
                 msg "    $name conserve"
@@ -1153,7 +1157,7 @@ else
         if not test -d $icons_dst/MacOS-Tahoe-Cursor/cursors
             msg "    $icons_dst/MacOS-Tahoe-Cursor est incomplet (pas de dossier cursors), remplace"
             rm -rf $icons_dst/MacOS-Tahoe-Cursor
-        else if ask "    $icons_dst/MacOS-Tahoe-Cursor existe deja. Le remplacer ?"
+        else if set -q _flag_reinstall; or ask "    $icons_dst/MacOS-Tahoe-Cursor existe deja. Le remplacer ?"
             rm -rf $icons_dst/MacOS-Tahoe-Cursor
         else
             set cursor_install 0
@@ -1177,10 +1181,15 @@ set -l same_dir 0
 test (realpath $repo) = (realpath $qs_dst 2>/dev/null); and set same_dir 1
 if test $same_dir -eq 1
     set do_shell 0
-    msg "    le depot est deja le dossier du shell : copie ignoree"
+    if set -q _flag_reinstall
+        set shell_replaced 1
+        msg "    le depot est le dossier du shell : rien a copier, le shell sera relance"
+    else
+        msg "    le depot est deja le dossier du shell : copie ignoree"
+    end
 else if test (count $present) -gt 0
     msg "    deja present : $present"
-        if ask "    Remplacer le code du shell ? Une sauvegarde est faite avant."
+        if set -q _flag_reinstall; or ask "    Remplacer le code du shell ? Une sauvegarde est faite avant."
         set -l backup ~/.local/share/lickintosh/backups/shell-(date +%Y%m%d-%H%M%S)
         mkdir -p $backup
         for e in $present
@@ -1393,14 +1402,6 @@ else
     else
         msg "    hyprctl reload a echoue : relance Hyprland ou lance hyprctl reload" >&2
     end
-    if test -d $icons_dst/MacOS-Tahoe-Cursor/cursors
-        set -l cur_out (hyprctl setcursor MacOS-Tahoe-Cursor 24 2>&1)
-        if test "$cur_out" = ok
-            msg "    curseur MacOS-Tahoe-Cursor applique"
-        else
-            msg "    hyprctl setcursor a repondu : $cur_out" >&2
-        end
-    end
 end
 
 say "Lancement du shell"
@@ -1418,7 +1419,7 @@ else if test -z "$HYPRLAND_INSTANCE_SIGNATURE"
 else
     set -l running 0
     qs_running; and set running 1
-    if test $running -eq 1; and test $shell_replaced -eq 0
+    if test $running -eq 1; and test $shell_replaced -eq 0; and not set -q _flag_reinstall
         msg "    Quickshell tourne deja et son code n'a pas change"
     else
         if test $running -eq 1

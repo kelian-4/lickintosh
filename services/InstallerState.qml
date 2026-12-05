@@ -151,7 +151,7 @@ Singleton {
         else if (k === "update") update()
     }
 
-    function install() { runMain("install", sh(installArgs())) }
+    function install() { runMain("install", sh(installArgs().concat(["--reinstall"]))) }
     function update() {
         var b = branch !== "" ? branch : "main"
         runMain("update", ["sh", "-c", "git -C \"$1\" fetch origin \"$2\" && git -C \"$1\" checkout \"$2\" && git -C \"$1\" pull --ff-only origin \"$2\" && fish \"$1/setup.fish\" --cli -y --skip-deps --no-launch" + (keepHypr ? " --no-hypr" : ""), "sh", repoDir, b])

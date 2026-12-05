@@ -1,5 +1,6 @@
 # Catalogue de traductions de setup.fish. Format : TYPE||francais||anglais||espagnol||END (END protege les espaces de fin)
 # E = message entier (apres retrait des espaces de tete), F = fragment remplace dans tout message
+E||le depot est le dossier du shell : rien a copier, le shell sera relance||the repository is the shell folder: nothing to copy, the shell will be restarted||el repositorio es la carpeta del shell : nada que copiar, el shell se reiniciara||END
 E||curseur MacOS-Tahoe-Cursor applique||MacOS-Tahoe-Cursor cursor applied||cursor MacOS-Tahoe-Cursor aplicado||END
 E||Les desactiver pour que NetworkManager gere seul le reseau ?||Disable them so NetworkManager manages the network alone?||Desactivarlos para que NetworkManager gestione la red por si solo ?||END
 E||ton utilisateur n'est pas dans le groupe video : brightnessctl peut etre refuse||your user is not in the video group: brightnessctl may be denied||tu usuario no esta en el grupo video : brightnessctl puede ser rechazado||END
