@@ -653,7 +653,7 @@ function run_uninstall
     end
     set -l uid (id -u)
     set -l data
-    set -a data $qs_dst ~/.config/lickintosh ~/.local/state/lickintosh ~/.cache/lickintosh ~/.local/share/lickintosh ~/.config/macos-shell ~/.local/share/quickshell/battery-history.csv ~/.cache/quickshell/wallpaper_thumbs
+    set -a data $qs_dst ~/.config/lickintosh ~/.local/state/lickintosh ~/.cache/lickintosh ~/.local/share/lickintosh ~/.local/lib/lickintosh ~/.config/macos-shell ~/.local/share/quickshell/battery-history.csv ~/.cache/quickshell/wallpaper_thumbs
     set -a data (find ~/.cache/quickshell -maxdepth 1 \( -name 'spotlight_*' -o -name 'clip_*.lock' \) 2>/dev/null)
     set -a data (find /tmp $XDG_RUNTIME_DIR -maxdepth 1 \( -name 'lens.png' -o -name 'qs-ai-stt-*' -o -name 'shell-gemini*' -o -name 'lickintosh-startup-lock*' \) 2>/dev/null)
     set -l themes (basename -a (find $repo/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
@@ -1158,6 +1158,78 @@ else
         cp -f $f $dst; and set hypr_copied (math $hypr_copied + 1)
     end
     msg "    $hypr_copied fichier(s) installe(s)"
+end
+
+say "Plugin Hyprland (scene du compositeur pour le verre)"
+set -l plug_root ~/.local/share/lickintosh
+set -l plug_src $plug_root/plugin-src
+set -l plug_so $plug_root/plugins/lickintosh_blur.so
+set -l plug_qml ~/.local/lib/lickintosh/qml
+set -q LICKINTOSH_PLUGIN_BRANCH; or set -l LICKINTOSH_PLUGIN_BRANCH dev
+set -l plug_missing
+for tool in git cmake ninja g++ pkg-config
+    command -q $tool; or set -a plug_missing $tool
+end
+if command -q pkg-config
+    for mod in hyprland pixman-1 libdrm libinput libudev xkbcommon wayland-server wayland-client egl glesv2 gbm
+        pkg-config --exists $mod; or set -a plug_missing $mod
+    end
+end
+if set -q _flag_no_hypr
+    msg "    ignore (--no-hypr)"
+else if test (count $plug_missing) -gt 0
+    msg "    prerequis manquants : $plug_missing"
+    msg "    etape ignoree : le verre utilise la capture classique (le plugin se compile avec les en-tetes de Hyprland, par ex. le paquet hyprland et ses dependances de developpement)"
+    if test -f $plug_so
+        msg "    un plugin deja installe est conserve : $plug_so"
+    else
+        set -a warnings "plugin du verre non installe (prerequis manquants : $plug_missing)"
+    end
+else if not test -d $repo/tools/blur-qml
+    msg "    tools/blur-qml est absent, etape ignoree"
+else
+    msg "    compile le plugin lickintosh-plugin (branche $LICKINTOSH_PLUGIN_BRANCH) avec les en-tetes de ta version de Hyprland, puis le module QML Lickintosh.Blur"
+    msg "    a refaire apres une mise a jour de Hyprland : le plugin est lie a sa version"
+    if ask "    Compiler et installer ?"
+        set -l plug_ok 1
+        if test -d $plug_src/.git
+            git -C $plug_src fetch -q origin $LICKINTOSH_PLUGIN_BRANCH; and git -C $plug_src checkout -q -B $LICKINTOSH_PLUGIN_BRANCH origin/$LICKINTOSH_PLUGIN_BRANCH; or set plug_ok 0
+        else
+            mkdir -p $plug_root
+            git clone -q -b $LICKINTOSH_PLUGIN_BRANCH https://github.com/kelian-4/lickintosh-plugin.git $plug_src; or set plug_ok 0
+        end
+        if test $plug_ok -eq 1
+            cmake -S $plug_src -B $plug_src/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TEST_CLIENT=OFF >/dev/null; and cmake --build $plug_src/build >/dev/null; or set plug_ok 0
+        end
+        if test $plug_ok -eq 1; and test -f $plug_src/build/lickintosh_blur.so
+            mkdir -p (dirname $plug_so)
+            cp -f $plug_src/build/lickintosh_blur.so $plug_so; and msg "    plugin installe : $plug_so"
+        else
+            set plug_ok 0
+        end
+        if test $plug_ok -eq 1
+            set -l qml_build $plug_root/blur-qml-build
+            rm -rf $qml_build
+            cmake -S $repo/tools/blur-qml -B $qml_build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLICKINTOSH_QML_INSTALL_DIR=$plug_qml >/dev/null; and cmake --build $qml_build >/dev/null; and cmake --install $qml_build >/dev/null
+            if test -f $plug_qml/Lickintosh/Blur/qmldir
+                msg "    module QML installe : $plug_qml/Lickintosh/Blur"
+            else
+                set plug_ok 0
+            end
+        end
+        if test $plug_ok -eq 1
+            msg "    le plugin est charge par ~/.config/hypr/hyprlua/plugins.lua au prochain demarrage de Hyprland"
+            if test -n "$HYPRLAND_INSTANCE_SIGNATURE"; and command -q hyprctl
+                hyprctl plugin unload $plug_so >/dev/null 2>&1
+                hyprctl plugin load $plug_so >/dev/null 2>&1; and msg "    plugin charge dans la session en cours"
+            end
+        else
+            msg "    echec de la compilation : le verre utilisera la capture classique"
+            set -a warnings "plugin du verre : compilation echouee (relance setup.fish apres avoir installe les dependances de developpement de Hyprland)"
+        end
+    else
+        msg "    non installe : le verre utilise la capture classique"
+    end
 end
 
 say "Applications GTK (dconf)"
