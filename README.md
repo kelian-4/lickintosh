@@ -33,7 +33,7 @@
 - **Settings**: icon size, dock scale, icon overflow and icon tint.
 
 
-<p align="center"><img src="assets/readme/dock.gif" width="800" alt="Dock"></p>
+<p align="center"><img src="src/assets/readme/dock.gif" width="800" alt="Dock"></p>
 
 
 **Desktop**
@@ -51,7 +51,7 @@
 - **Settings**: each source can be turned on or off, with prefixes to target a specific mode.
 
 
-<p align="center"><img src="assets/readme/spotlight.gif" width="800" alt="Spotlight"></p>
+<p align="center"><img src="src/assets/readme/spotlight.gif" width="800" alt="Spotlight"></p>
 
 
 **Lock screen**
@@ -75,7 +75,7 @@
 | **Quickshell** | 0.3 or newer, with the Qt 6 modules `QtGraphs`, `QtQuick.VectorImage`, `QtDeclarative` and `QtWayland` |
 | **Tools** | Python 3 (terminal calculator), ImageMagick, `brightnessctl`, `playerctl`, `wl-clipboard`, `grim`, `slurp`, `hyprpicker`, `jq`, `curl`, `xdg-utils`, `xdg-user-dirs`, PipeWire (`pw-dump`), WirePlumber (`wpctl`), NetworkManager (`nmcli`) |
 | **Services** | NetworkManager, BlueZ, UPower, power-profiles-daemon |
-| **Bundled Hyprland config** | `hypridle`, `cliphist`, `hyprpolkitagent`, and the programs from `assets/config/hypr/hyprlua/programs.lua` (terminal, file manager, browser, code editor, media player), which you can replace with your own |
+| **Bundled Hyprland config** | `hypridle`, `cliphist`, `hyprpolkitagent`, and the programs from `src/assets/config/hypr/hyprlua/programs.lua` (terminal, file manager, browser, code editor, media player), which you can replace with your own |
 
 ## • installation •
 
@@ -100,7 +100,7 @@ If Quickshell is already running, restart it completely to load the new copy.
 > **Updating**: run `git pull`, then `./setup.fish` again, `./setup.fish` now opens the graphical installer (install, dependencies, update, doctor, uninstall); add `--cli` for the terminal flow. It is also in the Apple menu and in Settings → General → Software Update.
 
 > [!NOTE]
-> The shell is started by `tools/lickintosh-start`: it waits for Hyprland, never starts a second copy, restarts the shell after a crash and, after repeated quick crashes, tries simpler graphics settings. The log is in `~/.local/state/lickintosh/shell.log`. Your own environment variables go in `~/.config/lickintosh/env`.
+> The shell is started by `src/tools/lickintosh-start`: it waits for Hyprland, never starts a second copy, restarts the shell after a crash and, after repeated quick crashes, tries simpler graphics settings. The log is in `~/.local/state/lickintosh/shell.log`. Your own environment variables go in `~/.config/lickintosh/env`.
 
 ## • keybinds •
 
@@ -145,17 +145,18 @@ Almost everything is set in the **Settings** app, opened from the Apple menu ("S
 
 | Folder | Contents |
 |---|---|
-| `shell.qml`, `settings.qml` | Entry points of the shell and of the settings app |
-| `ui/` | Interface: bar, dock, desktop, lock screen, OSD, settings, widgets |
-| `components/` | Reusable components (buttons, sliders, glass, etc.) |
-| `services/` | Shared services and state (network, Bluetooth, theme, configuration, language, etc.) |
-| `assets/` | Icons, fonts, cursor, wallpapers, shaders, translations (`assets/i18n`) and Hyprland configuration |
-| `tools/` | Helper scripts (battery history, power, calculator, thumbnails, Liquid Glass shaders) |
+| `src/` | Everything Quickshell loads (`qs -p src`): `shell.qml`, `settings.qml`, `installer.qml` and the folders below |
+| `src/ui/` | Interface: bar, dock, desktop, lock screen, OSD, settings, widgets |
+| `src/components/` | Reusable components (buttons, sliders, glass, etc.) |
+| `src/services/` | Shared services and state (network, Bluetooth, theme, configuration, language, etc.) |
+| `src/assets/` | Icons, fonts, cursor, wallpapers, shaders, translations (`src/assets/i18n`) and Hyprland configuration |
+| `src/tools/` | Helper scripts (battery history, power, calculator, thumbnails, Liquid Glass shaders) |
 | `docs/` | Research notes, including `liquid-glass-research.md` |
+| `plugin/` | Hyprland plugin that exports the rendered scene to clients (used by the glass), its protocol, test client and QML module (`plugin/README.md`) |
 | `setup.fish` | Installation script |
 | `setup.sh` | POSIX launcher: installs fish if needed, then runs `setup.fish` |
 
-The Liquid Glass shaders are rebuilt with `tools/liquid-glass/build-shaders.sh`.
+The Liquid Glass shaders are rebuilt with `src/tools/liquid-glass/build-shaders.sh`.
 
 ## • faq •
 
@@ -180,7 +181,7 @@ The English and Spanish translations are recent and may contain mistakes. Some t
 - **Liquid Glass**: [OverShifted/LiquidGlass](https://github.com/OverShifted/LiquidGlass) (MIT) and MacTahoe Liquid KDE (GPL-3.0) served as study references for the effect. The shaders were modified and improved, and the capture system is ours. Licenses: `THIRD_PARTY_LICENSES/LiquidGlass-MIT.txt` and `THIRD_PARTY_LICENSES/MacTahoeLiquidKDE-GPL-3.0.txt`.
 - **MacShell**: music widget and the graphical installer are adapted from [0-ss/MacShell](https://github.com/0-ss/MacShell) (MIT). License: `THIRD_PARTY_LICENSES/MacShell-MIT.txt`.
 - **Icons**: [MacTahoe-icon-theme](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice, "bold" variant.
-- **SF fonts, cursor and wallpapers**: shipped in `assets/`. Their rights belong to their respective authors (the San Francisco fonts are Apple resources).
+- **SF fonts, cursor and wallpapers**: shipped in `src/assets/`. Their rights belong to their respective authors (the San Francisco fonts are Apple resources).
 
 lickintosh is an independent project, not affiliated with Apple. macOS and Tahoe are trademarks of Apple Inc.
 

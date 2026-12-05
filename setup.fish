@@ -1,6 +1,7 @@
 #!/usr/bin/env fish
 
 set -g repo (realpath (status dirname))
+set -g src $repo/src
 set -g qs_root ~/.config/quickshell
 set -g qs_name lickintosh
 set -g qs_dst $qs_root/$qs_name
@@ -27,10 +28,10 @@ set -g tr_exact_dst
 set -g tr_frag_src
 set -g tr_frag_dst
 
-if test $lang != fr; and test -r $repo/tools/setup-i18n.txt
+if test $lang != fr; and test -r $src/tools/setup-i18n.txt
     set -l col 3
     test $lang = es; and set col 4
-    for line in (cat $repo/tools/setup-i18n.txt)
+    for line in (cat $src/tools/setup-i18n.txt)
         string match -qr '^[EF]\|\|' -- $line; or continue
         set -l f (string split '||' -- $line)
         if test $f[1] = E
@@ -567,8 +568,8 @@ function run_doctor
         d_ok "shell installe dans $qs_dst"
         set -l changed
         for e in $managed
-            test -e $repo/$e; or continue
-            diff -rq $repo/$e $qs_dst/$e >/dev/null 2>&1; or set -a changed $e
+            test -e $src/$e; or continue
+            diff -rq $src/$e $qs_dst/$e >/dev/null 2>&1; or set -a changed $e
         end
         if test (count $changed) -eq 0
             d_ok "l'installation est identique au depot"
@@ -647,7 +648,7 @@ end
 
 function run_uninstall
     say "Desinstallation de Lickintosh"
-    if test -e $qs_dst; and test (realpath $repo) = (realpath $qs_dst)
+    if test -e $qs_dst; and test (realpath $src) = (realpath $qs_dst)
         msg "    le depot est le dossier du shell ($qs_dst) : desinstallation refusee pour ne pas supprimer le depot." >&2
         return 1
     end
@@ -656,7 +657,7 @@ function run_uninstall
     set -a data $qs_dst ~/.config/lickintosh ~/.local/state/lickintosh ~/.cache/lickintosh ~/.local/share/lickintosh ~/.local/lib/lickintosh ~/.config/macos-shell ~/.local/share/quickshell/battery-history.csv ~/.cache/quickshell/wallpaper_thumbs
     set -a data (find ~/.cache/quickshell -maxdepth 1 \( -name 'spotlight_*' -o -name 'clip_*.lock' \) 2>/dev/null)
     set -a data (find /tmp $XDG_RUNTIME_DIR -maxdepth 1 \( -name 'lens.png' -o -name 'qs-ai-stt-*' -o -name 'shell-gemini*' -o -name 'lickintosh-startup-lock*' \) 2>/dev/null)
-    set -l themes (basename -a (find $repo/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
+    set -l themes (basename -a (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
     set -l present
     for p in $data $fonts_dst
         test -e $p; and set -a present $p
@@ -664,7 +665,7 @@ function run_uninstall
     for t in $themes
         test -e $icons_dst/$t; and set -a present $icons_dst/$t
     end
-    set -l hypr_src $repo/assets/config/hypr
+    set -l hypr_src $src/assets/config/hypr
     set -l hypr_rel
     for f in (find $hypr_src -type f 2>/dev/null | sort)
         set -l rel (string replace -- "$hypr_src/" "" $f)
@@ -684,7 +685,7 @@ function run_uninstall
         msg "    annule"
         return 0
     end
-    for f in (find $repo/assets/wallpapers -maxdepth 1 -type f 2>/dev/null)
+    for f in (find $src/assets/wallpapers -maxdepth 1 -type f 2>/dev/null)
         rm -f $wallpapers_dst/(basename $f)
     end
     rmdir $wallpapers_dst 2>/dev/null
@@ -795,9 +796,9 @@ else if test (count $orig_argv) -eq 0; and not set -q _flag_cli
     set want_gui 1
 end
 if test $want_gui -eq 1
-    if command -q qs; and test -f $repo/installer.qml; and set -q WAYLAND_DISPLAY
+    if command -q qs; and test -f $src/installer.qml; and set -q WAYLAND_DISPLAY
         set -lx LICKINTOSH_SETUP $repo/setup.fish
-        exec qs -p $repo/installer.qml >/dev/null 2>&1
+        exec qs -p $src/installer.qml >/dev/null 2>&1
     end
     msg "Installateur graphique indisponible (qs, installer.qml ou session Wayland manquant) : installation en terminal."
 end
@@ -812,8 +813,8 @@ if set -q _flag_uninstall
     exit $status
 end
 
-if not test -f $repo/shell.qml
-    msg "shell.qml introuvable dans $repo : setup.fish doit rester a la racine du depot." >&2
+if not test -f $src/shell.qml
+    msg "src/shell.qml introuvable dans $repo : setup.fish doit rester a la racine du depot, a cote du dossier src." >&2
     exit 1
 end
 
@@ -992,7 +993,7 @@ if set -q _flag_deps_only
 end
 
 say "Polices"
-set -l fonts (find $repo/assets/fonts -type f \( -iname '*.otf' -o -iname '*.ttf' \) 2>/dev/null | sort)
+set -l fonts (find $src/assets/fonts -type f \( -iname '*.otf' -o -iname '*.ttf' \) 2>/dev/null | sort)
 if test (count $fonts) -eq 0
     msg "    aucune police dans assets/fonts, etape ignoree"
 else
@@ -1021,7 +1022,7 @@ else
 end
 
 say "Fonds d'ecran"
-set -l wps (find $repo/assets/wallpapers -maxdepth 1 -type f 2>/dev/null | sort)
+set -l wps (find $src/assets/wallpapers -maxdepth 1 -type f 2>/dev/null | sort)
 if test (count $wps) -eq 0
     msg "    aucun fond dans assets/wallpapers, etape ignoree"
 else
@@ -1036,7 +1037,7 @@ else
 end
 
 say "Icones"
-set -l themes (find $repo/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+set -l themes (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
 if test (count $themes) -eq 0
     msg "    aucun theme dans assets/icons_desktop, etape ignoree"
 else
@@ -1057,7 +1058,7 @@ else
 end
 
 say "Curseur"
-set -l cursor_src $repo/assets/MacOS-Tahoe-Cursor
+set -l cursor_src $src/assets/MacOS-Tahoe-Cursor
 if not test -d $cursor_src
     msg "    assets/MacOS-Tahoe-Cursor est absent, etape ignoree"
 else
@@ -1085,7 +1086,7 @@ end
 
 set -l do_shell 1
 set -l same_dir 0
-test (realpath $repo) = (realpath $qs_dst 2>/dev/null); and set same_dir 1
+test -e $qs_dst; and test (realpath $src) = (realpath $qs_dst); and set same_dir 1
 if test $same_dir -eq 1
     set do_shell 0
     msg "    le depot est deja le dossier du shell : copie ignoree"
@@ -1108,16 +1109,16 @@ end
 if test $do_shell -eq 1
     mkdir -p $qs_dst
     for e in $managed
-        test -e $repo/$e; and cp -r $repo/$e $qs_dst/$e
+        test -e $src/$e; and cp -r $src/$e $qs_dst/$e
     end
     mkdir -p $qs_dst/assets
-    for d in $repo/assets/*
+    for d in $src/assets/*
         test -d $d; or continue
         contains -- (basename $d) $setup_only_assets; and continue
         rm -rf $qs_dst/assets/(basename $d)
         cp -r $d $qs_dst/assets/(basename $d)
     end
-    for f in $repo/assets/*
+    for f in $src/assets/*
         test -f $f; and cp -f $f $qs_dst/assets/
     end
     msg "    shell copie dans $qs_dst"
@@ -1141,7 +1142,7 @@ if test $do_shell -eq 1
 end
 
 say "Configuration Hyprland ($hypr_dst)"
-set -l hypr_src $repo/assets/config/hypr
+set -l hypr_src $src/assets/config/hypr
 set -l hypr_files (find $hypr_src -type f 2>/dev/null | sort)
 if set -q _flag_no_hypr
     msg "    configuration Hyprland conservee (--no-hypr), etape ignoree"
@@ -1162,12 +1163,11 @@ end
 
 say "Plugin Hyprland (scene du compositeur pour le verre)"
 set -l plug_root ~/.local/share/lickintosh
-set -l plug_src $plug_root/plugin-src
+set -l plug_build $plug_root/build
 set -l plug_so $plug_root/plugins/lickintosh_blur.so
 set -l plug_qml ~/.local/lib/lickintosh/qml
-set -q LICKINTOSH_PLUGIN_BRANCH; or set -l LICKINTOSH_PLUGIN_BRANCH dev
 set -l plug_missing
-for tool in git cmake ninja g++ pkg-config
+for tool in cmake ninja g++ pkg-config
     command -q $tool; or set -a plug_missing $tool
 end
 if command -q pkg-config
@@ -1177,40 +1177,33 @@ if command -q pkg-config
 end
 if set -q _flag_no_hypr
     msg "    ignore (--no-hypr)"
+else if not test -f $repo/plugin/CMakeLists.txt; or not test -f $repo/plugin/qml/CMakeLists.txt
+    msg "    $repo/plugin est absent, etape ignoree"
 else if test (count $plug_missing) -gt 0
     msg "    prerequis manquants : $plug_missing"
     msg "    etape ignoree : le verre utilise la capture classique (le plugin se compile avec les en-tetes de Hyprland, par ex. le paquet hyprland et ses dependances de developpement)"
     if test -f $plug_so
         msg "    un plugin deja installe est conserve : $plug_so"
     else
-        set -a warnings "plugin du verre non installe (prerequis manquants : $plug_missing)"
+        set -a warnings "plugin du verre absent (prerequis manquants : $plug_missing)"
     end
-else if not test -d $repo/tools/blur-qml
-    msg "    tools/blur-qml est absent, etape ignoree"
 else
-    msg "    compile le plugin lickintosh-plugin (branche $LICKINTOSH_PLUGIN_BRANCH) avec les en-tetes de ta version de Hyprland, puis le module QML Lickintosh.Blur"
+    msg "    compile le plugin ($repo/plugin) avec les en-tetes de ta version de Hyprland, puis le module QML Lickintosh.Blur"
     msg "    a refaire apres une mise a jour de Hyprland : le plugin est lie a sa version"
     if ask "    Compiler et installer ?"
         set -l plug_ok 1
-        if test -d $plug_src/.git
-            git -C $plug_src fetch -q origin $LICKINTOSH_PLUGIN_BRANCH; and git -C $plug_src checkout -q -B $LICKINTOSH_PLUGIN_BRANCH origin/$LICKINTOSH_PLUGIN_BRANCH; or set plug_ok 0
-        else
-            mkdir -p $plug_root
-            git clone -q -b $LICKINTOSH_PLUGIN_BRANCH https://github.com/kelian-4/lickintosh-plugin.git $plug_src; or set plug_ok 0
-        end
-        if test $plug_ok -eq 1
-            cmake -S $plug_src -B $plug_src/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TEST_CLIENT=OFF >/dev/null; and cmake --build $plug_src/build >/dev/null; or set plug_ok 0
-        end
-        if test $plug_ok -eq 1; and test -f $plug_src/build/lickintosh_blur.so
+        rm -rf $plug_build/plugin
+        mkdir -p $plug_build
+        cmake -S $repo/plugin -B $plug_build/plugin -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TEST_CLIENT=OFF >/dev/null; and cmake --build $plug_build/plugin >/dev/null; or set plug_ok 0
+        if test $plug_ok -eq 1; and test -f $plug_build/plugin/lickintosh_blur.so
             mkdir -p (dirname $plug_so)
-            cp -f $plug_src/build/lickintosh_blur.so $plug_so; and msg "    plugin installe : $plug_so"
+            cp -f $plug_build/plugin/lickintosh_blur.so $plug_so; and msg "    plugin installe : $plug_so"
         else
             set plug_ok 0
         end
         if test $plug_ok -eq 1
-            set -l qml_build $plug_root/blur-qml-build
-            rm -rf $qml_build
-            cmake -S $repo/tools/blur-qml -B $qml_build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLICKINTOSH_QML_INSTALL_DIR=$plug_qml >/dev/null; and cmake --build $qml_build >/dev/null; and cmake --install $qml_build >/dev/null
+            rm -rf $plug_build/qml
+            cmake -S $repo/plugin/qml -B $plug_build/qml -G Ninja -DCMAKE_BUILD_TYPE=Release -DLICKINTOSH_QML_INSTALL_DIR=$plug_qml >/dev/null; and cmake --build $plug_build/qml >/dev/null; and cmake --install $plug_build/qml >/dev/null
             if test -f $plug_qml/Lickintosh/Blur/qmldir
                 msg "    module QML installe : $plug_qml/Lickintosh/Blur"
             else
@@ -1284,7 +1277,7 @@ else if ask "    Appliquer ?"
         end
         ini_set $f $qt_sections[$i] $qt_keys[$i] $qt_values[$i]
     end
-    sh $repo/tools/lickintosh-colors dark; and msg "    palette de couleurs KDE appliquee"
+    sh $src/tools/lickintosh-colors dark; and msg "    palette de couleurs KDE appliquee"
     msg "    applique"
 else
     msg "    non modifie"

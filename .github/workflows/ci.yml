@@ -26,14 +26,14 @@ jobs:
               echo "ERREUR: $f" >> python.log
               fail=1
             fi
-          done < <(find tools -name "*.py" -print0)
+          done < <(find src/tools -name "*.py" -print0)
           exit $fail
 
       - name: ShellCheck sur les scripts shell
         id: shellcheck
         if: always()
         run: |
-          find tools -name "*.sh" -exec shellcheck --severity=warning {} + > shellcheck.log 2>&1
+          find src/tools -name "*.sh" -exec shellcheck --severity=warning {} + > shellcheck.log 2>&1
           exit $?
 
       - name: Ecrire le log de statut

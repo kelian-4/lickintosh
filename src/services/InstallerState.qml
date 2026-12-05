@@ -12,7 +12,7 @@ Singleton {
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/lickintosh"
     readonly property string shellInstallDir: home + "/.config/quickshell/lickintosh"
     readonly property string repoFromFile: repoFile.loaded ? repoFile.text().trim() : ""
-    readonly property string script: Quickshell.env("LICKINTOSH_SETUP") || ((repoFromFile !== "" ? repoFromFile : Quickshell.shellDir) + "/setup.fish")
+    readonly property string script: Quickshell.env("LICKINTOSH_SETUP") || ((repoFromFile !== "" ? repoFromFile : Quickshell.shellDir + "/..") + "/setup.fish")
     readonly property string repoDir: script.substring(0, script.lastIndexOf("/"))
     readonly property string projectUrl: "https://github.com/kelian-4/lickintosh"
 
