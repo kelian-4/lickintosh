@@ -28,7 +28,13 @@ Item {
     // Scène exportée par le plugin Hyprland (niveau de layer sous lequel le verre est affiché :
     // "bottom", "top" ou "overlay"). Sans plugin ni module, la chaîne d'origine est utilisée.
     property bool useCompositorScene: ShellConfig.options.glass.compositorScene
-    property string sceneLevel: "top"
+    property string sceneLevel: {
+        if (!captureWindows && !showDesktopWidgets)
+            return "bottom"
+        if (element === "dock" || element === "osd")
+            return "top"
+        return "overlay"
+    }
     readonly property bool compositorScene: pluginLoader.item !== null && pluginLoader.item.ok
     // Raison du repli (vide si la scène du plugin est utilisée ou désactivée par la config)
     readonly property string sceneIssue: {
