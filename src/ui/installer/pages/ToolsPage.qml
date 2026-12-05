@@ -17,6 +17,19 @@ ContentPage {
     }
 
     ContentSection {
+        title: I18n.tr("Plugin Hyprland")
+        IRow {
+            icon: "settings/update.svg"; title: I18n.tr("Recompiler le plugin")
+            subtitle: I18n.tr("Recompile le plugin du verre et son module QML avec ta version de Hyprland, puis le recharge. À faire après une mise à jour de Hyprland.")
+            IButton { main: true; text: InstallerState.busy && InstallerState.runKind === "plugin" ? I18n.tr("Compilation…") : I18n.tr("Recompiler"); enabled: !InstallerState.busy; onClicked: InstallerState.rebuildPlugin() }
+        }
+    }
+
+    BarProgress { running: InstallerState.busy && InstallerState.runKind === "plugin" }
+    CFText { visible: InstallerState.notice !== "" && InstallerState.runKind === "plugin"; text: InstallerState.notice; font.pixelSize: 12; gray: true }
+    LogView { visible: InstallerState.runKind === "plugin"; viewHeight: 240 }
+
+    ContentSection {
         title: I18n.tr("Configuration")
         IRow { icon: "settings/general.svg"; title: I18n.tr("Dossier de configuration Hyprland"); IButton { text: I18n.tr("Ouvrir"); onClicked: InstallerState.openPath(InstallerState.home + "/.config/hypr") } }
         IRow { icon: "settings/launchpad.svg"; title: I18n.tr("Dossier du shell"); subtitle: "~/.config/quickshell/lickintosh"; IButton { text: I18n.tr("Ouvrir"); onClicked: InstallerState.openPath(InstallerState.shellInstallDir) } }

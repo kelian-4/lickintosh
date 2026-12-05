@@ -147,6 +147,7 @@ Singleton {
         var b = branch !== "" ? branch : "main"
         runMain("update", ["sh", "-c", "git -C \"$1\" fetch origin \"$2\" && git -C \"$1\" checkout \"$2\" && git -C \"$1\" pull --ff-only origin \"$2\" && fish \"$1/setup.fish\" --cli -y --skip-deps --no-launch" + (keepHypr ? " --no-hypr" : ""), "sh", repoDir, b])
     }
+    function rebuildPlugin() { runMain("plugin", ["env", "LICKINTOSH_REPO=" + repoDir, "sh", repoDir + "/src/tools/lickintosh-plugin", "rebuild"]) }
     function doctor() { runMain("doctor", sh(["--doctor"])) }
     function uninstall() { runMain("uninstall", sh(["--uninstall", "-y"])) }
 
