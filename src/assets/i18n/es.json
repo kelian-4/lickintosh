@@ -858,6 +858,8 @@
  "Branche actuelle : %1": "Rama actual: %1",
  "Stable (main)": "Estable (main)",
  "Nightly (dev)": "Nightly (dev)",
+ "La branche liquidglass-recherche est expérimentale : déconseillée et très instable.": "La rama liquidglass-recherche es experimental: no recomendada y muy inestable.",
+ "Expérimental (liquidglass-recherche)": "Experimental (liquidglass-recherche)",
  "Compte": "Cuenta",
  "Général": "General",
  "Apparence": "Apariencia",

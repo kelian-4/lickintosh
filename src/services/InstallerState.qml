@@ -229,7 +229,7 @@ Singleton {
         stdout: SplitParser { onRead: d => branchProc.buf += d.trim() }
         onExited: (code, status) => {
             root.currentBranch = code === 0 ? branchProc.buf : ""
-            if (root.branch === "") root.branch = root.currentBranch === "dev" ? "dev" : "main"
+            if (root.branch === "") root.branch = (root.currentBranch === "dev" || root.currentBranch === "liquidglass-recherche") ? root.currentBranch : "main"
         }
     }
 

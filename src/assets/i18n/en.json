@@ -577,6 +577,8 @@
  "Branche actuelle : %1": "Current branch: %1",
  "Stable (main)": "Stable (main)",
  "Nightly (dev)": "Nightly (dev)",
+ "La branche liquidglass-recherche est expérimentale : déconseillée et très instable.": "The liquidglass-recherche branch is experimental: not recommended and very unstable.",
+ "Expérimental (liquidglass-recherche)": "Experimental (liquidglass-recherche)",
  "Compte": "Account",
  "Général": "General",
  "Apparence": "Appearance",
