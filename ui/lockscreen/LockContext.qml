@@ -136,7 +136,7 @@ Scope {
 
     readonly property url wallpaperSource: root.wallpaperCacheReady && root.wallpaperCachePath.length > 0
         ? Qt.url(root.toFileUrl(root.wallpaperCachePath) + (root.wallpaperCacheMtime.length > 0 ? "#" + root.wallpaperCacheMtime : ""))
-        : root.toFileUrl(root.wallpaperRawPath)
+        : (root.wallpaperRawPath.length > 0 ? root.toFileUrl(root.wallpaperRawPath) : "")
 
     property string avatarSource: ""
     readonly property url avatarUrl: root.avatarSource.length > 0 ? root.toFileUrl(root.avatarSource) : ""
