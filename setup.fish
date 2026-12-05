@@ -1388,11 +1388,18 @@ if set -q _flag_no_hypr
 else if test -z "$HYPRLAND_INSTANCE_SIGNATURE"; or not command -q hyprctl
     msg "    pas dans une session Hyprland, ignore"
 else
-    test -d $icons_dst/MacOS-Tahoe-Cursor; and hyprctl setcursor MacOS-Tahoe-Cursor 24 >/dev/null 2>&1
     if hyprctl reload >/dev/null 2>&1
         msg "    configuration Hyprland rechargee"
     else
         msg "    hyprctl reload a echoue : relance Hyprland ou lance hyprctl reload" >&2
+    end
+    if test -d $icons_dst/MacOS-Tahoe-Cursor/cursors
+        set -l cur_out (hyprctl setcursor MacOS-Tahoe-Cursor 24 2>&1)
+        if test "$cur_out" = ok
+            msg "    curseur MacOS-Tahoe-Cursor applique"
+        else
+            msg "    hyprctl setcursor a repondu : $cur_out" >&2
+        end
     end
 end
 

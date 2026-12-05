@@ -1,5 +1,6 @@
 # Catalogue de traductions de setup.fish. Format : TYPE||francais||anglais||espagnol||END (END protege les espaces de fin)
 # E = message entier (apres retrait des espaces de tete), F = fragment remplace dans tout message
+E||curseur MacOS-Tahoe-Cursor applique||MacOS-Tahoe-Cursor cursor applied||cursor MacOS-Tahoe-Cursor aplicado||END
 E||Les desactiver pour que NetworkManager gere seul le reseau ?||Disable them so NetworkManager manages the network alone?||Desactivarlos para que NetworkManager gestione la red por si solo ?||END
 E||ton utilisateur n'est pas dans le groupe video : brightnessctl peut etre refuse||your user is not in the video group: brightnessctl may be denied||tu usuario no esta en el grupo video : brightnessctl puede ser rechazado||END
 E||L'ajouter au groupe video ?||Add it to the video group?||Agregarlo al grupo video ?||END
@@ -66,6 +67,7 @@ E||Fonds d'ecran||Wallpapers||Fondos de pantalla||END
 E||Installer ttf-nerd-fonts-symbols ?||Install ttf-nerd-fonts-symbols?||¿Instalar ttf-nerd-fonts-symbols?||END
 E||police de symboles Nerd Font absente||Nerd Font symbols font missing||fuente de simbolos Nerd Font ausente||END
 E||police de symboles absente : le pingouin de la barre ne s'affiche pas sans elle||symbols font missing: the menu bar penguin does not display without it||fuente de simbolos ausente: el pinguino de la barra no se muestra sin ella||END
+F||hyprctl setcursor a repondu :||hyprctl setcursor replied:||hyprctl setcursor respondio:||END
 F||est incomplet (pas de dossier cursors), remplace||is incomplete (no cursors folder), replaced||esta incompleto (sin carpeta cursors), reemplazado||END
 F||curseur MacOS-Tahoe-Cursor incomplet dans||MacOS-Tahoe-Cursor cursor incomplete in||cursor MacOS-Tahoe-Cursor incompleto en||END
 F||(pas de cursors/index.theme a la racine) : relance setup.fish||(no cursors/index.theme at the root): run setup.fish again||(sin cursors/index.theme en la raiz) : vuelve a ejecutar setup.fish||END

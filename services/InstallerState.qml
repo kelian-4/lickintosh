@@ -22,8 +22,17 @@ Singleton {
     property string notice: ""
     property bool optLaunch: true
     property bool keepHypr: false
-    property string branch: ""
+    property string chosenChannel: ""
     property string currentBranch: ""
+    readonly property string savedChannel: ShellConfig.options.updates.channel
+    readonly property string branch: root.chosenChannel !== "" ? root.chosenChannel
+        : (root.savedChannel === "main" || root.savedChannel === "dev" ? root.savedChannel
+        : (root.currentBranch === "dev" ? "dev" : "main"))
+
+    function setChannel(b) {
+        root.chosenChannel = b
+        ShellConfig.options.updates.channel = b
+    }
     property string pendingRun: ""
     signal pageRequested(string page)
     function requestPage(page) { pageRequested(page) }
@@ -229,7 +238,6 @@ Singleton {
         stdout: SplitParser { onRead: d => branchProc.buf += d.trim() }
         onExited: (code, status) => {
             root.currentBranch = code === 0 ? branchProc.buf : ""
-            if (root.branch === "") root.branch = root.currentBranch === "dev" ? "dev" : "main"
         }
     }
 
