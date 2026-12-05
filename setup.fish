@@ -1163,7 +1163,6 @@ end
 
 say "Plugin Hyprland (scene du compositeur pour le verre)"
 set -l plug_root ~/.local/share/lickintosh
-set -l plug_build $plug_root/build
 set -l plug_so $plug_root/plugins/lickintosh_blur.so
 set -l plug_qml ~/.local/lib/lickintosh/qml
 set -l plug_missing
@@ -1191,33 +1190,15 @@ else
     msg "    a refaire apres une mise a jour de Hyprland : le plugin est lie a sa version"
     if ask "    Compiler et installer ?"
         set -l plug_ok 1
-        rm -rf $plug_build/plugin
-        mkdir -p $plug_build
-        cmake -S $repo/plugin -B $plug_build/plugin -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TEST_CLIENT=OFF >/dev/null; and cmake --build $plug_build/plugin >/dev/null; or set plug_ok 0
-        if test $plug_ok -eq 1; and test -f $plug_build/plugin/lickintosh_blur.so
-            mkdir -p (dirname $plug_so)
-            cp -f $plug_build/plugin/lickintosh_blur.so $plug_so; and msg "    plugin copie dans : $plug_so"
-        else
-            set plug_ok 0
+        env LICKINTOSH_REPO=$repo sh $src/tools/lickintosh-plugin rebuild 2>&1 | while read -l line
+            msg "    $line"
         end
-        if test $plug_ok -eq 1
-            rm -rf $plug_build/qml
-            cmake -S $repo/plugin/qml -B $plug_build/qml -G Ninja -DCMAKE_BUILD_TYPE=Release -DLICKINTOSH_QML_INSTALL_DIR=$plug_qml >/dev/null; and cmake --build $plug_build/qml >/dev/null; and cmake --install $plug_build/qml >/dev/null
-            if test -f $plug_qml/Lickintosh/Blur/qmldir
-                msg "    module QML copie dans : $plug_qml/Lickintosh/Blur"
-            else
-                set plug_ok 0
-            end
-        end
+        test $pipestatus[1] -eq 0; or set plug_ok 0
         if test $plug_ok -eq 1
             if set -q _flag_no_hypr
                 msg "    configuration Hyprland conservee (--no-hypr) : pour charger le plugin a chaque demarrage, ajoute a ta config Lua : hl.plugin.load(\"$plug_so\")"
             else
                 msg "    le plugin est charge par ~/.config/hypr/hyprlua/plugins.lua a chaque demarrage de Hyprland"
-            end
-            if test -n "$HYPRLAND_INSTANCE_SIGNATURE"; and command -q hyprctl
-                hyprctl plugin unload $plug_so >/dev/null 2>&1
-                hyprctl plugin load $plug_so >/dev/null 2>&1; and msg "    plugin charge dans la session en cours"
             end
         else
             msg "    echec de la compilation : le verre utilisera la capture classique"
