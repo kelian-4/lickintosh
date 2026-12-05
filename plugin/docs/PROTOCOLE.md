@@ -25,7 +25,7 @@ Définition : `protocol/lickintosh-blur-v1.xml`. Protocole maison, réservé au 
 
 ## Format des buffers
 
-- Alloués par GBM : `ARGB8888`, **linéaires**, **un seul plan** (importables par tout pilote).
+- Alloués par GBM : `XRGB8888` (pas de canal alpha : un client qui importe l'image obtient toujours alpha = 1, même si le framebuffer de Hyprland n'est pas opaque), **linéaires**, **un seul plan** (importables par tout pilote).
 - `flags` bit 0 `y_inverted` : la première ligne de mémoire est le bas de l'image.
 - Un plugin ne sait pas ce que les clients feront du buffer : il ne le modifie plus après `frame`
   tant qu'il n'est pas relâché.

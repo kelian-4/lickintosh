@@ -267,7 +267,7 @@ static bool ensureBuffers(SScene& s, int w, int h) {
     bool ok = true;
     for (int i = 0; i < BUF_COUNT && ok; i++) {
         auto& b = s.bufs[i];
-        b.bo = gbm_bo_create(g_gbm, w, h, GBM_FORMAT_ARGB8888, GBM_BO_USE_RENDERING | GBM_BO_USE_LINEAR);
+        b.bo = gbm_bo_create(g_gbm, w, h, GBM_FORMAT_XRGB8888, GBM_BO_USE_RENDERING | GBM_BO_USE_LINEAR);
         if (!b.bo) {
             BERR("gbm_bo_create {}x{} a échoué", w, h);
             ok = false;
