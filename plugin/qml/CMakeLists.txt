@@ -10,13 +10,16 @@ pkg_check_modules(WL REQUIRED IMPORTED_TARGET wayland-client)
 pkg_check_modules(EGL REQUIRED IMPORTED_TARGET egl)
 find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
 
+# Une seule copie du protocole : celle du plugin.
+set(LICKINTOSH_PROTOCOL_XML ${CMAKE_CURRENT_SOURCE_DIR}/../protocol/lickintosh-blur-v1.xml)
+
 set(GEN ${CMAKE_CURRENT_BINARY_DIR}/gen)
 file(MAKE_DIRECTORY ${GEN})
 add_custom_command(
   OUTPUT ${GEN}/lickintosh-blur-v1-client-protocol.h ${GEN}/lickintosh-blur-v1-protocol.c
-  COMMAND ${WAYLAND_SCANNER} client-header ${CMAKE_CURRENT_SOURCE_DIR}/protocol/lickintosh-blur-v1.xml ${GEN}/lickintosh-blur-v1-client-protocol.h
-  COMMAND ${WAYLAND_SCANNER} private-code ${CMAKE_CURRENT_SOURCE_DIR}/protocol/lickintosh-blur-v1.xml ${GEN}/lickintosh-blur-v1-protocol.c
-  DEPENDS protocol/lickintosh-blur-v1.xml)
+  COMMAND ${WAYLAND_SCANNER} client-header ${LICKINTOSH_PROTOCOL_XML} ${GEN}/lickintosh-blur-v1-client-protocol.h
+  COMMAND ${WAYLAND_SCANNER} private-code ${LICKINTOSH_PROTOCOL_XML} ${GEN}/lickintosh-blur-v1-protocol.c
+  DEPENDS ${LICKINTOSH_PROTOCOL_XML})
 
 qt_policy(SET QTP0001 NEW)
 set(QML_OUT ${CMAKE_BINARY_DIR}/qml/Lickintosh/Blur)
