@@ -787,7 +787,42 @@ if set -q _flag_deps_plan
 end
 
 mkdir -p ~/.local/share/lickintosh
-echo $repo >~/.local/share/lickintosh/repo
+set -g repo_home ~/.config/lickintosh
+set -l repo_real (realpath $repo)
+set -l home_real (realpath -m $repo_home)
+if test "$repo_real" = "$home_real"
+    set -g repo_active $repo_real
+else
+    set -g repo_active $home_real
+    set -l branch (git -C $repo_real rev-parse --abbrev-ref HEAD 2>/dev/null)
+    set -l origin (git -C $repo_real remote get-url origin 2>/dev/null)
+    if test -d $repo_real/.git
+        if not test -d $repo_home/.git
+            rm -rf $repo_home
+            mkdir -p (dirname $repo_home)
+            git clone -q --no-hardlinks $repo_real $repo_home 2>/dev/null
+            or begin
+                msg "Depot : copie dans $repo_home impossible"
+                set -g repo_active $repo_real
+            end
+        end
+        if test -d $repo_home/.git; and test "$repo_active" = "$home_real"
+            test -n "$origin"; and git -C $repo_home remote set-url origin $origin
+            if test -z "$(git -C $repo_home status --porcelain 2>/dev/null)"
+                git -C $repo_home fetch -q $repo_real $branch 2>/dev/null
+                and git -C $repo_home checkout -q -B $branch FETCH_HEAD 2>/dev/null
+                msg "Depot : $repo_home a jour (branche $branch)"
+            else
+                msg "Depot : $repo_home contient des modifications locales, conserve tel quel"
+            end
+        end
+    else
+        mkdir -p $repo_home
+        cp -a $repo_real/. $repo_home/
+        msg "Depot : copie (sans .git) dans $repo_home"
+    end
+end
+echo $repo_active >~/.local/share/lickintosh/repo
 
 set -l want_gui 0
 if set -q _flag_gui
@@ -1122,8 +1157,7 @@ if test $do_shell -eq 1
         test -f $f; and cp -f $f $qs_dst/assets/
     end
     rm -rf $qs_dst/plugin
-    test -d $repo/plugin; and cp -r $repo/plugin $qs_dst/plugin
-    msg "    shell copie dans $qs_dst (avec les sources du plugin Hyprland : plugin/)"
+    msg "    shell copie dans $qs_dst (le depot complet est dans $repo_active)"
     set shell_replaced 1
 
     set -l legacy
@@ -1193,7 +1227,7 @@ else
     msg "    a refaire apres une mise a jour de Hyprland : le plugin est lie a sa version"
     if ask "    Compiler et installer ?"
         set -l plug_ok 1
-        env LICKINTOSH_REPO=$repo sh $src/tools/lickintosh-plugin rebuild --no-restart 2>&1 | while read -l line
+        env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart 2>&1 | while read -l line
             msg "    $line"
         end
         test $pipestatus[1] -eq 0; or set plug_ok 0
