@@ -223,3 +223,5 @@ F|| installe|| installed|| instalado||END
 F||curseur ||cursor ||cursor ||END
 F|| retire|| removed|| eliminado||END
 F|| actif|| active|| activo||END
+F|| au lieu de || instead of || en lugar de ||END
+F||relance setup.fish||run setup.fish again||vuelve a ejecutar setup.fish||END
