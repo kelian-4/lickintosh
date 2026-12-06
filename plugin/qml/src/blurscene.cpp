@@ -169,7 +169,7 @@ void BlurScene::onBuffer(void *d, lickintosh_blur_scene_v1 *, uint32_t idx, int3
     b.format = format;
     b.flags = flags;
     b.modifier = (uint64_t(modHi) << 32) | modLo;
-    b.gen = s->m_gen;
+    b.gen = ++s->m_gen;
 }
 
 void BlurScene::onFrame(void *d, lickintosh_blur_scene_v1 *, uint32_t idx, uint32_t, uint32_t, uint32_t, uint32_t)
@@ -207,6 +207,20 @@ void BlurScene::loop()
 {
     while (!m_quit) {
         m_retryMs = 1000;
+        {
+            std::lock_guard<std::mutex> l(m_mx);
+            for (auto &b : m_buf) {
+                if (b.fd >= 0)
+                    close(b.fd);
+                b.fd = -1;
+                b.gen = 0;
+            }
+            m_gen++;
+            m_latest = m_current = -1;
+            m_releaseMask = 0;
+            m_resetPending = true;
+        }
+        QMetaObject::invokeMethod(this, [this] { update(); }, Qt::QueuedConnection);
         run();
         if (m_quit)
             break;

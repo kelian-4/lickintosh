@@ -582,7 +582,7 @@
  "Expérimental": "Experimental",
  "Plugin Hyprland": "Hyprland plugin",
  "Recompiler le plugin": "Rebuild the plugin",
- "Recompile le plugin du verre et son module QML avec ta version de Hyprland, puis le recharge. À faire après une mise à jour de Hyprland.": "Rebuilds the glass plugin and its QML module for your Hyprland version, then reloads it. Do this after a Hyprland update.",
+ "Recompile le plugin du verre et son module QML avec ta version de Hyprland, puis le recharge et relance le shell. À faire après une mise à jour de Hyprland.": "Rebuilds the glass plugin and its QML module for your Hyprland version, then reloads it and restarts the shell. Do this after a Hyprland update.",
  "Compilation…": "Building…",
  "Recompiler": "Rebuild",
  "Compte": "Account",

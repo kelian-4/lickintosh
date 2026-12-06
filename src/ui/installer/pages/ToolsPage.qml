@@ -20,7 +20,7 @@ ContentPage {
         title: I18n.tr("Plugin Hyprland")
         IRow {
             icon: "settings/update.svg"; title: I18n.tr("Recompiler le plugin")
-            subtitle: I18n.tr("Recompile le plugin du verre et son module QML avec ta version de Hyprland, puis le recharge. À faire après une mise à jour de Hyprland.")
+            subtitle: I18n.tr("Recompile le plugin du verre et son module QML avec ta version de Hyprland, puis le recharge et relance le shell. À faire après une mise à jour de Hyprland.")
             IButton { main: true; text: InstallerState.busy && InstallerState.runKind === "plugin" ? I18n.tr("Compilation…") : I18n.tr("Recompiler"); enabled: !InstallerState.busy; onClicked: InstallerState.rebuildPlugin() }
         }
     }

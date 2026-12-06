@@ -1121,7 +1121,9 @@ if test $do_shell -eq 1
     for f in $src/assets/*
         test -f $f; and cp -f $f $qs_dst/assets/
     end
-    msg "    shell copie dans $qs_dst"
+    rm -rf $qs_dst/plugin
+    test -d $repo/plugin; and cp -r $repo/plugin $qs_dst/plugin
+    msg "    shell copie dans $qs_dst (avec les sources du plugin Hyprland : plugin/)"
     set shell_replaced 1
 
     set -l legacy
@@ -1162,6 +1164,7 @@ else
 end
 
 say "Plugin Hyprland (scene du compositeur pour le verre)"
+set -g plugin_changed 0
 set -l plug_root ~/.local/share/lickintosh
 set -l plug_so $plug_root/plugins/lickintosh_blur.so
 set -l plug_qml ~/.local/lib/lickintosh/qml
@@ -1190,11 +1193,12 @@ else
     msg "    a refaire apres une mise a jour de Hyprland : le plugin est lie a sa version"
     if ask "    Compiler et installer ?"
         set -l plug_ok 1
-        env LICKINTOSH_REPO=$repo sh $src/tools/lickintosh-plugin rebuild 2>&1 | while read -l line
+        env LICKINTOSH_REPO=$repo sh $src/tools/lickintosh-plugin rebuild --no-restart 2>&1 | while read -l line
             msg "    $line"
         end
         test $pipestatus[1] -eq 0; or set plug_ok 0
         if test $plug_ok -eq 1
+            set plugin_changed 1
             if set -q _flag_no_hypr
                 msg "    configuration Hyprland conservee (--no-hypr) : pour charger le plugin a chaque demarrage, ajoute a ta config Lua : hl.plugin.load(\"$plug_so\")"
             else
@@ -1371,8 +1375,8 @@ else if test -z "$HYPRLAND_INSTANCE_SIGNATURE"
 else
     set -l running 0
     qs_running; and set running 1
-    if test $running -eq 1; and test $shell_replaced -eq 0
-        msg "    Quickshell tourne deja et son code n'a pas change"
+    if test $running -eq 1; and test $shell_replaced -eq 0; and test $plugin_changed -eq 0
+        msg "    Quickshell tourne deja et ni son code ni le plugin n'ont change"
     else
         if test $running -eq 1
             $qs_bin -c $qs_name kill >/dev/null 2>&1

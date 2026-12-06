@@ -863,7 +863,7 @@
  "Expérimental": "Experimental",
  "Plugin Hyprland": "Plugin de Hyprland",
  "Recompiler le plugin": "Recompilar el plugin",
- "Recompile le plugin du verre et son module QML avec ta version de Hyprland, puis le recharge. À faire après une mise à jour de Hyprland.": "Recompila el plugin del cristal y su módulo QML para tu versión de Hyprland y lo recarga. Hazlo tras actualizar Hyprland.",
+ "Recompile le plugin du verre et son module QML avec ta version de Hyprland, puis le recharge et relance le shell. À faire après une mise à jour de Hyprland.": "Recompila el plugin del cristal y su módulo QML para tu versión de Hyprland, lo recarga y reinicia el shell. Hazlo tras actualizar Hyprland.",
  "Compilation…": "Compilando…",
  "Recompiler": "Recompilar",
  "Compte": "Cuenta",
