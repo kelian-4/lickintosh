@@ -13,8 +13,19 @@ Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 | `protocol/` | le protocole Wayland (`lickintosh-blur-v1.xml`), source unique |
 | `client/` | `blurdump`, client de test en C (capture une image ou une série, sans Qt) |
 | `qml/` | module QML `Lickintosh.Blur` : client prêt à l'emploi pour Quickshell/Qt (voir `qml/README.md`) |
-| `docs/` | `PROTOCOLE.md` (le contrat client), `TESTS.md`, `ANALYSE-HYPRLAND.md` |
+| `docs/` | voir ci-dessous |
 | `tests/` | scripts fish (`00-precheck`, `stress-load-unload`, `collect-report`) |
+
+## Documentation
+
+| Document | Contenu |
+|---|---|
+| `docs/ARCHITECTURE.md` | fonctionnement interne : points de capture, buffers, synchronisation, cycle de vie |
+| `docs/PROTOCOLE.md` | le contrat du protocole (événements, niveaux, formats, sécurité) |
+| `docs/CLIENT.md` | écrire un client, étape par étape |
+| `docs/CONFIGURATION.md` | compilation, chargement, liste des clients, journaux, dépannage |
+| `docs/TESTS.md` | plan de tests |
+| `docs/ANALYSE-HYPRLAND.md` | notes d'analyse du code de Hyprland (historique de conception) |
 
 ## Compiler (fish)
 
@@ -46,7 +57,7 @@ Le contrat complet (événements, buffers, formats, `y_inverted`) est dans `docs
 ```fish
 cmake -S . -B build -G Ninja; and cmake --build build
 cp build/blurdump /tmp/quickshell      # nom autorisé par défaut
-/tmp/quickshell --output eDP-1 --level top --frames 180 --timeout-ms 10000
+/tmp/quickshell --output eDP-1 --level top --frames 1 --out /tmp/scene
 ```
 
 Codes de sortie : 0 ok, 1 erreur, 2 client non autorisé, 3 scène terminée, 4 image noire, 5 délai dépassé.

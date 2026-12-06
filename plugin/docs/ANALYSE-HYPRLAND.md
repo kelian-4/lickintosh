@@ -6,6 +6,8 @@ au tag `v0.57.0`. Le commit fait foi, pas le numéro de version ni le paquet Nix
 (Nix ne gère pas les versions intermédiaires de Hyprland).
 ABI chez Kelian : `a8a2c24c…_aq_0.15_hu_0.14_hg_0.5_hc_0.1_hlg_0.6` (build « dirty »).
 
+Document historique : notes de conception prises avant l'écriture du plugin ; le fonctionnement actuel est décrit dans `ARCHITECTURE.md`.
+
 Méthode : lecture du code uniquement. Rien n'a été compilé ni exécuté.
 Tout ce qui est marqué **HYPOTHÈSE** doit être validé par un test (`TESTS.md`).
 

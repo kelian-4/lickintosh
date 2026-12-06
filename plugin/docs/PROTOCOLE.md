@@ -1,6 +1,6 @@
 # Protocole `lickintosh_blur_v1`
 
-Définition : `protocol/lickintosh-blur-v1.xml`. Protocole maison, réservé au processus du shell.
+Définition : `protocol/lickintosh-blur-v1.xml`. Protocole propre au plugin, réservé aux processus autorisés ; mode d'emploi côté client dans `CLIENT.md`.
 
 ## Principe
 
