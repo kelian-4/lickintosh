@@ -57,7 +57,7 @@ Item {
         Text {
             id: pillLabel
             anchors.centerIn: parent
-            text: pill.label
+            text: I18n.tr(pill.label)
             color: Theme.ink(parent, false)
             font.family: root.fontFamilyMedium
             font.weight: Font.Medium
@@ -125,7 +125,7 @@ Item {
 
                         Text {
                             visible: section.modelData.title !== ""
-                            text:    section.modelData.title
+                            text:    I18n.tr(section.modelData.title)
                             color: Theme.ink(parent, false)
                             opacity: 0.55
                             font.family:    root.fontFamilyMedium
@@ -197,7 +197,7 @@ Item {
                                         anchors.left:       parent.left
                                         anchors.right:      parent.right
                                         horizontalAlignment: Text.AlignHCenter
-                                        text:           tile.modelData.name || tile.modelData.title || ""
+                                        text:           I18n.tr(tile.modelData.name || tile.modelData.title || "")
                                         color: Theme.ink(parent, false)
                                         font.family:    root.fontFamily
                                         font.pixelSize: 11

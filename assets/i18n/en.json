@@ -903,5 +903,6 @@
  "Échec : aucun des blocs 'edit' ne correspond au contenu actuel de %1. Fichier non modifié.": "Failure: none of the 'edit' blocks matches the current content of %1. File not modified.",
  "Fichier modifié : %1 (%2/%3 remplacement(s) appliqué(s))": "File modified: %1 (%2/%3 replacement(s) applied)",
  " — bloc(s) #%1 non trouvé(s), ignoré(s)": " — block(s) #%1 not found, ignored",
- "NetworkManager a signalé une erreur interne : lance « setup.fish --doctor »": "NetworkManager reported an internal error: run “setup.fish --doctor”"
+ "NetworkManager a signalé une erreur interne : lance « setup.fish --doctor »": "NetworkManager reported an internal error: run “setup.fish --doctor”",
+ "Tout": "All"
 }
