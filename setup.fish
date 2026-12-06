@@ -640,6 +640,38 @@ function run_doctor
         d_bad "police SF Pro introuvable (fc-list) : lance setup.fish"
     end
     test -d $icons_dst/MacTahoe-dark; and d_ok "theme d'icones MacTahoe-dark"; or d_bad "theme d'icones MacTahoe-dark absent de $icons_dst"
+    if test -d $icons_dst/MacTahoe-dark
+        test -f $icons_dst/MacTahoe-dark/index.theme; or d_bad "theme d'icones MacTahoe-dark sans index.theme : relance setup.fish"
+        if test (ini_get ~/.config/gtk-3.0/settings.ini Settings gtk-icon-theme-name) = MacTahoe-dark
+            d_ok "icones GTK (settings.ini) : MacTahoe-dark"
+        else
+            d_bad "icones GTK (settings.ini) non reglees sur MacTahoe-dark : relance setup.fish"
+        end
+        if command -q dconf
+            set -l dconf_icons (dconf read /org/gnome/desktop/interface/icon-theme 2>/dev/null)
+            if test "$dconf_icons" = "'MacTahoe-dark'"
+                d_ok "icones GTK4 et libadwaita (dconf) : MacTahoe-dark"
+            else
+                d_bad "icones GTK4 et libadwaita (dconf) : $dconf_icons au lieu de MacTahoe-dark : relance setup.fish"
+            end
+        else
+            d_bad "dconf est absent : les applications GTK4 et libadwaita gardent leurs icones par defaut"
+        end
+        if test (ini_get ~/.config/kdeglobals Icons Theme) = MacTahoe-dark
+            d_ok "icones KDE (kdeglobals) : MacTahoe-dark"
+        else
+            d_bad "icones KDE (kdeglobals) non reglees sur MacTahoe-dark : relance setup.fish"
+        end
+        if not command -q qt6ct
+            d_bad "qt6ct est absent : les applications Qt hors KDE gardent leurs icones par defaut"
+        else if test (ini_get ~/.config/qt6ct/qt6ct.conf Appearance icon_theme) != MacTahoe-dark
+            d_bad "icones Qt (qt6ct.conf) non reglees sur MacTahoe-dark : relance setup.fish"
+        else if test "$QT_QPA_PLATFORMTHEME" != qt6ct
+            d_bad "QT_QPA_PLATFORMTHEME n'est pas qt6ct dans cette session : ferme et rouvre ta session Hyprland apres l'installation de la configuration"
+        else
+            d_ok "icones Qt (qt6ct) : MacTahoe-dark"
+        end
+    end
     if test -d $icons_dst/MacOS-Tahoe-Cursor/cursors; and test -f $icons_dst/MacOS-Tahoe-Cursor/index.theme
         d_ok "curseur MacOS-Tahoe-Cursor"
     else if test -d $icons_dst/MacOS-Tahoe-Cursor
