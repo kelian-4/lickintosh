@@ -282,7 +282,7 @@ function pkg_for --argument-names family item
                 case arch
                     printf '%s\n' cmake ninja pkgconf gcc hyprland pixman libdrm libinput libxkbcommon wayland mesa libglvnd systemd-libs lua qt6-base qt6-declarative
                 case debian
-                    printf '%s\n' cmake ninja-build pkg-config g++ hyprland libhyprland-dev libpixman-1-dev libdrm-dev libinput-dev libudev-dev libxkbcommon-dev libwayland-dev libegl-dev libgles-dev libgbm-dev liblua5.4-dev qt6-base-dev qt6-declarative-dev
+                    printf '%s\n' cmake ninja-build pkg-config g++ hyprland hyprland-dev libpixman-1-dev libdrm-dev libinput-dev libudev-dev libxkbcommon-dev libwayland-dev libegl-dev libgles-dev libgbm-dev liblua5.4-dev qt6-base-dev qt6-declarative-dev
                 case fedora
                     printf '%s\n' cmake ninja-build pkgconf-pkg-config gcc-c++ hyprland-devel pixman-devel libdrm-devel libinput-devel systemd-devel libxkbcommon-devel wayland-devel mesa-libEGL-devel mesa-libGLES-devel mesa-libgbm-devel lua-devel qt6-qtbase-devel qt6-qtdeclarative-devel
             end
@@ -908,18 +908,6 @@ end
 
 mkdir -p ~/.local/share/lickintosh
 set -g repo_home ~/.config/lickintosh/repo
-set -l legacy_home ~/.config/lickintosh
-if test -d $legacy_home/.git; and not test -d $repo_home/.git
-    if test -z "$(git -C $legacy_home status --porcelain --untracked-files=no 2>/dev/null | string match -v ' D *')"
-        rm -rf $legacy_home/.git
-        for n in src plugin docs .github THIRD_PARTY_LICENSES tools assets setup.fish setup.sh README.md README.fr.md CONTRIBUTING.md AGENTS.md LICENSE ci-status.md .gitignore
-            rm -rf $legacy_home/$n
-        end
-        msg "Depot : ancien clone de ~/.config/lickintosh retire (les donnees du shell sont conservees)"
-    else
-        msg "Depot : ancien clone de ~/.config/lickintosh avec des modifications, conserve ; le depot est dans $repo_home"
-    end
-end
 set -l repo_real (realpath $repo)
 set -l home_real (realpath -m $repo_home)
 if test "$repo_real" = "$home_real"
