@@ -84,9 +84,12 @@ rebuild() {
         missing="$missing g++"
     fi
     if command -v pkg-config >/dev/null 2>&1; then
-        for mod in hyprland pixman-1 libdrm libinput libudev xkbcommon wayland-server wayland-client egl glesv2 gbm; do
+        for mod in hyprland pixman-1 libdrm libinput libudev xkbcommon wayland-server wayland-client egl glesv2 gbm Qt6Qml Qt6Quick; do
             pkg-config --exists "$mod" || missing="$missing $mod"
         done
+        if ! pkg-config --exists lua5.5 && ! pkg-config --exists lua-5.5 && ! pkg-config --exists lua5.4 && ! pkg-config --exists lua-5.4 && ! pkg-config --exists lua; then
+            missing="$missing lua"
+        fi
     fi
     if [ -n "$missing" ]; then
         echo "lickintosh-plugin: prerequis manquants :$missing" >&2

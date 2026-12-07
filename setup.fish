@@ -277,6 +277,15 @@ function pkg_for --argument-names family item
                 case '*'
                     echo qt6-wayland
             end
+        case plugin_build
+            switch $family
+                case arch
+                    printf '%s\n' cmake ninja pkgconf gcc hyprland pixman libdrm libinput libxkbcommon wayland mesa libglvnd systemd-libs lua qt6-base qt6-declarative
+                case debian
+                    printf '%s\n' cmake ninja-build pkg-config g++ hyprland libhyprland-dev libpixman-1-dev libdrm-dev libinput-dev libudev-dev libxkbcommon-dev libwayland-dev libegl-dev libgles-dev libgbm-dev liblua5.4-dev qt6-base-dev qt6-declarative-dev
+                case fedora
+                    printf '%s\n' cmake ninja-build pkgconf-pkg-config gcc-c++ hyprland-devel pixman-devel libdrm-devel libinput-devel systemd-devel libxkbcommon-devel wayland-devel mesa-libEGL-devel mesa-libGLES-devel mesa-libgbm-devel lua-devel qt6-qtbase-devel qt6-qtdeclarative-devel
+            end
         case imagemagick
             switch $family
                 case fedora
@@ -1338,14 +1347,30 @@ set -g plugin_changed 0
 set -l plug_root ~/.local/share/lickintosh
 set -l plug_so $plug_root/plugins/lickintosh_blur.so
 set -l plug_qml ~/.local/lib/lickintosh/qml
-set -l plug_missing
-for tool in cmake ninja pkg-config
-    command -q $tool; or set -a plug_missing $tool
+function plugin_missing
+    for tool in cmake ninja pkg-config
+        command -q $tool; or echo $tool
+    end
+    command -q g++; or command -q c++; or command -q clang++; or echo g++
+    if command -q pkg-config
+        for mod in hyprland pixman-1 libdrm libinput libudev xkbcommon wayland-server wayland-client egl glesv2 gbm Qt6Qml Qt6Quick
+            pkg-config --exists $mod; or echo $mod
+        end
+        set -l has_lua 0
+        for mod in lua5.5 lua-5.5 lua5.4 lua-5.4 lua
+            pkg-config --exists $mod; and set has_lua 1
+        end
+        test $has_lua -eq 1; or echo lua
+    end
 end
-command -q g++; or command -q c++; or command -q clang++; or set -a plug_missing g++
-if command -q pkg-config
-    for mod in hyprland pixman-1 libdrm libinput libudev xkbcommon wayland-server wayland-client egl glesv2 gbm
-        pkg-config --exists $mod; or set -a plug_missing $mod
+
+set -l plug_missing (plugin_missing)
+if test (count $plug_missing) -gt 0; and test -f $repo/plugin/CMakeLists.txt; and contains -- $family arch debian fedora
+    msg "    prerequis de compilation manquants : $plug_missing"
+    if ask "    Installer les paquets de compilation du plugin ?"
+        refresh_index $family
+        install_items $family plugin_build
+        set plug_missing (plugin_missing)
     end
 end
 if not test -f $repo/plugin/CMakeLists.txt; or not test -f $repo/plugin/qml/CMakeLists.txt
