@@ -594,7 +594,9 @@ function run_doctor
     end
     set -l doc_conflicts (net_conflict_units)
     if test (count $doc_conflicts) -gt 0
-        d_bad "gestionnaires reseau en conflit avec NetworkManager : $doc_conflicts (Wi-Fi instable) : sudo systemctl disable --now $doc_conflicts"
+        set -l doc_stop $doc_conflicts
+        contains -- systemd-networkd.service $doc_conflicts; and set -a doc_stop systemd-networkd.socket
+        d_bad "gestionnaires reseau en conflit avec NetworkManager : $doc_conflicts (Wi-Fi instable) : sudo systemctl disable --now $doc_stop"
     end
     if has_backlight
         if in_group video
