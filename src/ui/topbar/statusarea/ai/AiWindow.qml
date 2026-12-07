@@ -13,6 +13,12 @@ import qs.services
 Scope {
     id: root
 
+    function trf(key) {
+        var t = I18n.tr(key)
+        for (var i = 1; i < arguments.length; i++) t = t.split("%" + i).join(String(arguments[i]))
+        return t
+    }
+
     property bool opened: false
     signal closing()
 
@@ -138,7 +144,7 @@ Scope {
                 function rejectCommand()  { tools.rejectCurrent() }
 
                 function blockedAction(cmd, reason) {
-                    var msg = "Commande bloquée : " + cmd + "\nRaison : " + reason
+                    var msg = root.trf("Commande bloquée : %1\nRaison : %2", cmd, reason)
                     if (win.pendingToolCalls.length > 0) {
                         var call = win.pendingToolCalls.shift()
                         win.injectNativeToolResults([{ id: call.id, name: call.name, output: msg + "\n(Ne propose pas d'alternative dangereuse équivalente. Continue autrement si possible.)" }])
@@ -506,10 +512,10 @@ Scope {
                                     text: {
                                         if (!win.pendingItem) return ""
                                         var t = win.pendingItem.type
-                                        if (t === "run")   return "Exécuter"
-                                        if (t === "read")  return "Lire le fichier"
-                                        if (t === "write") return "Écrire (remplace le fichier)"
-                                        if (t === "edit")  return "Modifier le fichier"
+                                        if (t === "run")   return I18n.tr("Exécuter")
+                                        if (t === "read")  return I18n.tr("Lire le fichier")
+                                        if (t === "write") return I18n.tr("Écrire (remplace le fichier)")
+                                        if (t === "edit")  return I18n.tr("Modifier le fichier")
                                         return t
                                     }
                                     color: "#FFAA44"
@@ -881,7 +887,7 @@ Scope {
                             lightDir: Qt.vector2d(0.0, -1.0)
                             rimStrength: 0.5
 
-                            Text { anchors.centerIn: parent; text: "Récents"; color: "#FFFFFF"; font.pixelSize: 12; renderType: Text.NativeRendering }
+                            Text { anchors.centerIn: parent; text: I18n.tr("Récents"); color: "#FFFFFF"; font.pixelSize: 12; renderType: Text.NativeRendering }
 
                             MouseArea {
                                 id: rMa
@@ -1099,9 +1105,9 @@ Scope {
                     } else if (cmd === "model") {
                         var name = rest.slice(1).join(" ")
                         AiConfig.set("cloudModel", name)
-                        out = "Modèle actif : " + AiConfig.cloudModel
+                        out = root.trf("Modèle actif : %1", AiConfig.cloudModel)
                         if (AiCommands.needsKey(AiConfig.provider)) {
-                            out += "\n\nAucune clé API pour " + AiConfig.provider + "."
+                            out += "\n\n" + root.trf("Aucune clé API pour %1.", AiConfig.provider)
                             promptKeyForProvider = AiConfig.provider
                         }
                     } else if (cmd === "provider") {
@@ -1109,22 +1115,22 @@ Scope {
                         AiConfig.set("provider", pid)
                         var models = AiCommands.modelsFor(pid)
                         if (models.length > 0) AiConfig.set("cloudModel", models[0])
-                        out = "Provider actif : " + pid + (models.length ? " (modèle : " + AiConfig.cloudModel + ")" : "")
+                        out = root.trf("Provider actif : %1", pid) + (models.length ? " (" + root.trf("modèle : %1", AiConfig.cloudModel) + ")" : "")
 
                         if (rest[2] === "key" && rest[3]) {
                             AiConfig.setKey(pid, rest.slice(3).join(" "))
-                            out += "\nClé enregistrée."
+                            out += "\n" + I18n.tr("Clé enregistrée.")
                         } else if (AiCommands.needsKey(pid)) {
-                            out += "\n\nAucune clé API pour " + pid + "."
+                            out += "\n\n" + root.trf("Aucune clé API pour %1.", pid)
                             promptKeyForProvider = pid
                         }
                     } else if (cmd === "key") {
                         if (rest[0] === "remove") {
                             AiConfig.removeKey(rest[1].toLowerCase())
-                            out = "Clé supprimée pour " + rest[1]
+                            out = root.trf("Clé supprimée pour %1", rest[1])
                         } else {
                             AiConfig.setKey(rest[1].toLowerCase(), rest.slice(2).join(" "))
-                            out = "Clé enregistrée pour " + rest[1]
+                            out = root.trf("Clé enregistrée pour %1", rest[1])
                         }
                     } else if (cmd === "add") {
                         var newId       = rest[0]
@@ -1132,19 +1138,19 @@ Scope {
                         var newFormat   = rest[2]
                         var newModel    = rest.slice(3).join(" ")
                         AiConfig.addCustomProvider(newId, newEndpoint, newFormat, newModel)
-                        out = "Provider ajouté : " + newId + " (" + newFormat + ")\nModèle : " + newModel + "\n\nActive-le avec /provider set " + newId
+                        out = root.trf("Provider ajouté : %1 (%2)\nModèle : %3\n\nActive-le avec /provider set %1", newId, newFormat, newModel)
                     } else if (cmd === "chat") {
                         var sub = rest[0]
                         if (sub === "list") {
                             if (AiChats.chats.length === 0) {
-                                out = "Aucune conversation sauvegardée."
+                                out = I18n.tr("Aucune conversation sauvegardée.")
                             } else {
-                                out = "Conversations sauvegardées :\n"
+                                out = I18n.tr("Conversations sauvegardées :") + "\n"
                                 for (var ci = 0; ci < AiChats.chats.length; ci++) {
                                     var c = AiChats.chats[ci]
                                     out += "- " + c.title + "\n"
                                 }
-                                out += "\nUtilise /chat load pour en ouvrir une."
+                                out += "\n" + I18n.tr("Utilise /chat load pour en ouvrir une.")
                             }
                         } else if (sub === "new") {
                             win.abortActiveStream()
@@ -1160,7 +1166,7 @@ Scope {
                             var loadId = rest[1]
                             AiChats.loadChat(loadId, function(data) {
                                 if (!data) {
-                                    var errEntry2 = { role: "tool", content: "Impossible de charger cette conversation." }
+                                    var errEntry2 = { role: "tool", content: I18n.tr("Impossible de charger cette conversation.") }
                                     conversationModel.append(errEntry2)
                                     root.sessionModel.push(errEntry2)
                                     return
@@ -1180,11 +1186,11 @@ Scope {
                             var delId = rest[1]
                             AiChats.deleteChat(delId)
                             if (root.currentChatId === delId) root.currentChatId = ""
-                            out = "Conversation supprimée."
+                            out = I18n.tr("Conversation supprimée.")
                         } else if (sub === "clear") {
                             AiChats.clearAllChats()
                             root.currentChatId = ""
-                            out = "Tout l'historique des conversations sauvegardées a été supprimé."
+                            out = I18n.tr("Tout l'historique des conversations sauvegardées a été supprimé.")
                         }
                     } else if (cmd === "clear") {
                         win.abortActiveStream()
@@ -1234,13 +1240,13 @@ Scope {
 
                 function friendlyHttpError(providerLabel, status, bodyText) {
                     var reason = ""
-                    if (status === 401 || status === 403) reason = "clé API invalide ou refusée"
-                    else if (status === 404) reason = "modèle ou endpoint introuvable — vérifie /model set"
-                    else if (status === 429) reason = "trop de requêtes envoyées d'un coup, attends un peu avant de réessayer"
-                    else if (status === 400) reason = "requête mal formée (souvent : modèle incompatible avec ce provider)"
-                    else if (status >= 500) reason = "le serveur de " + providerLabel + " a un problème de son côté, réessaie plus tard"
-                    else if (status === 0) reason = "impossible de joindre le serveur (réseau coupé ou domaine bloqué)"
-                    else reason = "erreur inattendue"
+                    if (status === 401 || status === 403) reason = I18n.tr("clé API invalide ou refusée")
+                    else if (status === 404) reason = I18n.tr("modèle ou endpoint introuvable — vérifie /model set")
+                    else if (status === 429) reason = I18n.tr("trop de requêtes envoyées d'un coup, attends un peu avant de réessayer")
+                    else if (status === 400) reason = I18n.tr("requête mal formée (souvent : modèle incompatible avec ce provider)")
+                    else if (status >= 500) reason = root.trf("le serveur de %1 a un problème de son côté, réessaie plus tard", providerLabel)
+                    else if (status === 0) reason = I18n.tr("impossible de joindre le serveur (réseau coupé ou domaine bloqué)")
+                    else reason = I18n.tr("erreur inattendue")
 
                     var detail = ""
                     try {
@@ -1339,7 +1345,7 @@ Scope {
                 function callAnthropic(msgs) {
                     var pid = AiConfig.provider
                     var key = AiConfig.getKey(pid)
-                    if (key === "") { appendError("Clé API " + pid + " manquante — /key set " + pid + " <ta clé>"); return }
+                    if (key === "") { appendError(root.trf("Clé API %1 manquante — /key set %1 <ta clé>", pid)); return }
                     var endpoint = win.currentProvider ? win.currentProvider.endpoint : "https://api.anthropic.com/v1/messages"
                     startStreaming()
                     var xhr = new XMLHttpRequest()
@@ -1372,7 +1378,7 @@ Scope {
                                 if (obj.type === "message_delta" && obj.delta && obj.delta.stop_reason)
                                     stopReason = obj.delta.stop_reason
                                 if (obj.type === "error" && obj.error)
-                                    appendError("Anthropic : " + (obj.error.message || "erreur pendant la génération"))
+                                    appendError("Anthropic : " + (obj.error.message || I18n.tr("erreur pendant la génération")))
                             } catch(e) {}
                         }, function() {
                             win.activeXhr = null
@@ -1485,7 +1491,7 @@ Scope {
                 function callGemini(msgs) {
                     var pid = AiConfig.provider
                     var key = AiConfig.getKey(pid)
-                    if (key === "") { appendError("Clé API " + pid + " manquante — /key set " + pid + " <ta clé>"); return }
+                    if (key === "") { appendError(root.trf("Clé API %1 manquante — /key set %1 <ta clé>", pid)); return }
                     var base = win.currentProvider ? win.currentProvider.endpoint : "https://generativelanguage.googleapis.com/v1beta"
                     var url = base + "/models/" + AiConfig.cloudModel + ":streamGenerateContent?alt=sse&key=" + key
                     var contents = win._translateMsgsForGemini(msgs)
@@ -1544,7 +1550,7 @@ Scope {
                             } catch(e) {}
                         }, function() {
                             win.activeXhr = null
-                            if (xhr.status !== 200) appendError("Ollama : impossible de contacter " + AiConfig.ollamaHost + " — vérifie qu'ollama tourne (`ollama serve`)")
+                            if (xhr.status !== 200) appendError(root.trf("Ollama : impossible de contacter %1 — vérifie qu'ollama tourne (`ollama serve`)", AiConfig.ollamaHost))
                             else finalizeStream()
                         })
                     }

@@ -236,6 +236,10 @@ Singleton {
                 property int nightTemperature: 4000
             }
 
+            property JsonObject updates: JsonObject {
+                property string channel: ""
+            }
+
             property JsonObject controlCenter: JsonObject {
                 property bool keepAwakeSeeded: true
                 property list<var> items: [

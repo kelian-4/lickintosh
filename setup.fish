@@ -89,10 +89,10 @@ set -g hypr_dst ~/.config/hypr
 
 set -g setup_only_assets fonts icons_desktop MacOS-Tahoe-Cursor config
 set -g managed shell.qml settings.qml installer.qml components services ui tools
-set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon
+set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon 'wpa_supplicant|iwctl:wpa_supplicant' hyprpolkitagent:hyprpolkitagent dconf:dconf qt6ct:qt6ct
 
 set -l orig_argv $argv
-argparse skip-deps no-launch no-hypr doctor uninstall y/yes deps-plan deps-only gui cli -- $argv; or exit 1
+argparse skip-deps no-launch no-hypr reinstall doctor uninstall y/yes deps-plan deps-only gui cli -- $argv; or exit 1
 set -q _flag_yes; and set -g assume_yes 1
 
 if test (id -u) -eq 0
@@ -131,8 +131,48 @@ end
 function have_any
     for c in $argv
         command -q $c; and return 0
+        switch $c
+            case wpa_supplicant
+                test -x /usr/sbin/wpa_supplicant; and return 0
+                test -x /sbin/wpa_supplicant; and return 0
+            case hyprpolkitagent
+                systemctl --user cat hyprpolkitagent.service >/dev/null 2>&1; and return 0
+                test -x /usr/lib/hyprpolkitagent/hyprpolkitagent; and return 0
+        end
     end
     return 1
+end
+
+function net_conflict_units
+    command -q systemctl; or return 0
+    systemctl is-active --quiet NetworkManager.service; or return 0
+    if systemctl is-active --quiet systemd-networkd.service
+        if networkctl --no-legend list 2>/dev/null | string match -qr '\swlan\s+\S+\s+(configured|configuring)'
+            echo systemd-networkd.service
+        end
+    end
+    for u in dhcpcd connman netctl
+        systemctl is-active --quiet $u.service; and echo $u.service
+    end
+end
+
+function net_stop_units
+    for u in $argv
+        echo $u
+        if test $u = systemd-networkd.service
+            for extra in systemd-networkd.socket systemd-networkd-varlink.socket systemd-networkd-varlink-metrics.socket systemd-networkd-resolve-hook.socket systemd-networkd-wait-online.service
+                systemctl cat $extra >/dev/null 2>&1; and echo $extra
+            end
+        end
+    end
+end
+
+function in_group --argument-names grp
+    id -nG 2>/dev/null | string split ' ' | contains -- $grp
+end
+
+function has_backlight
+    test -d /sys/class/backlight; and test (count /sys/class/backlight/*) -gt 0 2>/dev/null
 end
 
 function version_ge --argument-names have want
@@ -252,6 +292,20 @@ function pkg_for --argument-names family item
                     echo pipewire-utils
                 case '*'
                     echo pipewire
+            end
+        case dconf
+            switch $family
+                case debian
+                    echo dconf-cli
+                case '*'
+                    echo dconf
+            end
+        case wpa_supplicant
+            switch $family
+                case debian
+                    echo wpasupplicant
+                case '*'
+                    echo wpa_supplicant
             end
         case networkmanager
             switch $family
@@ -550,6 +604,18 @@ function run_doctor
             d_info "$u n'est pas installe"
         end
     end
+    set -l doc_conflicts (net_conflict_units)
+    if test (count $doc_conflicts) -gt 0
+        set -l doc_stop (net_stop_units $doc_conflicts)
+        d_bad "gestionnaires reseau en conflit avec NetworkManager : $doc_conflicts (Wi-Fi instable) : sudo systemctl stop $doc_stop; sudo systemctl disable $doc_stop"
+    end
+    if has_backlight
+        if in_group video
+            d_ok "utilisateur dans le groupe video (luminosite)"
+        else
+            d_bad "utilisateur hors du groupe video, brightnessctl peut etre refuse : sudo usermod -aG video $USER"
+        end
+    end
     for u in pipewire wireplumber
         if systemctl --user is-active --quiet $u.service 2>/dev/null
             d_ok "$u actif"
@@ -587,7 +653,45 @@ function run_doctor
         d_bad "police SF Pro introuvable (fc-list) : lance setup.fish"
     end
     test -d $icons_dst/MacTahoe-dark; and d_ok "theme d'icones MacTahoe-dark"; or d_bad "theme d'icones MacTahoe-dark absent de $icons_dst"
-    test -d $icons_dst/MacOS-Tahoe-Cursor; and d_ok "curseur MacOS-Tahoe-Cursor"; or d_bad "curseur MacOS-Tahoe-Cursor absent de $icons_dst"
+    if test -d $icons_dst/MacTahoe-dark
+        test -f $icons_dst/MacTahoe-dark/index.theme; or d_bad "theme d'icones MacTahoe-dark sans index.theme : relance setup.fish"
+        if test (ini_get ~/.config/gtk-3.0/settings.ini Settings gtk-icon-theme-name) = MacTahoe-dark
+            d_ok "icones GTK (settings.ini) : MacTahoe-dark"
+        else
+            d_bad "icones GTK (settings.ini) non reglees sur MacTahoe-dark : relance setup.fish"
+        end
+        if command -q dconf
+            set -l dconf_icons (dconf read /org/gnome/desktop/interface/icon-theme 2>/dev/null)
+            if test "$dconf_icons" = "'MacTahoe-dark'"
+                d_ok "icones GTK4 et libadwaita (dconf) : MacTahoe-dark"
+            else
+                d_bad "icones GTK4 et libadwaita (dconf) : $dconf_icons au lieu de MacTahoe-dark : relance setup.fish"
+            end
+        else
+            d_bad "dconf est absent : les applications GTK4 et libadwaita gardent leurs icones par defaut"
+        end
+        if test (ini_get ~/.config/kdeglobals Icons Theme) = MacTahoe-dark
+            d_ok "icones KDE (kdeglobals) : MacTahoe-dark"
+        else
+            d_bad "icones KDE (kdeglobals) non reglees sur MacTahoe-dark : relance setup.fish"
+        end
+        if not command -q qt6ct
+            d_bad "qt6ct est absent : les applications Qt hors KDE gardent leurs icones par defaut"
+        else if test (ini_get ~/.config/qt6ct/qt6ct.conf Appearance icon_theme) != MacTahoe-dark
+            d_bad "icones Qt (qt6ct.conf) non reglees sur MacTahoe-dark : relance setup.fish"
+        else if test "$QT_QPA_PLATFORMTHEME" != qt6ct
+            d_bad "QT_QPA_PLATFORMTHEME n'est pas qt6ct dans cette session : ferme et rouvre ta session Hyprland apres l'installation de la configuration"
+        else
+            d_ok "icones Qt (qt6ct) : MacTahoe-dark"
+        end
+    end
+    if test -d $icons_dst/MacOS-Tahoe-Cursor/cursors; and test -f $icons_dst/MacOS-Tahoe-Cursor/index.theme
+        d_ok "curseur MacOS-Tahoe-Cursor"
+    else if test -d $icons_dst/MacOS-Tahoe-Cursor
+        d_bad "curseur MacOS-Tahoe-Cursor incomplet dans $icons_dst (pas de cursors/index.theme a la racine) : relance setup.fish"
+    else
+        d_bad "curseur MacOS-Tahoe-Cursor absent de $icons_dst"
+    end
 
     say "Etat du shell"
     if qs_running
@@ -604,6 +708,13 @@ function run_doctor
             for l in $errs
                 msg "         $l"
             end
+        end
+        if grep -q 'was built against Qt .* but the system has updated' $log
+            d_bad "Quickshell a ete compile avec une autre version de Qt que celle du systeme (plantages probables) : reinstalle ou recompile le paquet quickshell"
+        end
+        set -l capture_fails (grep -c 'screencopy failure' $log)
+        if test "$capture_fails" -gt 20 2>/dev/null
+            d_info "$capture_fails echecs de capture d'ecran (screencopy) dans le journal : le verre peut afficher le fond d'ecran seul"
         end
     else
         d_info "pas encore de journal ($log)"
@@ -1039,7 +1150,11 @@ else
     set -l overwrite 0
     if test (count $conflicts) -gt 0
         msg "    "(count $conflicts)" police(s) existent deja dans $fonts_dst"
-        ask "    Ecraser les polices existantes ?"; and set overwrite 1
+        if set -q _flag_reinstall
+            set overwrite 1
+        else
+            ask "    Ecraser les polices existantes ?"; and set overwrite 1
+        end
     end
     mkdir -p $fonts_dst
     set -l installed 0
@@ -1080,7 +1195,7 @@ else
     for t in $themes
         set -l name (basename $t)
         if test -e $icons_dst/$name; or test -L $icons_dst/$name
-            if ask "    $icons_dst/$name existe deja. Le remplacer ?"
+            if set -q _flag_reinstall; or ask "    $icons_dst/$name existe deja. Le remplacer ?"
                 rm -rf $icons_dst/$name
             else
                 msg "    $name conserve"
@@ -1094,13 +1209,17 @@ end
 
 say "Curseur"
 set -l cursor_src $src/assets/MacOS-Tahoe-Cursor
+test -d $cursor_src/MacOS-Tahoe-Cursor/cursors; and set cursor_src $cursor_src/MacOS-Tahoe-Cursor
 if not test -d $cursor_src
     msg "    assets/MacOS-Tahoe-Cursor est absent, etape ignoree"
 else
     test -d $cursor_src/cursors; or msg "    attention : $cursor_src ne contient pas de dossier cursors"
     set -l cursor_install 1
     if test -e $icons_dst/MacOS-Tahoe-Cursor; or test -L $icons_dst/MacOS-Tahoe-Cursor
-        if ask "    $icons_dst/MacOS-Tahoe-Cursor existe deja. Le remplacer ?"
+        if not test -d $icons_dst/MacOS-Tahoe-Cursor/cursors
+            msg "    $icons_dst/MacOS-Tahoe-Cursor est incomplet (pas de dossier cursors), remplace"
+            rm -rf $icons_dst/MacOS-Tahoe-Cursor
+        else if set -q _flag_reinstall; or ask "    $icons_dst/MacOS-Tahoe-Cursor existe deja. Le remplacer ?"
             rm -rf $icons_dst/MacOS-Tahoe-Cursor
         else
             set cursor_install 0
@@ -1124,10 +1243,15 @@ set -l same_dir 0
 test -e $qs_dst; and test (realpath $src) = (realpath $qs_dst); and set same_dir 1
 if test $same_dir -eq 1
     set do_shell 0
-    msg "    le depot est deja le dossier du shell : copie ignoree"
+    if set -q _flag_reinstall
+        set shell_replaced 1
+        msg "    le depot est le dossier du shell : rien a copier, le shell sera relance"
+    else
+        msg "    le depot est deja le dossier du shell : copie ignoree"
+    end
 else if test (count $present) -gt 0
     msg "    deja present : $present"
-        if ask "    Remplacer le code du shell ? Une sauvegarde est faite avant."
+        if set -q _flag_reinstall; or ask "    Remplacer le code du shell ? Une sauvegarde est faite avant."
         set -l backup ~/.local/share/lickintosh/backups/shell-(date +%Y%m%d-%H%M%S)
         mkdir -p $backup
         for e in $present
@@ -1386,7 +1510,6 @@ if set -q _flag_no_hypr
 else if test -z "$HYPRLAND_INSTANCE_SIGNATURE"; or not command -q hyprctl
     msg "    pas dans une session Hyprland, ignore"
 else
-    test -d $icons_dst/MacOS-Tahoe-Cursor; and hyprctl setcursor MacOS-Tahoe-Cursor 24 >/dev/null 2>&1
     if hyprctl reload >/dev/null 2>&1
         msg "    configuration Hyprland rechargee"
     else
@@ -1409,7 +1532,7 @@ else if test -z "$HYPRLAND_INSTANCE_SIGNATURE"
 else
     set -l running 0
     qs_running; and set running 1
-    if test $running -eq 1; and test $shell_replaced -eq 0; and test $plugin_changed -eq 0
+    if test $running -eq 1; and test $shell_replaced -eq 0; and test $plugin_changed -eq 0; and not set -q _flag_reinstall
         msg "    Quickshell tourne deja et ni son code ni le plugin n'ont change"
     else
         if test $running -eq 1

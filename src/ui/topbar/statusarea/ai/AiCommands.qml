@@ -6,6 +6,12 @@ import qs.services
 Singleton {
     id: root
 
+    function trf(key) {
+        var t = I18n.tr(key)
+        for (var i = 1; i < arguments.length; i++) t = t.split("%" + i).join(String(arguments[i]))
+        return t
+    }
+
     readonly property var commands: [
         { name: "model",    args: "set <nom>",                 desc: I18n.tr("Changer de modèle") },
         { name: "provider", args: "set <id> [key <clé>]",       desc: I18n.tr("Changer de provider, avec clé optionnelle") },
@@ -119,17 +125,17 @@ Singleton {
         if (rest[0] === "set" && rest.length === 1) {
             var list = root.modelsFor(AiConfig.provider)
             var known = root._filterList(list, typing, function(m) {
-                return { value: m, label: m, sub: "", desc: m === AiConfig.cloudModel ? "modèle actif" : "connu", insertSuffix: "", freeform: false }
+                return { value: m, label: m, sub: "", desc: m === AiConfig.cloudModel ? I18n.tr("modèle actif") : I18n.tr("connu"), insertSuffix: "", freeform: false }
             })
             if (root.allowsFreeformModel(AiConfig.provider)) {
                 known.push({ value: typing, label: typing !== "" ? typing : "<nom du modèle>", sub: "", desc: I18n.tr("autre modèle (texte libre)"), insertSuffix: "", freeform: true })
             } else if (known.length === 0) {
-                known.push({ value: "", label: list.length === 0 ? "Aucun modèle Ollama installé" : "Aucune correspondance", sub: "", desc: list.length === 0 ? "essaie : ollama pull <modèle>" : "", insertSuffix: "", freeform: true, nonInsertable: true })
+                known.push({ value: "", label: list.length === 0 ? I18n.tr("Aucun modèle Ollama installé") : I18n.tr("Aucune correspondance"), sub: "", desc: list.length === 0 ? I18n.tr("essaie : ollama pull <modèle>") : "", insertSuffix: "", freeform: true, nonInsertable: true })
             }
             return known
         }
         if (rest[0] === "set" && rest.length === 2) {
-            return [{ value: "", label: I18n.tr("Entrée"), sub: "", desc: "valider — modèle : " + rest[1], insertSuffix: "", freeform: true, submitNow: true }]
+            return [{ value: "", label: I18n.tr("Entrée"), sub: "", desc: root.trf("valider — modèle : %1", rest[1]), insertSuffix: "", freeform: true, submitNow: true }]
         }
         return []
     }
@@ -142,17 +148,17 @@ Singleton {
         }
         if (rest[0] === "set" && rest.length === 1) {
             return root._filterList(root.allProviders(), typing, function(p) {
-                return { value: p, label: p, sub: "", desc: p === AiConfig.provider ? "actif" : (root.needsKey(p) ? "pas de clé" : ""), insertSuffix: " ", freeform: false }
+                return { value: p, label: p, sub: "", desc: p === AiConfig.provider ? I18n.tr("actif") : (root.needsKey(p) ? I18n.tr("pas de clé") : ""), insertSuffix: " ", freeform: false }
             })
         }
         if (rest[0] === "set" && rest.length === 2) {
             var pid = rest[1].toLowerCase()
             if (root.needsKey(pid)) {
                 return root._filterList(["key"], typing, function(v) {
-                    return { value: v, label: "key", sub: "<clé>", desc: "Ajouter la clé API de " + pid + " maintenant", insertSuffix: " ", freeform: false }
+                    return { value: v, label: "key", sub: "<clé>", desc: root.trf("Ajouter la clé API de %1 maintenant", pid), insertSuffix: " ", freeform: false }
                 })
             }
-            return [{ value: "", label: I18n.tr("Entrée"), sub: "", desc: "valider — " + pid + " a déjà une clé", insertSuffix: "", freeform: true, submitNow: true }]
+            return [{ value: "", label: I18n.tr("Entrée"), sub: "", desc: root.trf("valider — %1 a déjà une clé", pid), insertSuffix: "", freeform: true, submitNow: true }]
         }
         if (rest[0] === "set" && rest[2] === "key" && rest.length === 3) {
             return [{ value: typing, label: typing !== "" ? typing : "<colle ta clé ici>", sub: "", desc: I18n.tr("puis Entrée"), insertSuffix: "", freeform: true }]
@@ -173,14 +179,14 @@ Singleton {
         }
         if (rest[0] === "set" && rest.length === 1) {
             return root._filterList(root.allProviders().filter(function(p) { return p !== "ollama" }), typing, function(p) {
-                return { value: p, label: p, sub: "", desc: AiConfig.getKey(p) !== "" ? "clé déjà définie — sera remplacée" : "aucune clé", insertSuffix: " ", freeform: false }
+                return { value: p, label: p, sub: "", desc: AiConfig.getKey(p) !== "" ? I18n.tr("clé déjà définie — sera remplacée") : I18n.tr("aucune clé"), insertSuffix: " ", freeform: false }
             })
         }
         if (rest[0] === "set" && rest.length === 2) {
             return [{ value: typing, label: typing !== "" ? typing : "<colle ta clé ici>", sub: "", desc: I18n.tr("puis Entrée"), insertSuffix: "", freeform: true }]
         }
         if (rest[0] === "set" && rest.length === 3) {
-            return [{ value: "", label: I18n.tr("Entrée"), sub: "", desc: "valider — clé enregistrée pour " + rest[1], insertSuffix: "", freeform: true, submitNow: true }]
+            return [{ value: "", label: I18n.tr("Entrée"), sub: "", desc: root.trf("valider — clé enregistrée pour %1", rest[1]), insertSuffix: "", freeform: true, submitNow: true }]
         }
         if (rest[0] === "remove" && rest.length === 1) {
             var withKey = root.allProviders().filter(function(p) { return p !== "ollama" && AiConfig.getKey(p) !== "" })
@@ -218,7 +224,7 @@ Singleton {
     function _suggestChat(rest, typing) {
         if (rest.length === 0) {
             return root._filterList(["list", "load", "new", "delete", "clear"], typing, function(v) {
-                var descs = { list: "Voir les conversations sauvegardées", load: "Charger une conversation", new: "Démarrer une nouvelle conversation", delete: "Supprimer une conversation", clear: "Supprimer tout l'historique" }
+                var descs = { list: I18n.tr("Voir les conversations sauvegardées"), load: I18n.tr("Charger une conversation"), new: I18n.tr("Démarrer une nouvelle conversation"), delete: I18n.tr("Supprimer une conversation"), clear: I18n.tr("Supprimer tout l'historique") }
                 var terminal = (v === "list" || v === "new" || v === "clear")
                 return { value: v, label: v, sub: "", desc: descs[v], insertSuffix: terminal ? "" : " ", freeform: false, terminal: terminal }
             })
@@ -243,71 +249,71 @@ Singleton {
         var rest = tokens.slice(1)
 
         if (root.commands.every(function(c) { return c.name !== cmd }))
-            return { ok: false, error: "Commande inconnue : /" + cmd + " — essaie /help" }
+            return { ok: false, error: root.trf("Commande inconnue : /%1", cmd) + " — essaie /help" }
 
         if (cmd === "clear" || cmd === "help") return { ok: true, cmd: cmd, rest: rest }
 
         if (cmd === "model") {
-            if (rest[0] !== "set" || !rest[1]) return { ok: false, error: "Syntaxe : /model set <nom>" }
+            if (rest[0] !== "set" || !rest[1]) return { ok: false, error: I18n.tr("Syntaxe : /model set <nom>") }
             if (!root.allowsFreeformModel(AiConfig.provider)) {
                 var name = rest.slice(1).join(" ")
                 var known = root.modelsFor(AiConfig.provider)
                 if (known.indexOf(name) === -1) {
-                    return { ok: false, error: "Modèle Ollama inconnu : \"" + name + "\". Modèles installés : " + (known.length ? known.join(", ") : "aucun — installe-en un avec 'ollama pull <modèle>'") }
+                    return { ok: false, error: root.trf("Modèle Ollama inconnu : \"%1\". Modèles installés : %2", name, known.length ? known.join(", ") : I18n.tr("aucun — installe-en un avec 'ollama pull <modèle>'")) }
                 }
             }
             return { ok: true, cmd: cmd, rest: rest }
         }
 
         if (cmd === "provider") {
-            if (rest[0] !== "set" || !rest[1]) return { ok: false, error: "Syntaxe : /provider set <id> [key <clé>]" }
+            if (rest[0] !== "set" || !rest[1]) return { ok: false, error: I18n.tr("Syntaxe : /provider set <id> [key <clé>]") }
             if (root.allProviders().indexOf(rest[1].toLowerCase()) === -1)
-                return { ok: false, error: "Provider inconnu : \"" + rest[1] + "\". Choisis parmi : " + root.allProviders().join(", ") + " — ou ajoute-le avec /add" }
+                return { ok: false, error: root.trf("Provider inconnu : \"%1\". Choisis parmi : %2 — ou ajoute-le avec /add", rest[1], root.allProviders().join(", ")) }
             if (rest.length > 2 && rest[2] !== "key")
-                return { ok: false, error: "Syntaxe : /provider set " + rest[1] + " key <clé>" }
+                return { ok: false, error: root.trf("Syntaxe : /provider set %1 key <clé>", rest[1]) }
             if (rest[2] === "key" && !rest[3])
-                return { ok: false, error: "Il manque la clé après 'key'" }
+                return { ok: false, error: I18n.tr("Il manque la clé après 'key'") }
             return { ok: true, cmd: cmd, rest: rest }
         }
 
         if (cmd === "key") {
             if (rest[0] === "remove") {
-                if (!rest[1]) return { ok: false, error: "Syntaxe : /key remove <provider>" }
+                if (!rest[1]) return { ok: false, error: I18n.tr("Syntaxe : /key remove <provider>") }
                 var pidR = rest[1].toLowerCase()
-                if (AiConfig.getKey(pidR) === "") return { ok: false, error: "Aucune clé enregistrée pour \"" + pidR + "\"" }
+                if (AiConfig.getKey(pidR) === "") return { ok: false, error: root.trf("Aucune clé enregistrée pour \"%1\"", pidR) }
                 return { ok: true, cmd: cmd, rest: rest }
             }
-            if (rest[0] !== "set" || !rest[1]) return { ok: false, error: "Syntaxe : /key set <provider> <clé> ou /key remove <provider>" }
+            if (rest[0] !== "set" || !rest[1]) return { ok: false, error: I18n.tr("Syntaxe : /key set <provider> <clé> ou /key remove <provider>") }
             var pid = rest[1].toLowerCase()
             if (root.allProviders().indexOf(pid) === -1 || pid === "ollama")
-                return { ok: false, error: "Provider inconnu : \"" + rest[1] + "\"" }
-            if (!rest[2]) return { ok: false, error: "Il manque la clé. Syntaxe : /key set " + pid + " <clé>" }
+                return { ok: false, error: root.trf("Provider inconnu : \"%1\"", rest[1]) }
+            if (!rest[2]) return { ok: false, error: root.trf("Il manque la clé. Syntaxe : /key set %1 <clé>", pid) }
             return { ok: true, cmd: cmd, rest: rest }
         }
 
         if (cmd === "add") {
-            if (!rest[0]) return { ok: false, error: "Syntaxe : /add <id> <endpoint> <format> <modèle>" }
+            if (!rest[0]) return { ok: false, error: I18n.tr("Syntaxe : /add <id> <endpoint> <format> <modèle>") }
             if (root.builtinProviders.indexOf(rest[0].toLowerCase()) !== -1)
-                return { ok: false, error: "\"" + rest[0] + "\" est déjà un provider intégré, choisis un autre identifiant" }
+                return { ok: false, error: root.trf("\"%1\" est déjà un provider intégré, choisis un autre identifiant", rest[0]) }
             if (!rest[1] || !/^https?:\/\//.test(rest[1]))
-                return { ok: false, error: "L'endpoint doit être une URL complète (http:// ou https://)" }
+                return { ok: false, error: I18n.tr("L'endpoint doit être une URL complète (http:// ou https://)") }
             if (!rest[2] || root.formats.indexOf(rest[2]) === -1)
-                return { ok: false, error: "Format inconnu : \"" + (rest[2] || "") + "\". Choisis parmi : " + root.formats.join(", ") }
-            if (!rest[3]) return { ok: false, error: "Il manque le nom du modèle" }
+                return { ok: false, error: root.trf("Format inconnu : \"%1\". Choisis parmi : %2", rest[2] || "", root.formats.join(", ")) }
+            if (!rest[3]) return { ok: false, error: I18n.tr("Il manque le nom du modèle") }
             return { ok: true, cmd: cmd, rest: rest }
         }
 
         if (cmd === "chat") {
             var sub = rest[0]
             if (!sub || ["list", "load", "new", "delete", "clear"].indexOf(sub) === -1)
-                return { ok: false, error: "Syntaxe : /chat list | load <id> | new | delete <id> | clear" }
+                return { ok: false, error: I18n.tr("Syntaxe : /chat list | load <id> | new | delete <id> | clear") }
             if ((sub === "load" || sub === "delete") && !rest[1])
-                return { ok: false, error: "Syntaxe : /chat " + sub + " <id>" }
+                return { ok: false, error: root.trf("Syntaxe : /chat %1 <id>", sub) }
             if ((sub === "load" || sub === "delete") && AiChats.chats.every(function(c) { return c.id !== rest[1] }))
-                return { ok: false, error: "Conversation introuvable : \"" + rest[1] + "\"" }
+                return { ok: false, error: root.trf("Conversation introuvable : \"%1\"", rest[1]) }
             return { ok: true, cmd: cmd, rest: rest }
         }
 
-        return { ok: false, error: "Commande inconnue : /" + cmd }
+        return { ok: false, error: root.trf("Commande inconnue : /%1", cmd) }
     }
 }

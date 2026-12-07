@@ -1,5 +1,8 @@
 # Catalogue de traductions de setup.fish. Format : TYPE||francais||anglais||espagnol||END (END protege les espaces de fin)
 # E = message entier (apres retrait des espaces de tete), F = fragment remplace dans tout message
+E||le depot est le dossier du shell : rien a copier, le shell sera relance||the repository is the shell folder: nothing to copy, the shell will be restarted||el repositorio es la carpeta del shell : nada que copiar, el shell se reiniciara||END
+E||curseur MacOS-Tahoe-Cursor applique||MacOS-Tahoe-Cursor cursor applied||cursor MacOS-Tahoe-Cursor aplicado||END
+E||utilisateur dans le groupe video (luminosite)||user in the video group (brightness)||usuario en el grupo video (brillo)||END
 E||Applications GTK (settings.ini)||GTK applications (settings.ini)||Aplicaciones GTK (settings.ini)||END
 E||Curseur par defaut (X11, Xwayland)||Default cursor (X11, Xwayland)||Cursor predeterminado (X11, Xwayland)||END
 E||Rechargement de Hyprland||Reloading Hyprland||Recargando Hyprland||END
@@ -61,6 +64,26 @@ E||Fonds d'ecran||Wallpapers||Fondos de pantalla||END
 E||Installer ttf-nerd-fonts-symbols ?||Install ttf-nerd-fonts-symbols?||¿Instalar ttf-nerd-fonts-symbols?||END
 E||police de symboles Nerd Font absente||Nerd Font symbols font missing||fuente de simbolos Nerd Font ausente||END
 E||police de symboles absente : le pingouin de la barre ne s'affiche pas sans elle||symbols font missing: the menu bar penguin does not display without it||fuente de simbolos ausente: el pinguino de la barra no se muestra sin ella||END
+F||icones GTK4 et libadwaita (dconf) :||GTK4 and libadwaita icons (dconf):||iconos GTK4 y libadwaita (dconf) :||END
+F||icones GTK (settings.ini) non reglees sur MacTahoe-dark : relance setup.fish||GTK icons (settings.ini) not set to MacTahoe-dark: run setup.fish again||iconos GTK (settings.ini) sin ajustar a MacTahoe-dark : vuelve a ejecutar setup.fish||END
+F||icones GTK (settings.ini) :||GTK icons (settings.ini):||iconos GTK (settings.ini) :||END
+F||icones KDE (kdeglobals) non reglees sur MacTahoe-dark : relance setup.fish||KDE icons (kdeglobals) not set to MacTahoe-dark: run setup.fish again||iconos KDE (kdeglobals) sin ajustar a MacTahoe-dark : vuelve a ejecutar setup.fish||END
+F||icones KDE (kdeglobals) :||KDE icons (kdeglobals):||iconos KDE (kdeglobals) :||END
+F||icones Qt (qt6ct.conf) non reglees sur MacTahoe-dark : relance setup.fish||Qt icons (qt6ct.conf) not set to MacTahoe-dark: run setup.fish again||iconos Qt (qt6ct.conf) sin ajustar a MacTahoe-dark : vuelve a ejecutar setup.fish||END
+F||icones Qt (qt6ct) :||Qt icons (qt6ct):||iconos Qt (qt6ct) :||END
+F||dconf est absent : les applications GTK4 et libadwaita gardent leurs icones par defaut||dconf is missing: GTK4 and libadwaita applications keep their default icons||falta dconf : las aplicaciones GTK4 y libadwaita conservan sus iconos por defecto||END
+F||qt6ct est absent : les applications Qt hors KDE gardent leurs icones par defaut||qt6ct is missing: Qt applications outside KDE keep their default icons||falta qt6ct : las aplicaciones Qt fuera de KDE conservan sus iconos por defecto||END
+F||QT_QPA_PLATFORMTHEME n'est pas qt6ct dans cette session : ferme et rouvre ta session Hyprland apres l'installation de la configuration||QT_QPA_PLATFORMTHEME is not qt6ct in this session: log out of Hyprland and back in after installing the configuration||QT_QPA_PLATFORMTHEME no es qt6ct en esta sesion : cierra y vuelve a abrir tu sesion de Hyprland tras instalar la configuracion||END
+F||theme d'icones MacTahoe-dark sans index.theme : relance setup.fish||MacTahoe-dark icon theme without index.theme: run setup.fish again||tema de iconos MacTahoe-dark sin index.theme : vuelve a ejecutar setup.fish||END
+F||hyprctl setcursor a repondu :||hyprctl setcursor replied:||hyprctl setcursor respondio:||END
+F||est incomplet (pas de dossier cursors), remplace||is incomplete (no cursors folder), replaced||esta incompleto (sin carpeta cursors), reemplazado||END
+F||curseur MacOS-Tahoe-Cursor incomplet dans||MacOS-Tahoe-Cursor cursor incomplete in||cursor MacOS-Tahoe-Cursor incompleto en||END
+F||(pas de cursors/index.theme a la racine) : relance setup.fish||(no cursors/index.theme at the root): run setup.fish again||(sin cursors/index.theme en la raiz) : vuelve a ejecutar setup.fish||END
+F||Quickshell a ete compile avec une autre version de Qt que celle du systeme (plantages probables) : reinstalle ou recompile le paquet quickshell||Quickshell was built against a different Qt version than the system's (crashes likely): reinstall or rebuild the quickshell package||Quickshell se compilo con otra version de Qt distinta de la del sistema (probables fallos) : reinstala o recompila el paquete quickshell||END
+F||echecs de capture d'ecran (screencopy) dans le journal : le verre peut afficher le fond d'ecran seul||screen capture failures (screencopy) in the log: the glass may show the wallpaper only||fallos de captura de pantalla (screencopy) en el registro : el cristal puede mostrar solo el fondo de pantalla||END
+F||utilisateur hors du groupe video, brightnessctl peut etre refuse||user not in the video group, brightnessctl may be denied||usuario fuera del grupo video, brightnessctl puede ser rechazado||END
+F||gestionnaires reseau en conflit avec NetworkManager||network managers conflicting with NetworkManager||gestores de red en conflicto con NetworkManager||END
+F||(Wi-Fi instable)||(unstable Wi-Fi)||(Wi-Fi inestable)||END
 F||existe deja, conserve||already exists, kept||ya existe, se conserva||END
 F||fichier cree :||file created:||archivo creado:||END
 F||police(s) installee(s),||font(s) installed,||fuente(s) instalada(s),||END
@@ -195,3 +218,5 @@ F|| installe|| installed|| instalado||END
 F||curseur ||cursor ||cursor ||END
 F|| retire|| removed|| eliminado||END
 F|| actif|| active|| activo||END
+F|| au lieu de || instead of || en lugar de ||END
+F||relance setup.fish||run setup.fish again||vuelve a ejecutar setup.fish||END

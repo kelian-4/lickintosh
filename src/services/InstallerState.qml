@@ -22,8 +22,18 @@ Singleton {
     property string notice: ""
     property bool optLaunch: true
     property bool keepHypr: false
-    property string branch: ""
+    property string chosenChannel: ""
     property string currentBranch: ""
+    readonly property string savedChannel: ShellConfig.options.updates.channel
+    readonly property string branch: root.chosenChannel !== "" ? root.chosenChannel
+        : (root.channels.indexOf(root.savedChannel) >= 0 ? root.savedChannel
+        : (root.channels.indexOf(root.currentBranch) >= 0 ? root.currentBranch : "main"))
+    readonly property var channels: ["main", "dev", "liquidglass-recherche"]
+
+    function setChannel(b) {
+        root.chosenChannel = b
+        ShellConfig.options.updates.channel = b
+    }
     property string pendingRun: ""
     signal pageRequested(string page)
     function requestPage(page) { pageRequested(page) }
@@ -142,7 +152,7 @@ Singleton {
         else if (k === "update") update()
     }
 
-    function install() { runMain("install", sh(installArgs())) }
+    function install() { runMain("install", sh(installArgs().concat(["--reinstall"]))) }
     function update() {
         var b = branch !== "" ? branch : "main"
         runMain("update", ["sh", "-c", "git -C \"$1\" fetch origin \"$2\" && git -C \"$1\" checkout \"$2\" && git -C \"$1\" pull --ff-only origin \"$2\" && fish \"$1/setup.fish\" --cli -y --skip-deps --no-launch" + (keepHypr ? " --no-hypr" : ""), "sh", repoDir, b])
@@ -230,7 +240,6 @@ Singleton {
         stdout: SplitParser { onRead: d => branchProc.buf += d.trim() }
         onExited: (code, status) => {
             root.currentBranch = code === 0 ? branchProc.buf : ""
-            if (root.branch === "") root.branch = (root.currentBranch === "dev" || root.currentBranch === "liquidglass-recherche") ? root.currentBranch : "main"
         }
     }
 

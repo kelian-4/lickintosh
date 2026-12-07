@@ -14,9 +14,9 @@ ContentPage {
             icon: "settings/update.svg"; title: I18n.tr("Canal de mise à jour")
             subtitle: I18n.tr("Suit la branche main (stable) ou dev (nightly). La mise à jour change de branche dans ce clone si besoin.")
                 + (InstallerState.currentBranch !== "" ? " " + I18n.tr("Branche actuelle : %1").replace("%1", InstallerState.currentBranch) : "")
-            IButton { main: InstallerState.branch === "main"; text: I18n.tr("Stable (main)"); enabled: !InstallerState.busy; onClicked: InstallerState.branch = "main" }
-            IButton { main: InstallerState.branch === "dev"; text: I18n.tr("Nightly (dev)"); enabled: !InstallerState.busy; onClicked: InstallerState.branch = "dev" }
-            IButton { main: InstallerState.branch === "liquidglass-recherche"; text: I18n.tr("Expérimental"); enabled: !InstallerState.busy; onClicked: InstallerState.branch = "liquidglass-recherche" }
+            IButton { main: InstallerState.branch === "main"; text: I18n.tr("Stable (main)"); enabled: !InstallerState.busy; onClicked: InstallerState.setChannel("main") }
+            IButton { main: InstallerState.branch === "dev"; text: I18n.tr("Nightly (dev)"); enabled: !InstallerState.busy; onClicked: InstallerState.setChannel("dev") }
+            IButton { main: InstallerState.branch === "liquidglass-recherche"; text: I18n.tr("Expérimental"); enabled: !InstallerState.busy; onClicked: InstallerState.setChannel("liquidglass-recherche") }
         }
         IRow {
             icon: "settings/osd.svg"; title: I18n.tr("Canal expérimental")

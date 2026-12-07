@@ -958,7 +958,7 @@ Scope {
                             if (searchRest !== null) {
                                 var q = searchRest.trim()
                                 if (q !== "") {
-                                    out.push({ title: "Rechercher '" + q + "'", description: "Recherche", icon: "internet-web-browser", isWeb: true, query: q })
+                                    out.push({ title: I18n.tr("Rechercher '%1'").split("%1").join(q), description: "Recherche", icon: "internet-web-browser", isWeb: true, query: q })
                                 }
                             }
                             else {
@@ -1565,7 +1565,7 @@ Scope {
                                             Text {
                                                 id: copyLabel
                                                 anchors.centerIn: parent
-                                                text: "Copier"
+                                                text: I18n.tr("Copier")
                                                 color: Theme.ink(parent, false)
                                                 opacity: 0.75
                                                 font.pixelSize: 11

@@ -1,9 +1,16 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.services
 
 Item {
     id: root
+
+    function trf(key) {
+        var t = I18n.tr(key)
+        for (var i = 1; i < arguments.length; i++) t = t.split("%" + i).join(String(arguments[i]))
+        return t
+    }
 
     property var resultCallback: null
 
@@ -31,38 +38,38 @@ Item {
                 var root_ = criticalRoots[i]
                 var esc = root_.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
                 var re = new RegExp("(^|\\s)" + esc + "\\/?(\\*|\\s|$)")
-                if (re.test(c)) return "suppression récursive forcée dans " + root_
+                if (re.test(c)) return root.trf("suppression récursive forcée dans %1", root_)
             }
-            if (/(^|\s)~\/?(\s|$)/.test(c)) return "suppression récursive forcée du dossier personnel entier"
-            if (/(^|\s)\$home\/?(\s|$)/i.test(c)) return "suppression récursive forcée du dossier personnel entier"
+            if (/(^|\s)~\/?(\s|$)/.test(c)) return I18n.tr("suppression récursive forcée du dossier personnel entier")
+            if (/(^|\s)\$home\/?(\s|$)/i.test(c)) return I18n.tr("suppression récursive forcée du dossier personnel entier")
         }
 
         if (/:\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:/.test(c))
             return "fork bomb"
 
         if (/(^|\s)mkfs(\.\w+)?(\s|$)/i.test(c))
-            return "formatage de partition/disque"
+            return I18n.tr("formatage de partition/disque")
 
         if (/(^|\s)dd\b.*\bof=\/dev\/(sd|nvme|hd|vd)/i.test(c))
-            return "écriture brute sur un disque entier"
+            return I18n.tr("écriture brute sur un disque entier")
 
         if (/>\s*\/dev\/(sd|nvme|hd|vd)[a-z0-9]*\b/i.test(c))
-            return "écriture directe sur un périphérique disque"
+            return I18n.tr("écriture directe sur un périphérique disque")
 
         if (/^(sudo\s+)?userdel\b/i.test(c))
-            return "suppression d'un compte utilisateur système"
+            return I18n.tr("suppression d'un compte utilisateur système")
 
         if (/^(sudo\s+)?passwd\b/i.test(c))
-            return "modification d'un mot de passe système"
+            return I18n.tr("modification d'un mot de passe système")
 
         if (/\bchmod\s+(-[a-z]*r[a-z]*\s+)?000\s+\/(\s|$)/i.test(c))
-            return "retrait de tous les droits sur la racine"
+            return I18n.tr("retrait de tous les droits sur la racine")
         if (/\bchown\s+.*-r.*\s+\/(\s|$)/i.test(c))
-            return "changement de propriétaire récursif sur la racine"
+            return I18n.tr("changement de propriétaire récursif sur la racine")
         if (/>\s*\/etc\/(passwd|shadow|sudoers)\b/i.test(c))
-            return "écrasement d'un fichier système sensible"
+            return I18n.tr("écrasement d'un fichier système sensible")
         if (/\bwipefs\b/i.test(c))
-            return "effacement des signatures de systèmes de fichiers"
+            return I18n.tr("effacement des signatures de systèmes de fichiers")
 
         return ""
     }
@@ -134,7 +141,7 @@ Item {
         var blocked = ["/etc/passwd", "/etc/shadow", "/etc/sudoers", "/boot"]
         for (var i = 0; i < blocked.length; i++) {
             if (path === blocked[i] || path.indexOf(blocked[i] + "/") === 0)
-                return "écriture dans un fichier/dossier système protégé (" + blocked[i] + ")"
+                return root.trf("écriture dans un fichier/dossier système protégé (%1)", blocked[i])
         }
         return ""
     }
@@ -169,7 +176,7 @@ Item {
         var item = root.current
         if (!item) return
         dequeue()
-        _emit("(action rejetée par l'utilisateur : " + _describe(item) + ")")
+        _emit(root.trf("(action rejetée par l'utilisateur : %1)", _describe(item)))
     }
 
     function _describe(item) {
@@ -200,7 +207,7 @@ Item {
             var err = proc.pendingErr.trim()
             proc.pendingErr = ""
             if (err !== "") result += (result !== "" ? "\n" : "") + "stderr: " + err
-            if (result === "") result = "(aucune sortie)"
+            if (result === "") result = I18n.tr("(aucune sortie)")
 
             if (root._editPath !== "") {
                 _applyEditFromRead(result)
@@ -284,7 +291,7 @@ Item {
     function _doWrite(path, content) {
         var b64 = root._toBase64(content)
         var cmd = "mkdir -p -- \"$(dirname " + _shellQuote(path) + ")\" && printf '%s' " + _shellQuote(b64) +
-        " | base64 -d > " + _shellQuote(path) + " && echo 'Fichier écrit : " + path + "'"
+        " | base64 -d > " + _shellQuote(path) + " && echo '" + root.trf("Fichier écrit : %1", path) + "'"
         _run(cmd)
     }
 
@@ -296,7 +303,7 @@ Item {
 
         if (readResult.indexOf("stderr:") === 0 || readResult.indexOf("No such file") !== -1) {
             dequeue()
-            root._emit("Échec de lecture de " + path + " avant édition :\n" + readResult)
+            root._emit(root.trf("Échec de lecture de %1 avant édition :", path) + "\n" + readResult)
             return
         }
 
@@ -312,13 +319,13 @@ Item {
 
         if (applied === 0) {
             dequeue()
-            root._emit("Échec : aucun des blocs 'edit' ne correspond au contenu actuel de " + path + ". Fichier non modifié.")
+            root._emit(root.trf("Échec : aucun des blocs 'edit' ne correspond au contenu actuel de %1. Fichier non modifié.", path))
             return
         }
 
         var b64  = root._toBase64(content)
-        var msg  = "Fichier modifié : " + path + " (" + applied + "/" + edits.length + " remplacement(s) appliqué(s))"
-        if (failedIdx.length > 0) msg += " — bloc(s) #" + failedIdx.join(", #") + " non trouvé(s), ignoré(s)"
+        var msg  = root.trf("Fichier modifié : %1 (%2/%3 remplacement(s) appliqué(s))", path, applied, edits.length)
+        if (failedIdx.length > 0) msg += root.trf(" — bloc(s) #%1 non trouvé(s), ignoré(s)", failedIdx.join(", #"))
 
         root.busy = true
         var writeCmd = "printf '%s' " + _shellQuote(b64) + " | base64 -d > " + _shellQuote(path) + " && echo " + _shellQuote(msg)
