@@ -155,6 +155,17 @@ function net_conflict_units
     end
 end
 
+function net_stop_units
+    for u in $argv
+        echo $u
+        if test $u = systemd-networkd.service
+            for extra in systemd-networkd.socket systemd-networkd-varlink.socket systemd-networkd-varlink-metrics.socket systemd-networkd-resolve-hook.socket systemd-networkd-wait-online.service
+                systemctl cat $extra >/dev/null 2>&1; and echo $extra
+            end
+        end
+    end
+end
+
 function in_group --argument-names grp
     id -nG 2>/dev/null | string split ' ' | contains -- $grp
 end
@@ -594,9 +605,8 @@ function run_doctor
     end
     set -l doc_conflicts (net_conflict_units)
     if test (count $doc_conflicts) -gt 0
-        set -l doc_stop $doc_conflicts
-        contains -- systemd-networkd.service $doc_conflicts; and set -a doc_stop systemd-networkd.socket
-        d_bad "gestionnaires reseau en conflit avec NetworkManager : $doc_conflicts (Wi-Fi instable) : sudo systemctl disable --now $doc_stop"
+        set -l doc_stop (net_stop_units $doc_conflicts)
+        d_bad "gestionnaires reseau en conflit avec NetworkManager : $doc_conflicts (Wi-Fi instable) : sudo systemctl stop $doc_stop; sudo systemctl disable $doc_stop"
     end
     if has_backlight
         if in_group video
@@ -1054,13 +1064,9 @@ else
             if test (count $net_conflicts) -gt 0
                 msg "    gestionnaires reseau en conflit avec NetworkManager : $net_conflicts"
                 if ask "    Les desactiver pour que NetworkManager gere seul le reseau ?"
-                    set -l net_stop $net_conflicts
-                    contains -- systemd-networkd.service $net_conflicts; and begin
-                        for extra in systemd-networkd.socket systemd-networkd-wait-online.service
-                            systemctl cat $extra >/dev/null 2>&1; and set -a net_stop $extra
-                        end
-                    end
-                    as_root systemctl disable --now $net_stop
+                    set -l net_stop (net_stop_units $net_conflicts)
+                    as_root systemctl stop $net_stop
+                    as_root systemctl disable $net_stop
                     as_root systemctl restart NetworkManager.service
                 else
                     set -a warnings "gestionnaires reseau en conflit avec NetworkManager : $net_conflicts (Wi-Fi instable)"
