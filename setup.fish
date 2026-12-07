@@ -1060,27 +1060,6 @@ else
                     set -a warnings "services inactifs : $sys_off"
                 end
             end
-            set -l net_conflicts (net_conflict_units)
-            if test (count $net_conflicts) -gt 0
-                msg "    gestionnaires reseau en conflit avec NetworkManager : $net_conflicts"
-                if ask "    Les desactiver pour que NetworkManager gere seul le reseau ?"
-                    set -l net_stop (net_stop_units $net_conflicts)
-                    as_root systemctl stop $net_stop
-                    as_root systemctl disable $net_stop
-                    as_root systemctl restart NetworkManager.service
-                else
-                    set -a warnings "gestionnaires reseau en conflit avec NetworkManager : $net_conflicts (Wi-Fi instable)"
-                end
-            end
-            if has_backlight; and not in_group video
-                msg "    ton utilisateur n'est pas dans le groupe video : brightnessctl peut etre refuse"
-                if ask "    L'ajouter au groupe video ?"
-                    as_root usermod -aG video $USER
-                    set -a warnings "reconnecte-toi pour que le groupe video soit pris en compte"
-                else
-                    set -a warnings "utilisateur hors du groupe video : sudo usermod -aG video $USER"
-                end
-            end
             set -l usr_off
             for u in pipewire.socket wireplumber.service
                 systemctl --user cat $u >/dev/null 2>&1; or continue

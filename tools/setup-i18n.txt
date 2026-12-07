@@ -2,10 +2,6 @@
 # E = message entier (apres retrait des espaces de tete), F = fragment remplace dans tout message
 E||le depot est le dossier du shell : rien a copier, le shell sera relance||the repository is the shell folder: nothing to copy, the shell will be restarted||el repositorio es la carpeta del shell : nada que copiar, el shell se reiniciara||END
 E||curseur MacOS-Tahoe-Cursor applique||MacOS-Tahoe-Cursor cursor applied||cursor MacOS-Tahoe-Cursor aplicado||END
-E||Les desactiver pour que NetworkManager gere seul le reseau ?||Disable them so NetworkManager manages the network alone?||Desactivarlos para que NetworkManager gestione la red por si solo ?||END
-E||ton utilisateur n'est pas dans le groupe video : brightnessctl peut etre refuse||your user is not in the video group: brightnessctl may be denied||tu usuario no esta en el grupo video : brightnessctl puede ser rechazado||END
-E||L'ajouter au groupe video ?||Add it to the video group?||Agregarlo al grupo video ?||END
-E||reconnecte-toi pour que le groupe video soit pris en compte||log out and back in so the video group takes effect||vuelve a iniciar sesion para que se aplique el grupo video||END
 E||utilisateur dans le groupe video (luminosite)||user in the video group (brightness)||usuario en el grupo video (brillo)||END
 E||Applications GTK (settings.ini)||GTK applications (settings.ini)||Aplicaciones GTK (settings.ini)||END
 E||Curseur par defaut (X11, Xwayland)||Default cursor (X11, Xwayland)||Cursor predeterminado (X11, Xwayland)||END
@@ -86,7 +82,6 @@ F||(pas de cursors/index.theme a la racine) : relance setup.fish||(no cursors/in
 F||Quickshell a ete compile avec une autre version de Qt que celle du systeme (plantages probables) : reinstalle ou recompile le paquet quickshell||Quickshell was built against a different Qt version than the system's (crashes likely): reinstall or rebuild the quickshell package||Quickshell se compilo con otra version de Qt distinta de la del sistema (probables fallos) : reinstala o recompila el paquete quickshell||END
 F||echecs de capture d'ecran (screencopy) dans le journal : le verre peut afficher le fond d'ecran seul||screen capture failures (screencopy) in the log: the glass may show the wallpaper only||fallos de captura de pantalla (screencopy) en el registro : el cristal puede mostrar solo el fondo de pantalla||END
 F||utilisateur hors du groupe video, brightnessctl peut etre refuse||user not in the video group, brightnessctl may be denied||usuario fuera del grupo video, brightnessctl puede ser rechazado||END
-F||utilisateur hors du groupe video||user not in the video group||usuario fuera del grupo video||END
 F||gestionnaires reseau en conflit avec NetworkManager||network managers conflicting with NetworkManager||gestores de red en conflicto con NetworkManager||END
 F||(Wi-Fi instable)||(unstable Wi-Fi)||(Wi-Fi inestable)||END
 F||existe deja, conserve||already exists, kept||ya existe, se conserva||END
