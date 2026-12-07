@@ -11,6 +11,21 @@ ContentPage {
 
     property string historyRange: "24h"
 
+    property bool _sampling: false
+
+    function _syncSampling() {
+        if (root.visible && !root._sampling) {
+            root._sampling = true
+            ShellConfig.acquireSampling()
+        } else if (!root.visible && root._sampling) {
+            root._sampling = false
+            ShellConfig.releaseSampling()
+        }
+    }
+
+    onVisibleChanged: root._syncSampling()
+    Component.onDestruction: if (root._sampling) ShellConfig.releaseSampling()
+
     readonly property var _currentLevelHistory: root.historyRange === "24h"
                                                  ? BatteryHistoryState.last24h
                                                  : BatteryHistoryState.last10days
@@ -362,7 +377,10 @@ ContentPage {
         }
     }
 
-    Component.onCompleted: root._fillLevelSeries()
+    Component.onCompleted: {
+        root._fillLevelSeries()
+        root._syncSampling()
+    }
 
     ContentSection {
         title: I18n.tr("Utilisation énergétique")

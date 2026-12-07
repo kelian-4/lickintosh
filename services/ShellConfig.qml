@@ -402,9 +402,24 @@ Singleton {
         }
     }
 
+    property int samplingRefs: 0
+
+    function acquireSampling() {
+        root.samplingRefs++
+        if (root.samplingRefs === 1 && !_sampleProc.running) _sampleProc.running = true
+    }
+
+    function releaseSampling() {
+        root.samplingRefs = Math.max(0, root.samplingRefs - 1)
+        if (root.samplingRefs === 0) {
+            root.previousTimestamp = 0
+            root.previousSample = ({})
+        }
+    }
+
     Timer {
         interval: 3000
-        running: true
+        running: root.samplingRefs > 0
         repeat: true
         onTriggered: {
             if (!_sampleProc.running) _sampleProc.running = true
@@ -413,7 +428,6 @@ Singleton {
 
     Component.onCompleted: {
         _memTotalProc.running = true
-        _sampleProc.running   = true
         _getProfileProc.running = true
     }
 }
