@@ -898,7 +898,19 @@ if set -q _flag_deps_plan
 end
 
 mkdir -p ~/.local/share/lickintosh
-set -g repo_home ~/.config/lickintosh
+set -g repo_home ~/.config/lickintosh/repo
+set -l legacy_home ~/.config/lickintosh
+if test -d $legacy_home/.git; and not test -d $repo_home/.git
+    if test -z "$(git -C $legacy_home status --porcelain --untracked-files=no 2>/dev/null | string match -v ' D *')"
+        rm -rf $legacy_home/.git
+        for n in src plugin docs .github THIRD_PARTY_LICENSES tools assets setup.fish setup.sh README.md README.fr.md CONTRIBUTING.md AGENTS.md LICENSE ci-status.md .gitignore
+            rm -rf $legacy_home/$n
+        end
+        msg "Depot : ancien clone de ~/.config/lickintosh retire (les donnees du shell sont conservees)"
+    else
+        msg "Depot : ancien clone de ~/.config/lickintosh avec des modifications, conserve ; le depot est dans $repo_home"
+    end
+end
 set -l repo_real (realpath $repo)
 set -l home_real (realpath -m $repo_home)
 if test "$repo_real" = "$home_real"
