@@ -27,6 +27,7 @@ static struct wl_buffer*                  window_buffer;
 static uint8_t*                           window_pixels;
 static size_t                             window_size;
 static uint32_t                           window_width, window_height;
+static int                                committed;
 static struct buf                         bufs[4];
 static int                                running = 1;
 
@@ -74,7 +75,8 @@ static void show(const struct buf* b) {
     ioctl(b->fd, DMA_BUF_IOCTL_SYNC, &sync);
     munmap(map, len);
 
-    if (changed) {
+    if (changed || !committed) {
+        committed = 1;
         wl_surface_attach(surface, window_buffer, 0, 0);
         wl_surface_damage_buffer(surface, 0, 0, b->width, b->height);
         wl_surface_commit(surface);
