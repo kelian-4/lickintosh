@@ -27,7 +27,7 @@ nouvelle image. Ici, la zone du rectangle est copiée, inversée, dans le buffer
 ## Étape 0 : prérequis
 
 - Le plugin est compilé et chargé (voir `CONFIGURATION.md`) : `hyprctl plugin list` doit le montrer.
-- Un compilateur C, les en-têtes de Wayland et les paquets `wayland-protocols` et `wlr-protocols`.
+- Un compilateur C, les en-têtes de Wayland et le paquet `wayland-protocols`.
 - Le nom de ton moniteur : `hyprctl monitors` (la ligne `Monitor eDP-1 …`).
 
 ## Étape 1 : créer le dossier de travail
@@ -37,10 +37,10 @@ mkdir -p ~/exemple-client
 cd ~/exemple-client
 cp ~/lickintosh/plugin/protocol/lickintosh-blur-v1.xml .
 cp (pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml .
-cp (pkg-config --variable=pkgdatadir wlr-protocols)/unstable/wlr-layer-shell-unstable-v1.xml .
+cp ~/lickintosh/plugin/client/wlr-layer-shell-unstable-v1.xml .
 ```
 
-Adapte le premier chemin si ton dépôt est ailleurs (par exemple `~/.config/lickintosh/repo/plugin/protocol/`).
+Adapte les chemins `~/lickintosh` si ton dépôt est ailleurs (par exemple `~/.config/lickintosh/repo`). Le fichier `wlr-layer-shell-unstable-v1.xml` est le protocole layer-shell, fourni dans `plugin/client/`.
 
 ## Étape 2 : générer les liaisons des protocoles
 

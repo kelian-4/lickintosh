@@ -40,10 +40,9 @@ if(BUILD_TEST_CLIENT)
   target_include_directories(blurdump PRIVATE ${GEN})
   target_link_libraries(blurdump PRIVATE PkgConfig::wlclient PkgConfig::glclient)
   pkg_get_variable(WLP_DIR wayland-protocols pkgdatadir)
-  pkg_get_variable(WLR_DIR wlr-protocols pkgdatadir)
   set(XDG_XML ${WLP_DIR}/stable/xdg-shell/xdg-shell.xml)
-  set(LAYER_XML ${WLR_DIR}/unstable/wlr-layer-shell-unstable-v1.xml)
-  if(WLP_DIR AND WLR_DIR AND EXISTS ${XDG_XML} AND EXISTS ${LAYER_XML})
+  set(LAYER_XML ${CMAKE_SOURCE_DIR}/client/wlr-layer-shell-unstable-v1.xml)
+  if(WLP_DIR AND EXISTS ${XDG_XML})
     add_custom_command(OUTPUT ${GEN}/xdg-shell-client.h ${GEN}/xdg-shell.c ${GEN}/wlr-layer-shell-unstable-v1-client.h ${GEN}/wlr-layer-shell-unstable-v1.c
       COMMAND ${WAYLAND_SCANNER} client-header ${XDG_XML} ${GEN}/xdg-shell-client.h
       COMMAND ${WAYLAND_SCANNER} private-code ${XDG_XML} ${GEN}/xdg-shell.c
