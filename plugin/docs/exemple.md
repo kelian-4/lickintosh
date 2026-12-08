@@ -37,10 +37,10 @@ mkdir -p ~/exemple-client
 cd ~/exemple-client
 cp ~/lickintosh/plugin/protocol/lickintosh-blur-v1.xml .
 cp (pkg-config --variable=pkgdatadir wayland-protocols)/stable/xdg-shell/xdg-shell.xml .
-cp ~/lickintosh/plugin/client/wlr-layer-shell-unstable-v1.xml .
+cp ~/lickintosh/plugin/docs/exemples/c/wlr-layer-shell-unstable-v1.xml .
 ```
 
-Adapte les chemins `~/lickintosh` si ton dépôt est ailleurs (par exemple `~/.config/lickintosh/repo`). Le fichier `wlr-layer-shell-unstable-v1.xml` est le protocole layer-shell, fourni dans `plugin/client/`.
+Adapte les chemins `~/lickintosh` si ton dépôt est ailleurs (par exemple `~/.config/lickintosh/repo`). Le fichier `wlr-layer-shell-unstable-v1.xml` est le protocole layer-shell, fourni dans `plugin/docs/exemples/c/`.
 
 ## Étape 2 : générer les liaisons des protocoles
 

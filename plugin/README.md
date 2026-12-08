@@ -10,7 +10,7 @@ Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 |---|---|
 | `src/` | le plugin (C++, `lickintosh_blur.so`) |
 | `protocol/` | le protocole Wayland (`lickintosh-blur-v1.xml`), source unique |
-| `client/` | `capture` (exemple minimal en C) et `blurdump` (import EGL, statistiques, PNG) |
+| `client/` | `blurdump` (import EGL, statistiques, PNG) |
 | `qml/` | module QML `Lickintosh.Blur` : client prêt à l'emploi pour Quickshell/Qt (voir `qml/README.md`) |
 | `docs/` | voir ci-dessous |
 
@@ -23,6 +23,8 @@ Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 | `docs/CLIENT.md` | écrire un client : les règles à respecter |
 | `docs/exemple.md` | un programme C qui demande la scène au plugin |
 | `docs/exemple-quickshell.md` | un rectangle de verre dans Quickshell (QML) |
+| `docs/exemple-rust.md` | le même exemple que le C, en Rust |
+| `docs/exemples/` | les sources des exemples (C, QML, Rust) |
 | `docs/CONFIGURATION.md` | compilation, chargement, liste des clients, journaux, dépannage |
 
 ## Compiler (fish)
@@ -52,4 +54,4 @@ Le contrat complet (événements, buffers, formats, `y_inverted`) est dans `docs
 
 ## Exemple
 
-Un programme C qui reçoit le framebuffer : `docs/exemple.md` (code : `client/capture.c`).
+Un programme C qui reçoit le framebuffer : `docs/exemple.md` (code : `docs/exemples/c/capture.c`).

@@ -1,0 +1,13 @@
+[package]
+name = "capture"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+bitflags = "2"
+libc = "0.2"
+memmap2 = "0.9"
+wayland-backend = "0.3"
+wayland-client = "0.31"
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+wayland-scanner = "0.31"
