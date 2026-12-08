@@ -2,7 +2,7 @@
 
 Un client est n'importe quel processus Wayland autorisé qui utilise le protocole
 `protocol/lickintosh-blur-v1.xml`. Le contrat complet est dans `PROTOCOLE.md` ; ce document donne la
-marche à suivre. Trois clients existent : `client/capture.c` (exemple minimal en C, ci-dessous), `client/blurdump.c` (C, import EGL) et le module QML
+marche à suivre. Trois clients existent : `client/capture.c` (exemple minimal en C, décrit dans `exemple.md`), `client/blurdump.c` (C, import EGL) et le module QML
 `qml/` (voir `qml/README.md`).
 
 ## Étapes
@@ -50,19 +50,6 @@ marche à suivre. Trois clients existent : `client/capture.c` (exemple minimal e
 - Le plugin ne fournit que la scène brute : flou, teinte, réfraction… sont à la charge du client.
 - Le nom du processus doit figurer dans la liste autorisée (`CONFIGURATION.md`).
 
-## Exemple : capturer le fond avec le plugin
+## Exemple
 
-`client/capture.c` se connecte, demande la scène d'un moniteur, attend la première image, la lit par `mmap`
-(buffers linéaires) et l'écrit en PPM. Il ne dépend que de `libwayland-client`.
-
-```fish
-cd plugin
-cmake -S . -B build -G Ninja; and cmake --build build
-hyprctl plugin load (realpath build/lickintosh_blur.so)
-cp build/capture /tmp/quickshell
-/tmp/quickshell eDP-1 bottom /tmp/fond.ppm
-```
-
-Arguments : moniteur (`hyprctl monitors`), niveau (`bottom`, `top` ou `overlay`), fichier de sortie.
-Le binaire doit porter un nom autorisé (par défaut `quickshell`, voir `CONFIGURATION.md`). Le fichier
-`/tmp/fond.ppm` contient alors la scène du niveau demandé à la taille du moniteur.
+Un client complet, pas à pas : `exemple.md`.
