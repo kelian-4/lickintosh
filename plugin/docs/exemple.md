@@ -216,7 +216,7 @@ int main(int argc, char** argv) {
 ## Étape 8 : compiler
 
 ```fish
-cc -o capture main.c lickintosh-blur-v1.c (pkg-config --cflags --libs wayland-client)
+cc -o capture main.c lickintosh-blur-v1.c (pkg-config --cflags --libs wayland-client | string split " ")
 ```
 
 ## Étape 9 : lancer
