@@ -40,12 +40,18 @@ if(BUILD_TEST_CLIENT)
   target_include_directories(blurdump PRIVATE ${GEN})
   target_link_libraries(blurdump PRIVATE PkgConfig::wlclient PkgConfig::glclient)
   pkg_get_variable(WLP_DIR wayland-protocols pkgdatadir)
-  if(WLP_DIR AND EXISTS ${WLP_DIR}/stable/xdg-shell/xdg-shell.xml)
-    add_custom_command(OUTPUT ${GEN}/xdg-shell-client.h ${GEN}/xdg-shell.c
-      COMMAND ${WAYLAND_SCANNER} client-header ${WLP_DIR}/stable/xdg-shell/xdg-shell.xml ${GEN}/xdg-shell-client.h
-      COMMAND ${WAYLAND_SCANNER} private-code ${WLP_DIR}/stable/xdg-shell/xdg-shell.xml ${GEN}/xdg-shell.c
-      DEPENDS ${WLP_DIR}/stable/xdg-shell/xdg-shell.xml)
-    add_executable(capture client/capture.c ${GEN}/lickintosh-blur-v1.c ${GEN}/xdg-shell.c ${GEN}/xdg-shell-client.h)
+  pkg_get_variable(WLR_DIR wlr-protocols pkgdatadir)
+  set(XDG_XML ${WLP_DIR}/stable/xdg-shell/xdg-shell.xml)
+  set(LAYER_XML ${WLR_DIR}/unstable/wlr-layer-shell-unstable-v1.xml)
+  if(WLP_DIR AND WLR_DIR AND EXISTS ${XDG_XML} AND EXISTS ${LAYER_XML})
+    add_custom_command(OUTPUT ${GEN}/xdg-shell-client.h ${GEN}/xdg-shell.c ${GEN}/wlr-layer-shell-unstable-v1-client.h ${GEN}/wlr-layer-shell-unstable-v1.c
+      COMMAND ${WAYLAND_SCANNER} client-header ${XDG_XML} ${GEN}/xdg-shell-client.h
+      COMMAND ${WAYLAND_SCANNER} private-code ${XDG_XML} ${GEN}/xdg-shell.c
+      COMMAND ${WAYLAND_SCANNER} client-header ${LAYER_XML} ${GEN}/wlr-layer-shell-unstable-v1-client.h
+      COMMAND ${WAYLAND_SCANNER} private-code ${LAYER_XML} ${GEN}/wlr-layer-shell-unstable-v1.c
+      DEPENDS ${XDG_XML} ${LAYER_XML})
+    add_executable(capture client/capture.c ${GEN}/lickintosh-blur-v1.c ${GEN}/xdg-shell.c ${GEN}/wlr-layer-shell-unstable-v1.c
+      ${GEN}/xdg-shell-client.h ${GEN}/wlr-layer-shell-unstable-v1-client.h)
     add_dependencies(capture lickintosh_blur_proto)
     target_include_directories(capture PRIVATE ${GEN})
     target_link_libraries(capture PRIVATE PkgConfig::wlclient)
