@@ -280,11 +280,11 @@ function pkg_for --argument-names family item
         case plugin_build
             switch $family
                 case arch
-                    printf '%s\n' cmake ninja pkgconf gcc hyprland pixman libdrm libinput libxkbcommon wayland mesa libglvnd systemd-libs lua qt6-base qt6-declarative
+                    printf '%s\n' cmake ninja pkgconf gcc hyprland glslang pixman libdrm libinput libxkbcommon wayland mesa libglvnd systemd-libs lua qt6-base qt6-declarative
                 case debian
-                    printf '%s\n' cmake ninja-build pkg-config g++ hyprland hyprland-dev libpixman-1-dev libdrm-dev libinput-dev libudev-dev libxkbcommon-dev libwayland-dev libegl-dev libgles-dev libgbm-dev liblua5.4-dev qt6-base-dev qt6-declarative-dev
+                    printf '%s\n' cmake ninja-build pkg-config g++ hyprland hyprland-dev glslang-dev libpixman-1-dev libdrm-dev libinput-dev libudev-dev libxkbcommon-dev libwayland-dev libegl-dev libgles-dev libgbm-dev liblua5.4-dev qt6-base-dev qt6-declarative-dev
                 case fedora
-                    printf '%s\n' cmake ninja-build pkgconf-pkg-config gcc-c++ hyprland-devel pixman-devel libdrm-devel libinput-devel systemd-devel libxkbcommon-devel wayland-devel mesa-libEGL-devel mesa-libGLES-devel mesa-libgbm-devel lua-devel qt6-qtbase-devel qt6-qtdeclarative-devel
+                    printf '%s\n' cmake ninja-build pkgconf-pkg-config gcc-c++ hyprland-devel glslang-devel pixman-devel libdrm-devel libinput-devel systemd-devel libxkbcommon-devel wayland-devel mesa-libEGL-devel mesa-libGLES-devel mesa-libgbm-devel lua-devel qt6-qtbase-devel qt6-qtdeclarative-devel
             end
         case imagemagick
             switch $family
@@ -1344,6 +1344,7 @@ function plugin_missing
         for mod in hyprland pixman-1 libdrm libinput libudev xkbcommon wayland-server wayland-client egl glesv2 gbm Qt6Qml Qt6Quick
             pkg-config --exists $mod; or echo $mod
         end
+        test -e /usr/include/glslang/Include/glslang_c_interface.h; or test -e /usr/local/include/glslang/Include/glslang_c_interface.h; or echo glslang
         set -l has_lua 0
         for mod in lua5.5 lua-5.5 lua5.4 lua-5.4 lua
             pkg-config --exists $mod; and set has_lua 1
