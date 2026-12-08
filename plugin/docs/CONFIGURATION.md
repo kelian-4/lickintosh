@@ -21,38 +21,6 @@ pour une autre version est refusé au chargement avec une notification.
 En permanence, dans la configuration Lua : `hl.plugin.load("/chemin/vers/lickintosh_blur.so")`.
 Ne jamais écraser un `.so` chargé en place : le remplacer par un renommage, puis décharger et recharger.
 
-## Exemple minimal
-
-Séquence vérifiée sur Hyprland (VM, rendu logiciel, moniteur `Virtual-1`). Remplace le nom du
-moniteur par celui de `hyprctl monitors`.
-
-```fish
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release; and cmake --build build
-hyprctl plugin load (realpath build/lickintosh_blur.so)
-cp build/blurdump /tmp/quickshell
-/tmp/quickshell --output Virtual-1 --level top --frames 1 --out /tmp/scene
-```
-
-Résultat attendu, code de sortie 0 :
-
-```
-buffer idx=0 1024x640 stride=4096 fmt=XR24 mod=0x0000000000000000 flags=0
-buffer idx=1 ...
-buffer idx=2 ...
-frame idx=0 serial=1 ... nonblack=1.0000 ...
-png /tmp/scene-000.png
-done frames=1 nonblack_frames=1
-```
-
-Le même binaire sous un autre nom est refusé (code 2, `DENIED unauthorized`) :
-
-```fish
-cp build/blurdump /tmp/autre; and /tmp/autre --output Virtual-1 --level top --frames 1
-```
-
-Hyprland n'envoie une image que lorsque l'écran est redessiné : sur un écran immobile, demander
-plusieurs images (`--frames 5`) peut finir en délai dépassé (code 5).
-
 ## Clients autorisés
 
 Par défaut, seuls les processus dont l'exécutable ou le `comm` est `quickshell` sont acceptés.

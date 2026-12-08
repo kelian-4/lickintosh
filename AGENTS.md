@@ -16,8 +16,8 @@ Consignes pour les agents de code (et utile à tout contributeur) travaillant su
   - `src/services/` : singletons et états partagés (`ShellConfig`, `Theme`, `I18n`, `ShellMotion`, `WidgetState`, `GlassSceneStatus`…).
   - `src/assets/` : icônes, polices, shaders, traductions (`src/assets/i18n/{fr,en,es}.json`), configuration Hyprland en Lua (`src/assets/config/hypr/hyprlua/`).
   - `src/tools/` : scripts d'appoint, `src/tools/lickintosh-start` (lanceur), `src/tools/setup-i18n.txt` (traductions de `setup.fish`).
-- `plugin/` : plugin Hyprland qui exporte la scène rendue aux clients, avec son protocole (`plugin/protocol/`), un client de test (`plugin/client/`), son module QML `Lickintosh.Blur` (`plugin/qml/`) et sa doc (`plugin/README.md`). Il reste générique : aucune logique propre à Lickintosh dans `plugin/`.
-- Racine : `setup.fish`, `setup.sh`, `docs/`, `README*.md`, `.github/`.
+- `plugin/` : plugin Hyprland qui exporte la scène rendue aux clients, avec son protocole (`plugin/protocol/`), des clients d'exemple (`plugin/client/`), son module QML `Lickintosh.Blur` (`plugin/qml/`) et sa doc (`plugin/README.md`). Il reste générique : aucune logique propre à Lickintosh dans `plugin/`.
+- Racine : `setup.fish`, `setup.sh`, `README*.md`, `.github/`.
 
 ## Règles de code
 - Les singletons QML qui utilisent `Timer` ont besoin de `import QtQuick`.
@@ -41,7 +41,4 @@ Consignes pour les agents de code (et utile à tout contributeur) travaillant su
 
 ## Plugin (`plugin/`)
 - Le plugin est lié à la version de Hyprland (ABI) : il se recompile après chaque mise à jour du compositeur (`setup.fish` le fait).
-- Plan de tests : `plugin/docs/TESTS.md`. Les journaux du plugin n'apparaissent que si `debug:disable_logs = false`.
-
-## Vérification
-Il n'y a pas de test automatisé du rendu : teste dans une session Hyprland, avec Quickshell relancé complètement, et dis clairement ce qui n'a pas pu être vérifié.
+- Les journaux du plugin n'apparaissent que si `debug:disable_logs = false`.

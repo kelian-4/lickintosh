@@ -1,7 +1,6 @@
 // lickintosh_blur : expose aux clients autorisés la scène rendue par Hyprland à un niveau
-// de layer-shell donné, sous forme de buffers dmabuf. Aucun effet visuel.
+// de layer-shell donné, sous forme de buffers dmabuf.
 //
-// Référence : Hyprland commit a8a2c24c5bdcec8fc0f65eb24b2933488d90851e (voir docs/ANALYSE-HYPRLAND.md).
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/output/Monitor.hpp>

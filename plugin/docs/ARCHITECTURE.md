@@ -2,7 +2,7 @@
 
 Le plugin `lickintosh_blur.so` s'exécute dans le processus de Hyprland. Il copie la scène rendue à un
 point précis du rendu dans des buffers dmabuf, puis les envoie aux clients autorisés par un protocole
-Wayland. Il ne dessine aucun effet et ne connaît aucun client en particulier.
+Wayland.
 
 ## Vue d'ensemble
 
@@ -68,10 +68,3 @@ implicite), le client attend la fin de l'écriture sans bloquer le compositeur. 
 
 Fait dans le compositeur à chaque `get_scene` : même UID que Hyprland et nom d'exécutable
 (`/proc/<pid>/exe`) ou `comm` présent dans la liste autorisée. Détails dans `PROTOCOLE.md`.
-
-## Limites connues
-
-- Lié à la version de Hyprland : à recompiler après chaque mise à jour.
-- Le plugin copie le framebuffer ; il n'expose pas les styles de flou internes de Hyprland.
-- Les points de capture dépendent de l'ordre de rendu interne de Hyprland et des symboles
-  `renderLayer`.

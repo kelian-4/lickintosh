@@ -151,8 +151,7 @@ Almost everything is set in the **Settings** app, opened from the Apple menu ("S
 | `src/services/` | Shared services and state (network, Bluetooth, theme, configuration, language, etc.) |
 | `src/assets/` | Icons, fonts, cursor, wallpapers, shaders, translations (`src/assets/i18n`) and Hyprland configuration |
 | `src/tools/` | Helper scripts (battery history, power, calculator, thumbnails, Liquid Glass shaders) |
-| `docs/` | Research notes, including `liquid-glass-research.md` |
-| `plugin/` | Hyprland plugin that exports the rendered scene to clients (used by the glass), its protocol, test client and QML module (`plugin/README.md`) |
+| `plugin/` | Hyprland plugin that exports the rendered scene to clients (used by the glass), its protocol, sample clients and QML module (`plugin/README.md`) |
 | `setup.fish` | Installation script |
 | `setup.sh` | POSIX launcher: installs fish if needed, then runs `setup.fish` |
 

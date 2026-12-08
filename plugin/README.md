@@ -2,8 +2,7 @@
 
 Plugin Hyprland (0.57+) qui expose à des clients autorisés la scène rendue **derrière** un niveau de
 layer-shell (`bottom`, `top` ou `overlay`), sous forme de dmabuf, via un protocole Wayland maison
-(`lickintosh_blur_v1`). Le client applique ses propres shaders (flou, verre…) : le plugin ne dessine
-aucun effet et ne connaît aucun shell en particulier. Il peut être repris tel quel dans un autre projet.
+(`lickintosh_blur_v1`). Le client applique ses propres shaders (flou, verre…). Le plugin est utilisable tel quel dans n'importe quel projet.
 
 Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 
@@ -11,10 +10,9 @@ Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 |---|---|
 | `src/` | le plugin (C++, `lickintosh_blur.so`) |
 | `protocol/` | le protocole Wayland (`lickintosh-blur-v1.xml`), source unique |
-| `client/` | `blurdump`, client de test en C (capture une image ou une série, sans Qt) |
+| `client/` | `capture` (exemple minimal en C) et `blurdump` (import EGL, statistiques, PNG) |
 | `qml/` | module QML `Lickintosh.Blur` : client prêt à l'emploi pour Quickshell/Qt (voir `qml/README.md`) |
 | `docs/` | voir ci-dessous |
-| `tests/` | scripts fish (`00-precheck`, `stress-load-unload`, `collect-report`) |
 
 ## Documentation
 
@@ -24,8 +22,6 @@ Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 | `docs/PROTOCOLE.md` | le contrat du protocole (événements, niveaux, formats, sécurité) |
 | `docs/CLIENT.md` | écrire un client, étape par étape |
 | `docs/CONFIGURATION.md` | compilation, chargement, liste des clients, journaux, dépannage |
-| `docs/TESTS.md` | plan de tests |
-| `docs/ANALYSE-HYPRLAND.md` | notes d'analyse du code de Hyprland (historique de conception) |
 
 ## Compiler (fish)
 
@@ -52,12 +48,6 @@ Ou, dans une config Hyprland en Lua : `hl.plugin.load("/chemin/vers/lickintosh_b
 
 Le contrat complet (événements, buffers, formats, `y_inverted`) est dans `docs/PROTOCOLE.md`.
 
-## Test rapide
+## Exemple
 
-```fish
-cmake -S . -B build -G Ninja; and cmake --build build
-cp build/blurdump /tmp/quickshell      # nom autorisé par défaut
-/tmp/quickshell --output eDP-1 --level top --frames 1 --out /tmp/scene
-```
-
-Codes de sortie : 0 ok, 1 erreur, 2 client non autorisé, 3 scène terminée, 4 image noire, 5 délai dépassé.
+Un client minimal qui capture le fond : voir `docs/CLIENT.md` et `client/capture.c`.

@@ -9,7 +9,7 @@ Définition : `protocol/lickintosh-blur-v1.xml`. Protocole propre au plugin, ré
    (descripteur, taille, stride, format DRM, modificateur, drapeaux).
 3. À chaque image rendue, le compositeur copie la scène dans un buffer libre et envoie
    `frame(index, serial, horodatage)`. Le contenu est prêt à lire à ce moment-là.
-4. Le buffer appartient au client jusqu'à `release(index)`. Si les deux sont retenus, le
+4. Le buffer appartient au client jusqu'à `release(index)`. Si tous sont retenus, le
    compositeur saute des images (le client a du retard) ; la suivante est complète.
 5. Changement de taille : `reset` puis nouvelle annonce `buffer`. Le client ferme ses imports.
 6. `failed(reason)` termine le flux. Le client peut envoyer `destroy` sans erreur, même après
@@ -45,7 +45,7 @@ Tant qu'au moins un flux existe pour un (moniteur, niveau), Hyprland :
 - redessine l'image **en entier** à chaque image rendue (`requiresFullDamage`) ;
 - ne saute plus les éléments masqués (`disableSimplification`) pour que la scène soit complète.
 
-Sans flux, aucun élément n'est ajouté et le plugin ne coûte rien (test F4).
+Sans flux, aucun élément n'est ajouté et le plugin ne coûte rien.
 
 ## Sécurité
 
@@ -56,9 +56,6 @@ Sans flux, aucun élément n'est ajouté et le plugin ne coûte rien (test F4).
 - Sinon : erreur de protocole `unauthorized`, le client est déconnecté.
 - Liste : variable d'environnement `LICKINTOSH_BLUR_ALLOW` (séparée par des virgules), ou
   en Lua `hl.plugin.lickintosh_blur.allow("blurdump")` / `.deny(...)` / `.status()`.
-- Limite : ce contrôle protège contre les clients quelconques ou les bacs à sable. Un processus
-  hostile du même utilisateur peut renommer son exécutable ; il pourrait de toute façon
-  capturer l'écran avec `grim` ou `ptrace` le shell.
 
 ## Déchargement
 

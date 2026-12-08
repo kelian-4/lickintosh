@@ -156,8 +156,7 @@ Presque tout se règle dans l'application **Réglages**, ouverte depuis le menu 
 | `src/services/` | Services et états partagés (réseau, Bluetooth, thème, configuration, langue, etc.) |
 | `src/assets/` | Icônes, polices, curseur, fonds d'écran, shaders, traductions (`src/assets/i18n`) et configuration Hyprland |
 | `src/tools/` | Scripts d'appoint (historique de batterie, énergie, calculatrice, vignettes, shaders Liquid Glass) |
-| `docs/` | Notes de recherche, dont `liquid-glass-research.md` |
-| `plugin/` | Plugin Hyprland qui exporte la scène rendue aux clients (utilisé par le verre), son protocole, son client de test et son module QML (`plugin/README.md`) |
+| `plugin/` | Plugin Hyprland qui exporte la scène rendue aux clients (utilisé par le verre), son protocole, ses clients d'exemple et son module QML (`plugin/README.md`) |
 | `setup.fish` | Script d'installation |
 | `setup.sh` | Lanceur POSIX : installe fish si besoin, puis lance `setup.fish` |
 

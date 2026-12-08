@@ -2,7 +2,7 @@
 
 Un client est n'importe quel processus Wayland autorisé qui utilise le protocole
 `protocol/lickintosh-blur-v1.xml`. Le contrat complet est dans `PROTOCOLE.md` ; ce document donne la
-marche à suivre. Deux clients complets existent : `client/blurdump.c` (C, sans Qt) et le module QML
+marche à suivre. Trois clients existent : `client/capture.c` (exemple minimal en C, ci-dessous), `client/blurdump.c` (C, import EGL) et le module QML
 `qml/` (voir `qml/README.md`).
 
 ## Étapes
@@ -32,8 +32,8 @@ marche à suivre. Deux clients complets existent : `client/blurdump.c` (C, sans 
    image = eglCreateImageKHR(dpy, EGL_NO_CONTEXT, EGL_LINUX_DMA_BUF_EXT, NULL, attrs);
    glEGLImageTargetTexture2DOES(GL_TEXTURE_2D, image);
    ```
-   Sans GPU, `mmap` du descripteur fonctionne pour une lecture CPU (buffers linéaires) ; entourer la
-   lecture de `DMA_BUF_IOCTL_SYNC` (`DMA_BUF_SYNC_START` / `DMA_BUF_SYNC_END`), comme le fait `blurdump`.
+   Pour une lecture CPU, `mmap` du descripteur fonctionne (buffers linéaires) ; entourer la lecture de
+   `DMA_BUF_IOCTL_SYNC` (`DMA_BUF_SYNC_START` / `DMA_BUF_SYNC_END`), comme le fait `capture.c`.
 6. **À chaque `frame(index, …)`** : le buffer est prêt. L'utiliser (échantillonner la texture, copier…),
    puis envoyer `release(index)` dès que la lecture est terminée, au plus tard à la frame suivante.
    Avec un import GPU, relâcher après avoir soumis la commande qui lit la texture suffit : la
@@ -50,10 +50,19 @@ marche à suivre. Deux clients complets existent : `client/blurdump.c` (C, sans 
 - Le plugin ne fournit que la scène brute : flou, teinte, réfraction… sont à la charge du client.
 - Le nom du processus doit figurer dans la liste autorisée (`CONFIGURATION.md`).
 
-## Tester sans écrire de code
+## Exemple : capturer le fond avec le plugin
+
+`client/capture.c` se connecte, demande la scène d'un moniteur, attend la première image, la lit par `mmap`
+(buffers linéaires) et l'écrit en PPM. Il ne dépend que de `libwayland-client`.
 
 ```fish
+cd plugin
 cmake -S . -B build -G Ninja; and cmake --build build
-cp build/blurdump /tmp/quickshell
-/tmp/quickshell --output eDP-1 --level top --frames 60 --out /tmp/scene
+hyprctl plugin load (realpath build/lickintosh_blur.so)
+cp build/capture /tmp/quickshell
+/tmp/quickshell eDP-1 bottom /tmp/fond.ppm
 ```
+
+Arguments : moniteur (`hyprctl monitors`), niveau (`bottom`, `top` ou `overlay`), fichier de sortie.
+Le binaire doit porter un nom autorisé (par défaut `quickshell`, voir `CONFIGURATION.md`). Le fichier
+`/tmp/fond.ppm` contient alors la scène du niveau demandé à la taille du moniteur.

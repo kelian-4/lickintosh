@@ -37,19 +37,3 @@ Sans droits root : `-DLICKINTOSH_QML_INSTALL_DIR=$HOME/.local/lib/lickintosh/qml
 `setup.fish` fait cette installation (étape « Plugin Hyprland »).
 
 Dépendances : Qt 6 (base, declarative), libwayland-client, EGL, `wayland-scanner`.
-
-## Test
-
-`plugin/qml/test-shell` : un panneau plein écran qui affiche la scène du niveau `bottom`.
-
-```fish
-env QML_IMPORT_PATH=(pwd)/build/qml quickshell -p test-shell
-```
-
-## Limites
-
-- Backend de rendu OpenGL uniquement (`QSG_RHI_BACKEND=opengl`, défaut de Qt sous Linux) ; pas Vulkan.
-- Synchronisation : le compositeur fait un `glFlush` avant `frame` (synchronisation implicite des dmabuf) ;
-  le module accepte de 2 à 4 buffers et les rend dès la lecture terminée.
-- Vérifié uniquement en VM (Hyprland a8a2c24c, Quickshell 0.2.1, Qt 6.10, rendu logiciel llvmpipe) :
-  réception des frames et affichage correct d'une scène `bottom`. Pas testé sur GPU réel ni sous NixOS.

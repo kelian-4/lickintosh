@@ -1,6 +1,6 @@
 // blurdump : client de test du protocole lickintosh_blur_v1.
 // Reçoit N images d'un moniteur/niveau, importe le dmabuf via EGL, lit les pixels,
-// affiche des statistiques et écrit des PNG. Voir docs/TESTS.md (phase D).
+// affiche des statistiques et écrit des PNG.
 //
 // Codes de sortie : 0 ok | 1 erreur d'usage/connexion | 2 refusé par le compositeur (non autorisé)
 //                   3 flux terminé (failed) | 4 image noire/vide | 5 délai dépassé
