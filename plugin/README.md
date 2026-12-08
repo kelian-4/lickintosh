@@ -22,6 +22,7 @@ Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 | `docs/PROTOCOLE.md` | le contrat du protocole (événements, niveaux, formats, sécurité) |
 | `docs/CLIENT.md` | écrire un client : les règles à respecter |
 | `docs/exemple.md` | un programme C qui demande la scène au plugin |
+| `docs/exemple-quickshell.md` | un rectangle de verre dans Quickshell (QML) |
 | `docs/CONFIGURATION.md` | compilation, chargement, liste des clients, journaux, dépannage |
 
 ## Compiler (fish)

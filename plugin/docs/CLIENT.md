@@ -52,4 +52,4 @@ marche à suivre. Trois clients existent : `client/capture.c` (exemple minimal e
 
 ## Exemple
 
-Un programme complet : `exemple.md`.
+Un programme C complet : `exemple.md`. Un shell Quickshell (QML) : `exemple-quickshell.md`.
