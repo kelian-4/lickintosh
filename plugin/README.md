@@ -21,7 +21,7 @@ Ce dossier fait partie du dépôt Lickintosh mais n'en dépend pas.
 | `docs/ARCHITECTURE.md` | fonctionnement interne : points de capture, buffers, synchronisation, cycle de vie |
 | `docs/PROTOCOLE.md` | le contrat du protocole (événements, niveaux, formats, sécurité) |
 | `docs/CLIENT.md` | écrire un client : les règles à respecter |
-| `docs/exemple.md` | un client complet en C, pas à pas |
+| `docs/exemple.md` | un programme C qui demande la scène au plugin |
 | `docs/CONFIGURATION.md` | compilation, chargement, liste des clients, journaux, dépannage |
 
 ## Compiler (fish)
@@ -51,4 +51,4 @@ Le contrat complet (événements, buffers, formats, `y_inverted`) est dans `docs
 
 ## Exemple
 
-Un client minimal qui reçoit le framebuffer, pas à pas : `docs/exemple.md` (code : `client/capture.c`).
+Un programme C qui reçoit le framebuffer : `docs/exemple.md` (code : `client/capture.c`).

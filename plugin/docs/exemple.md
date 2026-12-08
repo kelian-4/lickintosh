@@ -1,8 +1,7 @@
-# Exemple pas à pas : un client qui reçoit le framebuffer
+# Exemple : un client qui reçoit le framebuffer
 
-On écrit un programme en C, `capture`, qui demande au plugin la scène rendue derrière un niveau de
-layer-shell et l'enregistre dans une image. À la fin, tu as un fichier `/tmp/fond.ppm` contenant ce que
-voit le plugin. Seule `libwayland-client` est nécessaire.
+Voici l'exemple d'un programme en C qui demande au plugin la scène rendue derrière un niveau de layer-shell
+et l'enregistre dans une image. Il ne dépend que de `libwayland-client`.
 
 ## Comment le framebuffer arrive au client
 

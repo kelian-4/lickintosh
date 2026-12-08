@@ -52,4 +52,4 @@ marche à suivre. Trois clients existent : `client/capture.c` (exemple minimal e
 
 ## Exemple
 
-Un client complet, pas à pas : `exemple.md`.
+Un programme complet : `exemple.md`.
