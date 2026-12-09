@@ -403,25 +403,23 @@ Singleton {
         }
     }
 
-    property int samplingRefs: 0
+    property int samplingUsers: 0
 
-    function acquireSampling() {
-        root.samplingRefs++
-        if (root.samplingRefs === 1 && !_sampleProc.running) _sampleProc.running = true
-    }
-
+    function acquireSampling() { root.samplingUsers += 1 }
     function releaseSampling() {
-        root.samplingRefs = Math.max(0, root.samplingRefs - 1)
-        if (root.samplingRefs === 0) {
-            root.previousTimestamp = 0
+        root.samplingUsers = Math.max(0, root.samplingUsers - 1)
+        if (root.samplingUsers === 0) {
             root.previousSample = ({})
+            root.previousTimestamp = 0
+            root.topConsumers = []
         }
     }
 
     Timer {
         interval: 3000
-        running: root.samplingRefs > 0
+        running: root.samplingUsers > 0
         repeat: true
+        triggeredOnStart: true
         onTriggered: {
             if (!_sampleProc.running) _sampleProc.running = true
         }

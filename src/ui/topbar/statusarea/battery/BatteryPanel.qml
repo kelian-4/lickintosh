@@ -31,25 +31,20 @@ Item {
         ShellConfig.setPowerProfile(profileId)
     }
 
+    property bool _sampling: false
+    function _syncSampling() {
+        if (visible === _sampling) return
+        _sampling = visible
+        if (_sampling) ShellConfig.acquireSampling()
+        else ShellConfig.releaseSampling()
+    }
+    onVisibleChanged: _syncSampling()
+    Component.onCompleted: _syncSampling()
+    Component.onDestruction: if (_sampling) ShellConfig.releaseSampling()
+
     readonly property var topConsumers: ShellConfig.topConsumers
     readonly property bool hasCollectedOnce: ShellConfig.hasCollectedOnce
     function formatMemory(mb) { return ShellConfig.formatMemory(mb) }
-
-    property bool _sampling: false
-
-    function _syncSampling() {
-        if (root.visible && !root._sampling) {
-            root._sampling = true
-            ShellConfig.acquireSampling()
-        } else if (!root.visible && root._sampling) {
-            root._sampling = false
-            ShellConfig.releaseSampling()
-        }
-    }
-
-    onVisibleChanged: root._syncSampling()
-    Component.onCompleted: root._syncSampling()
-    Component.onDestruction: if (root._sampling) ShellConfig.releaseSampling()
 
     ColumnLayout {
         id: content

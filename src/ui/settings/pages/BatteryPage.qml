@@ -12,19 +12,14 @@ ContentPage {
     property string historyRange: "24h"
 
     property bool _sampling: false
-
     function _syncSampling() {
-        if (root.visible && !root._sampling) {
-            root._sampling = true
-            ShellConfig.acquireSampling()
-        } else if (!root.visible && root._sampling) {
-            root._sampling = false
-            ShellConfig.releaseSampling()
-        }
+        if (visible === _sampling) return
+        _sampling = visible
+        if (_sampling) ShellConfig.acquireSampling()
+        else ShellConfig.releaseSampling()
     }
-
-    onVisibleChanged: root._syncSampling()
-    Component.onDestruction: if (root._sampling) ShellConfig.releaseSampling()
+    onVisibleChanged: _syncSampling()
+    Component.onDestruction: if (_sampling) ShellConfig.releaseSampling()
 
     readonly property var _currentLevelHistory: root.historyRange === "24h"
                                                  ? BatteryHistoryState.last24h
