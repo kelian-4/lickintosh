@@ -115,6 +115,7 @@ Singleton {
     }
 
     function sh(args) { return ["fish", script].concat(args) }
+    function shRoot(args) { return ["sh", "-c", polkitAgent + "LICKINTOSH_ROOT_CMD=pkexec exec fish \"$@\"", "sh", script].concat(args) }
     function q(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
 
     function runMain(kind, cmd) {
@@ -152,10 +153,10 @@ Singleton {
         else if (k === "update") update()
     }
 
-    function install() { runMain("install", sh(installArgs().concat(["--reinstall"]))) }
+    function install() { runMain("install", shRoot(installArgs().concat(["--reinstall"]))) }
     function update() {
         var b = branch !== "" ? branch : "main"
-        runMain("update", ["sh", "-c", "git -C \"$1\" fetch origin \"$2\" && git -C \"$1\" checkout \"$2\" && git -C \"$1\" pull --ff-only origin \"$2\" && fish \"$1/setup.fish\" --cli -y --skip-deps --no-launch" + (keepHypr ? " --no-hypr" : ""), "sh", repoDir, b])
+        runMain("update", ["sh", "-c", polkitAgent + "git -C \"$1\" fetch origin \"$2\" && git -C \"$1\" checkout \"$2\" && git -C \"$1\" pull --ff-only origin \"$2\" && LICKINTOSH_ROOT_CMD=pkexec fish \"$1/setup.fish\" --cli -y --skip-deps --no-launch" + (keepHypr ? " --no-hypr" : ""), "sh", repoDir, b])
     }
     function rebuildPlugin() { runMain("plugin", ["env", "LICKINTOSH_REPO=" + repoDir, "sh", repoDir + "/src/tools/lickintosh-plugin", "rebuild"]) }
     function doctor() { runMain("doctor", sh(["--doctor"])) }
@@ -170,11 +171,13 @@ Singleton {
         planProc.running = true
     }
 
-    readonly property string polkitPrelude:
+    readonly property string polkitAgent:
         "agent() { pgrep -f '^(/[^ ]*/)?(hyprpolkitagent|polkit-gnome-authentication-agent-1|polkit-kde-authentication-agent-1|lxqt-policykit-agent|polkit-mate-authentication-agent-1|xfce-polkit|lxpolkit)' >/dev/null; }; " +
         "agent || { systemctl --user start hyprpolkitagent >/dev/null 2>&1; sleep 1; }; " +
         "agent || for b in /usr/lib/hyprpolkitagent/hyprpolkitagent /usr/libexec/hyprpolkitagent /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 /usr/libexec/polkit-gnome-authentication-agent-1 /usr/lib/polkit-kde-authentication-agent-1 /usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1; do " +
-        "if [ -x \"$b\" ]; then setsid \"$b\" >/dev/null 2>&1 & sleep 2; break; fi; done; " +
+        "if [ -x \"$b\" ]; then setsid \"$b\" >/dev/null 2>&1 & sleep 2; break; fi; done; "
+    readonly property string polkitPrelude:
+        polkitAgent +
         "agent || { echo \"Aucun agent polkit actif : installe hyprpolkitagent ou lance ./setup.fish dans un terminal\"; echo \"[exit 1]\"; exit 1; }; "
 
     function installDeps() {
@@ -208,6 +211,7 @@ Singleton {
                 stateWatch.reload()
                 if (k === "install" || k === "update") root.runPlan()
                 if (k === "update") root.readBranch()
+                if (k === "update" && code === 0 && root.optLaunch) root.restartShell()
             }
         }
     }
