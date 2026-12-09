@@ -35,6 +35,25 @@ if pgrep -u "$(id -u)" -fx '(.*/)?(qs|quickshell)( (-c|--config) (quickshell|lic
     exit 0
 fi
 
+SHARE="${XDG_DATA_HOME:-$HOME/.local/share}/lickintosh"
+PLUGIN_SO="$SHARE/plugins/lickintosh_blur.so"
+
+plugin_loaded() {
+    hyprctl plugin list 2>/dev/null | grep -q lickintosh_blur
+}
+
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1 && ! plugin_loaded; then
+    if [ -f "$SHARE/hyprpm-managed" ] && command -v hyprpm >/dev/null 2>&1; then
+        hyprpm reload >/dev/null 2>&1
+        log "hyprpm reload"
+    fi
+    if ! plugin_loaded && [ -f "$PLUGIN_SO" ]; then
+        hyprctl plugin load "$PLUGIN_SO" >/dev/null 2>&1
+        log "hyprctl plugin load $PLUGIN_SO"
+    fi
+    plugin_loaded || log "plugin lickintosh_blur not loaded"
+fi
+
 export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-wayland}"
 export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-Hyprland}"
 export XDG_SESSION_DESKTOP="${XDG_SESSION_DESKTOP:-Hyprland}"

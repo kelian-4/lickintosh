@@ -1,5 +1,6 @@
 # Catalogue de traductions de setup.fish. Format : TYPE||francais||anglais||espagnol||END (END protege les espaces de fin)
 # E = message entier (apres retrait des espaces de tete), F = fragment remplace dans tout message
+E||le plugin est charge a chaque lancement du shell (lickintosh-start)||the plugin is loaded every time the shell starts (lickintosh-start)||el plugin se carga cada vez que se inicia el shell (lickintosh-start)||END
 F||prerequis de compilation manquants :||missing build prerequisites:||faltan requisitos de compilacion:||END
 F||prerequis manquants :||missing prerequisites:||faltan requisitos:||END
 F||un plugin deja installe est conserve :||an already installed plugin is kept:||se conserva un plugin ya instalado:||END
@@ -9,19 +10,12 @@ F||compile le plugin (||building the plugin (||compilando el plugin (||END
 F||) avec les en-tetes de ta version de Hyprland, puis le module QML Lickintosh.Blur||) with the headers of your Hyprland version, then the Lickintosh.Blur QML module||) con las cabeceras de tu version de Hyprland, luego el modulo QML Lickintosh.Blur||END
 F||hyprpm : enregistrement du plugin sur la branche||hyprpm: registering the plugin on branch||hyprpm: registrando el plugin en la rama||END
 F||(recompilation automatique apres une mise a jour de Hyprland)||(automatic rebuild after a Hyprland update)||(recompilacion automatica tras una actualizacion de Hyprland)||END
-F||configuration Hyprland conservee (--no-hypr) : pour charger le plugin a chaque demarrage, ajoute a ta config Lua :||Hyprland configuration kept (--no-hypr): to load the plugin at every start, add to your Lua config:||configuracion de Hyprland conservada (--no-hypr): para cargar el plugin en cada inicio, anade a tu config Lua:||END
 E||Plugin Hyprland (scene du compositeur pour le verre)||Hyprland plugin (compositor scene for the glass)||Plugin de Hyprland (escena del compositor para el vidrio)||END
 E||a refaire apres une mise a jour de Hyprland : le plugin est lie a sa version||to redo after a Hyprland update: the plugin is tied to its version||a repetir tras una actualizacion de Hyprland: el plugin esta ligado a su version||END
 E||etape ignoree : le verre utilise la capture classique (le plugin se compile avec les en-tetes de Hyprland, par ex. le paquet hyprland et ses dependances de developpement)||step skipped: the glass uses the classic capture (the plugin is built with the Hyprland headers, e.g. the hyprland package and its development dependencies)||paso omitido: el vidrio usa la captura clasica (el plugin se compila con las cabeceras de Hyprland, p. ej. el paquete hyprland y sus dependencias de desarrollo)||END
 E||echec de la compilation : le verre utilisera la capture classique||build failed: the glass will use the classic capture||fallo de compilacion: el vidrio usara la captura clasica||END
-E||non installe : le verre utilise la capture classique||not installed: the glass uses the classic capture||no instalado: el vidrio usa la captura clasica||END
-E||Installer les paquets de compilation du plugin ?||Install the plugin build packages?||¿Instalar los paquetes de compilacion del plugin?||END
-E||Compiler et installer ?||Build and install?||¿Compilar e instalar?||END
-E||Utiliser hyprpm pour charger le plugin ?||Use hyprpm to load the plugin?||¿Usar hyprpm para cargar el plugin?||END
 E||plugin gere par hyprpm : il est recharge a chaque demarrage de Hyprland||plugin managed by hyprpm: it is reloaded at every Hyprland start||plugin gestionado por hyprpm: se recarga en cada inicio de Hyprland||END
 E||hyprpm n'a pas pu installer le plugin : chargement direct par plugins.lua||hyprpm could not install the plugin: direct loading through plugins.lua||hyprpm no pudo instalar el plugin: carga directa mediante plugins.lua||END
-E||le plugin est charge par ~/.config/hypr/hyprlua/plugins.lua a chaque demarrage de Hyprland||the plugin is loaded by ~/.config/hypr/hyprlua/plugins.lua at every Hyprland start||el plugin lo carga ~/.config/hypr/hyprlua/plugins.lua en cada inicio de Hyprland||END
-E||le plugin est recharge par hyprpm a chaque demarrage de Hyprland||the plugin is reloaded by hyprpm at every Hyprland start||hyprpm recarga el plugin en cada inicio de Hyprland||END
 E||Quickshell tourne deja : il sera relance a la fin de l'installation||Quickshell is already running: it will be restarted at the end of the installation||Quickshell ya esta en ejecucion: se reiniciara al final de la instalacion||END
 E||compilation du plugin...||building the plugin...||compilando el plugin...||END
 E||compilation du module QML...||building the QML module...||compilando el modulo QML...||END

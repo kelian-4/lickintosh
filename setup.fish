@@ -1366,11 +1366,9 @@ end
 set -l plug_missing (plugin_missing)
 if test (count $plug_missing) -gt 0; and test -f $repo/plugin/CMakeLists.txt; and contains -- $family arch debian fedora
     msg "    prerequis de compilation manquants : $plug_missing"
-    if ask "    Installer les paquets de compilation du plugin ?"
-        refresh_index $family
-        install_items $family plugin_build
-        set plug_missing (plugin_missing)
-    end
+    refresh_index $family
+    install_items $family plugin_build
+    set plug_missing (plugin_missing)
 end
 if not test -f $repo/plugin/CMakeLists.txt; or not test -f $repo/plugin/qml/CMakeLists.txt
     msg "    $repo/plugin est absent, etape ignoree"
@@ -1385,7 +1383,7 @@ else if test (count $plug_missing) -gt 0
 else
     msg "    compile le plugin ($repo/plugin) avec les en-tetes de ta version de Hyprland, puis le module QML Lickintosh.Blur"
     msg "    a refaire apres une mise a jour de Hyprland : le plugin est lie a sa version"
-    if ask "    Compiler et installer ?"
+    begin
         set -l plug_ok 1
         env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart 2>&1 | while read -l line
             msg "    $line"
@@ -1400,7 +1398,7 @@ else
             rm -f $plug_root/hyprpm-managed
             if test -n "$hpm_url"; and test -n "$hpm_branch"
                 msg "    hyprpm : enregistrement du plugin sur la branche $hpm_branch (recompilation automatique apres une mise a jour de Hyprland)"
-                if ask "    Utiliser hyprpm pour charger le plugin ?"
+                begin
                     if contains -- $family arch debian fedora
                         install_items $family hyprpm_build
                     end
@@ -1420,21 +1418,11 @@ else
                     end
                 end
             end
-            if set -q _flag_no_hypr; and test -f $plug_root/hyprpm-managed
-                msg "    configuration Hyprland conservee (--no-hypr) : pour charger le plugin a chaque demarrage, ajoute a ta config Lua : hl.on(\"hyprland.start\", function() hl.exec_cmd(\"hyprpm reload -n\") end)"
-            else if set -q _flag_no_hypr
-                msg "    configuration Hyprland conservee (--no-hypr) : pour charger le plugin a chaque demarrage, ajoute a ta config Lua : hl.plugin.load(\"$plug_so\")"
-            else if test -f $plug_root/hyprpm-managed
-                msg "    le plugin est recharge par hyprpm a chaque demarrage de Hyprland"
-            else
-                msg "    le plugin est charge par ~/.config/hypr/hyprlua/plugins.lua a chaque demarrage de Hyprland"
-            end
+            msg "    le plugin est charge a chaque lancement du shell (lickintosh-start)"
         else
             msg "    echec de la compilation : le verre utilisera la capture classique"
             set -a warnings "plugin du verre : compilation echouee (relance setup.fish apres avoir installe les dependances de developpement de Hyprland)"
         end
-    else
-        msg "    non installe : le verre utilise la capture classique"
     end
 end
 
