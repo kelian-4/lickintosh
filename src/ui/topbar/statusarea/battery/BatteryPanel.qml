@@ -31,17 +31,6 @@ Item {
         ShellConfig.setPowerProfile(profileId)
     }
 
-    property bool _sampling: false
-    function _syncSampling() {
-        if (visible === _sampling) return
-        _sampling = visible
-        if (_sampling) ShellConfig.acquireSampling()
-        else ShellConfig.releaseSampling()
-    }
-    onVisibleChanged: _syncSampling()
-    Component.onCompleted: _syncSampling()
-    Component.onDestruction: if (_sampling) ShellConfig.releaseSampling()
-
     readonly property var topConsumers: ShellConfig.topConsumers
     readonly property bool hasCollectedOnce: ShellConfig.hasCollectedOnce
     function formatMemory(mb) { return ShellConfig.formatMemory(mb) }
