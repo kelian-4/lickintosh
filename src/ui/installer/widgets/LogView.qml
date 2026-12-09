@@ -35,19 +35,20 @@ BoxGlass {
         anchors.margins: 12
         clip: true
         spacing: 2
-        model: InstallerState.logLines
+        model: InstallerState.logModel
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 4 }
 
         delegate: Text {
-            required property var modelData
+            required property string line
+            required property string kind
             width: _list.width - 8
-            text: modelData.text
+            text: line
             wrapMode: Text.WrapAnywhere
             font.family: "monospace"
             font.pixelSize: 12
-            font.weight: modelData.kind === "step" ? Font.Bold : Font.Normal
-            color: root.kindColor(modelData.kind)
+            font.weight: kind === "step" ? Font.Bold : Font.Normal
+            color: root.kindColor(kind)
         }
 
         onCountChanged: Qt.callLater(function() { _list.positionViewAtEnd() })

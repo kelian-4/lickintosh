@@ -46,7 +46,8 @@ Singleton {
     property string depsResult: ""
 
     property bool logEmpty: true
-    property var logLines: []
+    readonly property ListModel logModel: ListModel {}
+    property var pendingLines: []
     signal logChanged()
 
     readonly property var groups: [
@@ -102,16 +103,38 @@ Singleton {
         return "n"
     }
 
-    function clearLog() { logLines = []; logEmpty = true; logChanged() }
+    function clearLog() {
+        pendingLines = []
+        logModel.clear()
+        logEmpty = true
+        logChanged()
+    }
 
     function onLine(d) {
-        var t = clean(d)
-        if (t.trim() === "") return
-        var a = logLines.slice(-400)
-        a.push({ text: t, kind: classify(t) })
-        logLines = a
-        logEmpty = false
+        pendingLines.push(d)
+        if (!flushTimer.running) flushTimer.start()
+    }
+
+    function flushLog() {
+        var raw = pendingLines
+        pendingLines = []
+        if (raw.length > 400) raw = raw.slice(-400)
+        for (var i = 0; i < raw.length; i++) {
+            var t = clean(raw[i])
+            if (t.trim() === "") continue
+            logModel.append({ line: t, kind: classify(t) })
+        }
+        var extra = logModel.count - 400
+        if (extra > 0) logModel.remove(0, extra)
+        logEmpty = logModel.count === 0
         logChanged()
+    }
+
+    Timer {
+        id: flushTimer
+        interval: 120
+        repeat: false
+        onTriggered: root.flushLog()
     }
 
     function sh(args) { return ["fish", script].concat(args) }
@@ -156,7 +179,7 @@ Singleton {
     function install() { runMain("install", shRoot(installArgs().concat(["--reinstall"]))) }
     function update() {
         var b = branch !== "" ? branch : "main"
-        runMain("update", ["sh", "-c", polkitAgent + "git -C \"$1\" fetch origin \"$2\" && git -C \"$1\" checkout \"$2\" && git -C \"$1\" pull --ff-only origin \"$2\" && LICKINTOSH_ROOT_CMD=pkexec fish \"$1/setup.fish\" --cli -y --no-launch" + (keepHypr ? " --no-hypr" : ""), "sh", repoDir, b])
+        runMain("update", ["sh", "-c", polkitAgent + "git -C \"$1\" fetch -q origin \"$2\" && git -C \"$1\" checkout -q \"$2\" && git -C \"$1\" pull -q --ff-only origin \"$2\" && LICKINTOSH_ROOT_CMD=pkexec fish \"$1/setup.fish\" --cli -y --no-launch" + (keepHypr ? " --no-hypr" : ""), "sh", repoDir, b])
     }
     function rebuildPlugin() { runMain("plugin", ["env", "LICKINTOSH_REPO=" + repoDir, "sh", repoDir + "/src/tools/lickintosh-plugin", "rebuild"]) }
     function doctor() { runMain("doctor", sh(["--doctor"])) }
