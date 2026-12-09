@@ -1363,6 +1363,9 @@ function plugin_missing
     end
 end
 
+if test "$family" = unknown
+    set family (detect_family (os_field /etc/os-release ID) (os_field /etc/os-release ID_LIKE))
+end
 set -l plug_missing (plugin_missing)
 if test (count $plug_missing) -gt 0; and test -f $repo/plugin/CMakeLists.txt; and contains -- $family arch debian fedora
     msg "    prerequis de compilation manquants : $plug_missing"
