@@ -286,6 +286,15 @@ function pkg_for --argument-names family item
                 case fedora
                     printf '%s\n' cmake ninja-build pkgconf-pkg-config gcc-c++ hyprland-devel glslang-devel pixman-devel libdrm-devel libinput-devel systemd-devel libxkbcommon-devel wayland-devel mesa-libEGL-devel mesa-libGLES-devel mesa-libgbm-devel lua-devel qt6-qtbase-devel qt6-qtdeclarative-devel
             end
+        case hyprpm_build
+            switch $family
+                case arch
+                    printf '%s\n' hyprland git cmake meson ninja cpio pkgconf gcc
+                case debian
+                    printf '%s\n' hyprland git cmake meson ninja-build cpio pkg-config g++
+                case fedora
+                    printf '%s\n' hyprland git cmake meson ninja-build cpio pkgconf-pkg-config gcc-c++
+            end
         case imagemagick
             switch $family
                 case fedora
@@ -1308,7 +1317,7 @@ if test $do_shell -eq 1
         msg "    ancienne installation a la racine de $qs_root deplacee vers $qs_dst (sauvegarde : $lbackup)"
         msg "    les autres dossiers de $qs_root sont intacts et qs -c <nom> les retrouve"
     end
-    qs_running; and msg "    Quickshell tourne deja : relance-le completement pour charger la nouvelle copie."
+    qs_running; and msg "    Quickshell tourne deja : il sera relance a la fin de l'installation"
 end
 
 say "Configuration Hyprland ($hypr_dst)"
@@ -1389,25 +1398,34 @@ else
             set -l cfg_channel (jq -r '.updates.channel // empty' ~/.config/lickintosh/shell-config.json 2>/dev/null)
             test -n "$cfg_channel"; and set hpm_branch $cfg_channel
             rm -f $plug_root/hyprpm-managed
-            if command -q hyprpm; and test -n "$hpm_url"; and test -n "$hpm_branch"; and not set -q _flag_no_hypr
+            if test -n "$hpm_url"; and test -n "$hpm_branch"
                 msg "    hyprpm : enregistrement du plugin sur la branche $hpm_branch (recompilation automatique apres une mise a jour de Hyprland)"
                 if ask "    Utiliser hyprpm pour charger le plugin ?"
-                    yes | hyprpm remove lickintosh >/dev/null 2>&1
-                    yes | hyprpm add $hpm_url $hpm_branch 2>&1 | while read -l line
-                        msg "    $line"
+                    if contains -- $family arch debian fedora
+                        install_items $family hyprpm_build
                     end
-                    if test $pipestatus[2] -eq 0; and hyprpm enable lickintosh_blur >/dev/null 2>&1; and hyprpm list 2>/dev/null | string match -q '*lickintosh_blur*'
-                        touch $plug_root/hyprpm-managed
-                        msg "    plugin gere par hyprpm : il est recharge a chaque demarrage de Hyprland"
+                    if command -q hyprpm
+                        yes | hyprpm remove lickintosh >/dev/null 2>&1
+                        yes | hyprpm add $hpm_url $hpm_branch 2>&1 | while read -l line
+                            msg "    $line"
+                        end
+                        if test $pipestatus[2] -eq 0; and hyprpm enable lickintosh_blur >/dev/null 2>&1; and hyprpm list 2>/dev/null | string match -q '*lickintosh_blur*'
+                            touch $plug_root/hyprpm-managed
+                            msg "    plugin gere par hyprpm : il est recharge a chaque demarrage de Hyprland"
+                        else
+                            msg "    hyprpm n'a pas pu installer le plugin : chargement direct par plugins.lua"
+                        end
                     else
                         msg "    hyprpm n'a pas pu installer le plugin : chargement direct par plugins.lua"
                     end
                 end
             end
-            if set -q _flag_no_hypr
+            if set -q _flag_no_hypr; and test -f $plug_root/hyprpm-managed
+                msg "    configuration Hyprland conservee (--no-hypr) : pour charger le plugin a chaque demarrage, ajoute a ta config Lua : hl.on(\"hyprland.start\", function() hl.exec_cmd(\"hyprpm reload -n\") end)"
+            else if set -q _flag_no_hypr
                 msg "    configuration Hyprland conservee (--no-hypr) : pour charger le plugin a chaque demarrage, ajoute a ta config Lua : hl.plugin.load(\"$plug_so\")"
             else if test -f $plug_root/hyprpm-managed
-                msg "    le plugin est charge par hyprpm reload (ligne ajoutee par ~/.config/hypr/hyprlua/plugins.lua)"
+                msg "    le plugin est recharge par hyprpm a chaque demarrage de Hyprland"
             else
                 msg "    le plugin est charge par ~/.config/hypr/hyprlua/plugins.lua a chaque demarrage de Hyprland"
             end
