@@ -293,7 +293,7 @@ function pkg_for --argument-names family item
                 case debian
                     printf '%s\n' hyprland git cmake meson ninja-build cpio pkg-config g++
                 case fedora
-                    printf '%s\n' hyprland git cmake meson ninja-build cpio pkgconf-pkg-config gcc-c++
+                    printf '%s\n' hyprland hyprland-devel git cmake meson ninja-build cpio pkgconf-pkg-config gcc-c++
             end
         case imagemagick
             switch $family
