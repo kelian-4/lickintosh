@@ -289,7 +289,7 @@ function pkg_for --argument-names family item
         case hyprpm_build
             switch $family
                 case arch
-                    printf '%s\n' hyprland git cmake meson ninja cpio pkgconf gcc
+                    printf '%s\n' hyprland hyprpm git cmake meson ninja cpio pkgconf gcc
                 case debian
                     printf '%s\n' hyprland git cmake meson ninja-build cpio pkg-config g++
                 case fedora
