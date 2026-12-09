@@ -1,98 +1,82 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-EXCLUDE_REGEX='^(ps|awk|bash|sh|sleep|grep|cut|nproc|readlink|basename|cat|sort|head|find|dirname|mktemp|sample-processes\.sh|find-app-icon\.sh)$'
-
-resolve_app_key() {
-    local pid="$1"
-    local comm="$2"
-    local exe_path=""
-    local name=""
-
-    exe_path=$(readlink "/proc/$pid/exe" 2>/dev/null) || true
-
-    if [ -n "$exe_path" ]; then
-        name="${exe_path##*/}"
-    else
-        name="$comm"
-    fi
-
-    name="${name#.}"
-    name="${name%-wrapped}"
-    name="${name%.wrapped}"
-
-    [ -n "$name" ] || name="unknown"
-    printf '%s\n' "$name"
+{
+    LC_ALL=C stat -c '%N' /proc/[0-9]*/exe 2>/dev/null
+    printf '@@\n'
+    printf '%s\n' /proc/[0-9]*
+} | awk '
+BEGIN {
+    excl = "^(ps|awk|bash|sh|sleep|grep|cut|nproc|readlink|basename|cat|sort|head|find|dirname|mktemp|stat|sample-processes\\.sh|find-app-icon\\.sh)$"
+    section = 0
 }
 
-declare -A CPU_TICKS
-declare -A MEM_KB
-declare -A SWAP_KB
+section == 0 {
+    if ($0 == "@@") { section = 1; next }
+    n = split($0, q, "\047")
+    if (n >= 4) {
+        pid = q[2]
+        sub(/^\/proc\//, "", pid)
+        sub(/\/exe$/, "", pid)
+        name = q[4]
+        sub(/ \(deleted\)$/, "", name)
+        sub(/^.*\//, "", name)
+        exe[pid] = name
+    }
+    next
+}
 
-for stat_file in /proc/[0-9]*/stat; do
-    [ -r "$stat_file" ] || continue
+{
+    pid = $0
+    sub(/^\/proc\//, "", pid)
+    base = "/proc/" pid
 
-    pid="${stat_file#/proc/}"
-    pid="${pid%/stat}"
+    comm = ""
+    if ((getline comm < (base "/comm")) <= 0) { close(base "/comm"); next }
+    close(base "/comm")
+    if (comm ~ excl) next
 
-    comm=""
-    IFS= read -r comm < "/proc/$pid/comm" 2>/dev/null || continue
+    s = ""
+    if ((getline s < (base "/stat")) <= 0) { close(base "/stat"); next }
+    close(base "/stat")
+    sub(/^.*\) /, "", s)
+    split(s, f, " ")
+    ticks = f[12] + f[13]
 
-    [[ "$comm" =~ $EXCLUDE_REGEX ]] && continue
+    name = (pid in exe) ? exe[pid] : comm
+    sub(/^\./, "", name)
+    sub(/-wrapped$/, "", name)
+    sub(/\.wrapped$/, "", name)
+    if (name == "") name = "unknown"
+    if (name ~ excl) next
 
-    content=""
-    IFS= read -r content < "$stat_file" 2>/dev/null || continue
-    [ -n "$content" ] || continue
+    rss = 0
+    swap = 0
+    sf = base "/status"
+    while ((getline line < sf) > 0) {
+        if (line ~ /^VmRSS:/)  { split(line, a, " "); rss = a[2] }
+        else if (line ~ /^VmSwap:/) { split(line, a, " "); swap = a[2] }
+    }
+    close(sf)
 
-    rest="${content##*) }"
-    read -ra f <<< "$rest"
+    if (rss > 40960) {
+        pf = base "/smaps_rollup"
+        pss = -1
+        spss = 0
+        while ((getline line < pf) > 0) {
+            if (line ~ /^Pss:/)     { split(line, a, " "); pss = a[2] }
+            else if (line ~ /^SwapPss:/) { split(line, a, " "); spss = a[2] }
+        }
+        close(pf)
+        if (pss >= 0) { rss = pss; swap = spss }
+    }
 
-    utime="${f[11]:-0}"
-    stime="${f[12]:-0}"
+    cpu[name] += ticks
+    mem[name] += rss
+    sw[name] += swap
+}
 
-    appkey=$(resolve_app_key "$pid" "$comm")
-    [[ "$appkey" =~ $EXCLUDE_REGEX ]] && continue
-
-    CPU_TICKS[$appkey]=$(( ${CPU_TICKS[$appkey]:-0} + utime + stime ))
-
-    rss_kb=0
-    swap_kb=0
-
-    if [ -r "/proc/$pid/smaps_rollup" ]; then
-        while IFS=' ' read -r key value _; do
-            case "$key" in
-                Pss:)
-                    rss_kb="${value:-0}"
-                    ;;
-                SwapPss:)
-                    swap_kb="${value:-0}"
-                    ;;
-            esac
-        done < "/proc/$pid/smaps_rollup" 2>/dev/null
-    elif [ -r "/proc/$pid/status" ]; then
-        while IFS=' ' read -r key value _; do
-            case "$key" in
-                VmRSS:)
-                    rss_kb="${value:-0}"
-                    ;;
-                VmSwap:)
-                    swap_kb="${value:-0}"
-                    ;;
-            esac
-        done < "/proc/$pid/status" 2>/dev/null
-    fi
-
-    [[ "$rss_kb" =~ ^[0-9]+$ ]] || rss_kb=0
-    [[ "$swap_kb" =~ ^[0-9]+$ ]] || swap_kb=0
-
-    MEM_KB[$appkey]=$(( ${MEM_KB[$appkey]:-0} + rss_kb ))
-    SWAP_KB[$appkey]=$(( ${SWAP_KB[$appkey]:-0} + swap_kb ))
-done
-
-for appkey in "${!CPU_TICKS[@]}"; do
-    printf '%s;%s;%s;%s\n' \
-        "$appkey" \
-        "${CPU_TICKS[$appkey]}" \
-        "${MEM_KB[$appkey]:-0}" \
-        "${SWAP_KB[$appkey]:-0}"
-done
+END {
+    for (k in cpu) printf "%s;%d;%d;%d\n", k, cpu[k], mem[k], sw[k]
+}
+'
