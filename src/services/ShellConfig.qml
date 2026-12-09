@@ -403,10 +403,16 @@ Singleton {
         }
     }
 
+    property int samplingUsers: 0
+
+    function acquireSampling() { root.samplingUsers += 1 }
+    function releaseSampling() { root.samplingUsers = Math.max(0, root.samplingUsers - 1) }
+
     Timer {
         interval: 3000
-        running: true
+        running: root.samplingUsers > 0
         repeat: true
+        triggeredOnStart: true
         onTriggered: {
             if (!_sampleProc.running) _sampleProc.running = true
         }
@@ -414,7 +420,6 @@ Singleton {
 
     Component.onCompleted: {
         _memTotalProc.running = true
-        _sampleProc.running   = true
         _getProfileProc.running = true
     }
 }
