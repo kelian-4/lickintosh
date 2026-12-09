@@ -129,7 +129,7 @@ Singleton {
     }
 
     function installArgs() {
-        var a = ["--cli", "-y", "--skip-deps"]
+        var a = ["--cli", "-y"]
         if (!optLaunch) a.push("--no-launch")
         if (keepHypr) a.push("--no-hypr")
         return a
@@ -156,7 +156,7 @@ Singleton {
     function install() { runMain("install", shRoot(installArgs().concat(["--reinstall"]))) }
     function update() {
         var b = branch !== "" ? branch : "main"
-        runMain("update", ["sh", "-c", polkitAgent + "git -C \"$1\" fetch origin \"$2\" && git -C \"$1\" checkout \"$2\" && git -C \"$1\" pull --ff-only origin \"$2\" && LICKINTOSH_ROOT_CMD=pkexec fish \"$1/setup.fish\" --cli -y --skip-deps --no-launch" + (keepHypr ? " --no-hypr" : ""), "sh", repoDir, b])
+        runMain("update", ["sh", "-c", polkitAgent + "git -C \"$1\" fetch origin \"$2\" && git -C \"$1\" checkout \"$2\" && git -C \"$1\" pull --ff-only origin \"$2\" && LICKINTOSH_ROOT_CMD=pkexec fish \"$1/setup.fish\" --cli -y --no-launch" + (keepHypr ? " --no-hypr" : ""), "sh", repoDir, b])
     }
     function rebuildPlugin() { runMain("plugin", ["env", "LICKINTOSH_REPO=" + repoDir, "sh", repoDir + "/src/tools/lickintosh-plugin", "rebuild"]) }
     function doctor() { runMain("doctor", sh(["--doctor"])) }
