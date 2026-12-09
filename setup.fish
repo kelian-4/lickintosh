@@ -1402,6 +1402,11 @@ else
             if test -n "$hpm_url"; and test -n "$hpm_branch"
                 msg "    hyprpm : enregistrement du plugin sur la branche $hpm_branch (recompilation automatique apres une mise a jour de Hyprland)"
                 begin
+                    if command -q hyprpm
+                        msg "    hyprpm present : "(command -s hyprpm)
+                    else
+                        msg "    hyprpm absent : installation"
+                    end
                     if contains -- $family arch debian fedora
                         install_items $family hyprpm_build
                     end
