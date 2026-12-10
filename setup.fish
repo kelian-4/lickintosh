@@ -168,13 +168,13 @@ function step_est
         case "Prerequis*"
             echo 30
         case "Plugin Hyprland*"
-            echo 180
+            echo 900
     end
 end
 
 function steps_total
     test -f $steps_file; or begin
-        echo 0
+        echo 1200
         return
     end
     set -l sum 0
@@ -210,6 +210,7 @@ function run_logged
     set -l t0 (date +%s)
     set -l shown 0
     set -l quiet_since $t0
+    set -l hb_gap 15
     msg "    $label : demarrage"
     sh -c '"$@" >"$0" 2>&1; echo $? >"$0.st"' $log $cmd &
     set -l pid $last_pid
@@ -222,9 +223,10 @@ function run_logged
             end
             set shown $total
             set quiet_since (date +%s)
-        else if test (math (date +%s) - $quiet_since) -ge 15
+        else if test (math (date +%s) - $quiet_since) -ge $hb_gap
             msg "    $label : toujours en cours, "(elapsed_fmt (math (date +%s) - $t0))" ecoulees, aucune sortie depuis "(math (date +%s) - $quiet_since)" s"
             set quiet_since (date +%s)
+            set hb_gap 60
         end
     end
     wait $pid
@@ -1497,49 +1499,50 @@ else if test (count $plug_missing) -gt 0
         set -a warnings "plugin du verre absent (prerequis manquants : $plug_missing)"
     end
 else
-    msg "    compile le plugin ($repo/plugin) avec les en-tetes de ta version de Hyprland, puis le module QML Lickintosh.Blur"
+    msg "    hyprpm compile et installe le plugin (en-tetes de ta version de Hyprland), puis le module QML Lickintosh.Blur est compile ici"
     msg "    a refaire apres une mise a jour de Hyprland : le plugin est lie a sa version"
-    begin
-        set -l plug_ok 1
-        run_logged "compilation du plugin" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart
-        test $status -eq 0; or set plug_ok 0
-        if test $plug_ok -eq 1
-            set plugin_changed 1
-            set -l hpm_url (git -C $repo_active remote get-url origin 2>/dev/null)
-            set -l hpm_branch (git -C $repo_active rev-parse --abbrev-ref HEAD 2>/dev/null)
-            set -l cfg_channel (jq -r '.updates.channel // empty' ~/.config/lickintosh/shell-config.json 2>/dev/null)
-            test -n "$cfg_channel"; and set hpm_branch $cfg_channel
-            rm -f $plug_root/hyprpm-managed
-            if test -n "$hpm_url"; and test -n "$hpm_branch"
-                msg "    hyprpm : enregistrement du plugin sur la branche $hpm_branch (recompilation automatique apres une mise a jour de Hyprland)"
-                begin
-                    if command -q hyprpm
-                        msg "    hyprpm present : "(command -s hyprpm)
-                    else
-                        msg "    hyprpm absent : installation"
-                    end
-                    if contains -- $family arch debian fedora
-                        install_items $family hyprpm_build
-                    end
-                    if command -q hyprpm
-                        yes | hyprpm remove lickintosh >/dev/null 2>&1
-                        run_logged "hyprpm add" sh -c 'yes | hyprpm add "$0" "$1"' $hpm_url $hpm_branch
-                        if test $status -eq 0; and hyprpm enable lickintosh_blur >/dev/null 2>&1; and hyprpm list 2>/dev/null | string match -q '*lickintosh_blur*'
-                            touch $plug_root/hyprpm-managed
-                            msg "    plugin gere par hyprpm : il est recharge a chaque demarrage de Hyprland"
-                        else
-                            msg "    hyprpm n'a pas pu installer le plugin : chargement direct par plugins.lua"
-                        end
-                    else
-                        msg "    hyprpm n'a pas pu installer le plugin : chargement direct par plugins.lua"
-                    end
-                end
-            end
-            msg "    le plugin est charge a chaque lancement du shell (lickintosh-start)"
+    set -l plug_ok 0
+    set -l hpm_ok 0
+    set -l hpm_url (git -C $repo_active remote get-url origin 2>/dev/null)
+    set -l hpm_branch (git -C $repo_active rev-parse --abbrev-ref HEAD 2>/dev/null)
+    set -l cfg_channel (jq -r '.updates.channel // empty' ~/.config/lickintosh/shell-config.json 2>/dev/null)
+    test -n "$cfg_channel"; and set hpm_branch $cfg_channel
+    rm -f $plug_root/hyprpm-managed
+    if test -n "$hpm_url"; and test -n "$hpm_branch"
+        msg "    hyprpm : enregistrement du plugin sur la branche $hpm_branch (recompilation automatique apres une mise a jour de Hyprland)"
+        if command -q hyprpm
+            msg "    hyprpm present : "(command -s hyprpm)
         else
-            msg "    echec de la compilation : le verre utilisera la capture classique"
-            set -a warnings "plugin du verre : compilation echouee (relance setup.fish apres avoir installe les dependances de developpement de Hyprland)"
+            msg "    hyprpm absent : installation"
         end
+        if contains -- $family arch debian fedora
+            install_items $family hyprpm_build
+        end
+        if command -q hyprpm
+            yes | hyprpm remove lickintosh >/dev/null 2>&1
+            run_logged "hyprpm add" sh -c 'yes | hyprpm add "$0" "$1"' $hpm_url $hpm_branch
+            if test $status -eq 0; and hyprpm enable lickintosh_blur >/dev/null 2>&1; and hyprpm list 2>/dev/null | string match -q '*lickintosh_blur*'
+                set hpm_ok 1
+            end
+        end
+    end
+    if test $hpm_ok -eq 1
+        touch $plug_root/hyprpm-managed
+        rm -f $plug_so
+        msg "    plugin gere par hyprpm : il est recharge a chaque demarrage de Hyprland"
+        run_logged "module QML (cmake)" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --qml-only
+        test $status -eq 0; and set plug_ok 1
+    else
+        msg "    hyprpm indisponible ou en echec : compilation locale du plugin"
+        run_logged "plugin (cmake)" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart
+        test $status -eq 0; and set plug_ok 1
+    end
+    if test $plug_ok -eq 1
+        set plugin_changed 1
+        msg "    le plugin est charge a chaque lancement du shell (lickintosh-start)"
+    else
+        msg "    echec de la compilation : le verre utilisera la capture classique"
+        set -a warnings "plugin du verre : compilation echouee (relance setup.fish apres avoir installe les dependances de developpement de Hyprland)"
     end
 end
 
