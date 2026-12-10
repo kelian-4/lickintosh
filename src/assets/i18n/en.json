@@ -561,7 +561,6 @@
  "prérequis manquent encore": "requirements still missing",
  "prérequis à installer": "requirements to install",
  "À propos": "About",
- "Aucun fond d'écran": "No wallpaper",
  "Choisis une image dans Réglages › Fond d'écran, ou ajoute-en dans": "Pick an image in Settings › Wallpaper, or add some to",
  "Fond d'écran par heure": "Wallpaper by hour",
  "Changer de fond d'écran selon l'heure": "Change wallpaper by time of day",
@@ -912,5 +911,10 @@
  "Fichier modifié : %1 (%2/%3 remplacement(s) appliqué(s))": "File modified: %1 (%2/%3 replacement(s) applied)",
  " — bloc(s) #%1 non trouvé(s), ignoré(s)": " — block(s) #%1 not found, ignored",
  "NetworkManager a signalé une erreur interne : lance « setup.fish --doctor »": "NetworkManager reported an internal error: run “setup.fish --doctor”",
- "Tout": "All"
+ "Tout": "All",
+ "En cours : %1": "In progress: %1",
+ "%1 écoulées": "%1 elapsed",
+ "dernière sortie il y a %1 s": "last output %1 s ago",
+ "aucune sortie depuis %1 s : compilation longue ou blocage ?": "no output for %1 s: long build or stuck?",
+ "Terminé en %1": "Finished in %1"
 }

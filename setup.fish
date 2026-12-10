@@ -124,8 +124,53 @@ function ask --argument-names question
     ask_strict $question
 end
 
+set -g setup_t0 (date +%s)
+
+function elapsed_fmt
+    set -l n $argv[1]
+    printf '%d:%02d' (math -s0 "$n / 60") (math -s0 "$n % 60")
+end
+
 function say
-    echo "==> "(t "$argv")
+    echo "==> "(t "$argv")"  ["(elapsed_fmt (math (date +%s) - $setup_t0))"]"
+end
+
+function run_logged
+    set -l label $argv[1]
+    set -l cmd $argv[2..-1]
+    set -l log (mktemp)
+    set -l t0 (date +%s)
+    set -l shown 0
+    set -l quiet_since $t0
+    msg "    $label : demarrage"
+    sh -c '"$@" >"$0" 2>&1; echo $? >"$0.st"' $log $cmd &
+    set -l pid $last_pid
+    while kill -0 $pid 2>/dev/null
+        sleep 1
+        set -l total (wc -l <$log | string trim)
+        if test $total -gt $shown
+            tail -n +(math $shown + 1) $log | head -n (math $total - $shown) | while read -l line
+                msg "    $line"
+            end
+            set shown $total
+            set quiet_since (date +%s)
+        else if test (math (date +%s) - $quiet_since) -ge 15
+            msg "    $label : toujours en cours, "(elapsed_fmt (math (date +%s) - $t0))" ecoulees, aucune sortie depuis "(math (date +%s) - $quiet_since)" s"
+            set quiet_since (date +%s)
+        end
+    end
+    wait $pid
+    set -l st (cat $log.st 2>/dev/null | string trim)
+    test -n "$st"; or set st 1
+    set -l total (wc -l <$log | string trim)
+    if test $total -gt $shown
+        tail -n +(math $shown + 1) $log | while read -l line
+            msg "    $line"
+        end
+    end
+    rm -f $log $log.st
+    msg "    $label : termine en "(elapsed_fmt (math (date +%s) - $t0))" (code $st)"
+    return $st
 end
 
 function have_any
@@ -1388,10 +1433,8 @@ else
     msg "    a refaire apres une mise a jour de Hyprland : le plugin est lie a sa version"
     begin
         set -l plug_ok 1
-        env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart 2>&1 | while read -l line
-            msg "    $line"
-        end
-        test $pipestatus[1] -eq 0; or set plug_ok 0
+        run_logged "compilation du plugin" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart
+        test $status -eq 0; or set plug_ok 0
         if test $plug_ok -eq 1
             set plugin_changed 1
             set -l hpm_url (git -C $repo_active remote get-url origin 2>/dev/null)
@@ -1412,10 +1455,8 @@ else
                     end
                     if command -q hyprpm
                         yes | hyprpm remove lickintosh >/dev/null 2>&1
-                        yes | hyprpm add $hpm_url $hpm_branch 2>&1 | while read -l line
-                            msg "    $line"
-                        end
-                        if test $pipestatus[2] -eq 0; and hyprpm enable lickintosh_blur >/dev/null 2>&1; and hyprpm list 2>/dev/null | string match -q '*lickintosh_blur*'
+                        run_logged "hyprpm add" sh -c 'yes | hyprpm add "$0" "$1"' $hpm_url $hpm_branch
+                        if test $status -eq 0; and hyprpm enable lickintosh_blur >/dev/null 2>&1; and hyprpm list 2>/dev/null | string match -q '*lickintosh_blur*'
                             touch $plug_root/hyprpm-managed
                             msg "    plugin gere par hyprpm : il est recharge a chaque demarrage de Hyprland"
                         else

@@ -29,9 +29,36 @@ BoxGlass {
         gray: true
     }
 
+    CFText {
+        id: _status
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: 12
+        height: visible ? implicitHeight : 0
+        visible: InstallerState.busy || InstallerState.elapsedSecs > 0
+        elide: Text.ElideRight
+        font.pixelSize: 12
+        color: InstallerState.busy && InstallerState.idleSecs >= 30 ? "#FF9F0A" : Theme.textSecondary
+        text: {
+            if (!InstallerState.busy)
+                return I18n.tr("Terminé en %1").replace("%1", InstallerState.fmtDuration(InstallerState.elapsedSecs))
+            var parts = []
+            if (InstallerState.currentStep !== "") parts.push(I18n.tr("En cours : %1").replace("%1", InstallerState.currentStep))
+            parts.push(I18n.tr("%1 écoulées").replace("%1", InstallerState.fmtDuration(InstallerState.elapsedSecs)))
+            parts.push(InstallerState.idleSecs >= 30
+                ? I18n.tr("aucune sortie depuis %1 s : compilation longue ou blocage ?").replace("%1", InstallerState.idleSecs)
+                : I18n.tr("dernière sortie il y a %1 s").replace("%1", InstallerState.idleSecs))
+            return parts.join(" · ")
+        }
+    }
+
     ListView {
         id: _list
-        anchors.fill: parent
+        anchors.top: _status.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
         anchors.margins: 12
         clip: true
         spacing: 2

@@ -842,7 +842,6 @@
  "prérequis manquent encore": "requisitos aún faltan",
  "prérequis à installer": "requisitos por instalar",
  "À propos": "Acerca de",
- "Aucun fond d'écran": "Sin fondo de pantalla",
  "Choisis une image dans Réglages › Fond d'écran, ou ajoute-en dans": "Elige una imagen en Ajustes › Fondo de pantalla, o añade algunas en",
  "Fond d'écran par heure": "Fondo de pantalla por hora",
  "Changer de fond d'écran selon l'heure": "Cambiar el fondo de pantalla según la hora",
@@ -1192,5 +1191,10 @@
  "Fichier modifié : %1 (%2/%3 remplacement(s) appliqué(s))": "Archivo modificado: %1 (%2/%3 sustitución(es) aplicada(s))",
  " — bloc(s) #%1 non trouvé(s), ignoré(s)": " — bloque(s) #%1 no encontrado(s), ignorado(s)",
  "NetworkManager a signalé une erreur interne : lance « setup.fish --doctor »": "NetworkManager informó de un error interno: ejecuta «setup.fish --doctor»",
- "Tout": "Todo"
+ "Tout": "Todo",
+ "En cours : %1": "En curso: %1",
+ "%1 écoulées": "%1 transcurridos",
+ "dernière sortie il y a %1 s": "última salida hace %1 s",
+ "aucune sortie depuis %1 s : compilation longue ou blocage ?": "sin salida desde hace %1 s: ¿compilación larga o bloqueo?",
+ "Terminé en %1": "Terminado en %1"
 }

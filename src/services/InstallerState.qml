@@ -18,6 +18,11 @@ Singleton {
 
     property bool installed: false
     property bool busy: false
+    property double runStartedMs: 0
+    property double lastOutputMs: 0
+    property int elapsedSecs: 0
+    property int idleSecs: 0
+    property string currentStep: ""
     property string runKind: ""
     property string notice: ""
     property bool optLaunch: true
@@ -110,7 +115,14 @@ Singleton {
         logChanged()
     }
 
+    function fmtDuration(secs) {
+        var m = Math.floor(secs / 60)
+        var r = secs % 60
+        return m + ":" + (r < 10 ? "0" : "") + r
+    }
+
     function onLine(d) {
+        lastOutputMs = Date.now()
         pendingLines.push(d)
         if (!flushTimer.running) flushTimer.start()
     }
@@ -122,12 +134,24 @@ Singleton {
         for (var i = 0; i < raw.length; i++) {
             var t = clean(raw[i])
             if (t.trim() === "") continue
+            if (/^==>/.test(t)) currentStep = t.replace(/^==>\s*/, "").replace(/\s*\[\d+:\d+\]$/, "")
             logModel.append({ line: t, kind: classify(t) })
         }
         var extra = logModel.count - 400
         if (extra > 0) logModel.remove(0, extra)
         logEmpty = logModel.count === 0
         logChanged()
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.busy
+        onTriggered: {
+            var now = Date.now()
+            root.elapsedSecs = Math.floor((now - root.runStartedMs) / 1000)
+            root.idleSecs = Math.floor((now - root.lastOutputMs) / 1000)
+        }
     }
 
     Timer {
@@ -146,6 +170,11 @@ Singleton {
         clearLog()
         notice = ""
         runKind = kind
+        runStartedMs = Date.now()
+        lastOutputMs = runStartedMs
+        elapsedSecs = 0
+        idleSecs = 0
+        currentStep = ""
         busy = true
         runner.command = cmd
         runner.running = true
@@ -226,6 +255,7 @@ Singleton {
         stdout: SplitParser { onRead: d => root.onLine(d) }
         stderr: SplitParser { onRead: d => root.onLine(d) }
         onExited: (code, status) => {
+            root.elapsedSecs = Math.floor((Date.now() - root.runStartedMs) / 1000)
             root.busy = false
             var k = root.runKind
             if (k === "install" || k === "update" || k === "uninstall") {
