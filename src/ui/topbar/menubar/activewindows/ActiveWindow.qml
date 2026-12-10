@@ -52,6 +52,9 @@ Text {
     function formatName(winClass, winTitle) {
         if (!winClass && !winTitle) return activeWindowText.hostname
 
+        if (winClass === "org.quickshell" && winTitle && winTitle !== "")
+            return winTitle.split(/\s[—–-]\s/)[0].trim()
+
         const commonWord = activeWindowText.findCommonWord(winClass, winTitle)
         if (commonWord) {
             return commonWord.charAt(0).toUpperCase() + commonWord.slice(1)

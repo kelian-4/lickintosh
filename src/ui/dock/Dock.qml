@@ -129,7 +129,23 @@ Scope {
         return null
     }
 
+    function ownWindowId(c) {
+        if ((c.cls || "").toLowerCase() !== "org.quickshell") return ""
+        var t = c.title || ""
+        if (t === I18n.tr("Installateur Lickintosh")) return "installer-app"
+        if (t === I18n.tr("Réglages")) return "settings-app"
+        return ""
+    }
+
+    function ownWindowName(id) {
+        if (id === "installer-app") return I18n.tr("Installateur Lickintosh")
+        if (id === "settings-app") return I18n.tr("Réglages")
+        return ""
+    }
+
     function resolveAppId(c) {
+        var own = dockRoot.ownWindowId(c)
+        if (own !== "") return own
         var cls    = c.cls          || ""
         var icls   = c.initialClass || ""
         var ititle = c.initialTitle || ""
@@ -181,7 +197,7 @@ Scope {
             if (!groups[key]) {
                 groups[key] = {
                     key:         key,
-                    displayName: appId,
+                    displayName: dockRoot.ownWindowName(appId) || appId,
                     iconPath:    resolveIconForClient(c),
                     instances:   []
                 }
