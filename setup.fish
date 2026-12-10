@@ -203,6 +203,10 @@ function on_exit_record --on-event fish_exit
     test "$argv[1]" = 0; and steps_commit
 end
 
+function run_logged_lines
+    tr '\r' '\n' <$argv[1] 2>/dev/null | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' | string match -v -r '^\s*$'
+end
+
 function run_logged
     set -l label $argv[1]
     set -l cmd $argv[2..-1]
@@ -216,12 +220,12 @@ function run_logged
     set -l pid $last_pid
     while kill -0 $pid 2>/dev/null
         sleep 1
-        set -l total (wc -l <$log | string trim)
-        if test $total -gt $shown
-            tail -n +(math $shown + 1) $log | head -n (math $total - $shown) | while read -l line
+        set -l lines (run_logged_lines $log)
+        if test (count $lines) -gt $shown
+            for line in $lines[(math $shown + 1)..-1]
                 msg "    $line"
             end
-            set shown $total
+            set shown (count $lines)
             set quiet_since (date +%s)
         else if test (math (date +%s) - $quiet_since) -ge $hb_gap
             msg "    $label : toujours en cours, "(elapsed_fmt (math (date +%s) - $t0))" ecoulees, aucune sortie depuis "(math (date +%s) - $quiet_since)" s"
@@ -232,14 +236,20 @@ function run_logged
     wait $pid
     set -l st (cat $log.st 2>/dev/null | string trim)
     test -n "$st"; or set st 1
-    set -l total (wc -l <$log | string trim)
-    if test $total -gt $shown
-        tail -n +(math $shown + 1) $log | while read -l line
+    set -l lines (run_logged_lines $log)
+    if test (count $lines) -gt $shown
+        for line in $lines[(math $shown + 1)..-1]
             msg "    $line"
         end
     end
+    mkdir -p ~/.local/state/lickintosh
+    set -l keep ~/.local/state/lickintosh/(string replace -a -r '[^a-z0-9]+' - -- (string lower -- $label)).log
+    cp $log $keep 2>/dev/null
     rm -f $log $log.st
     msg "    $label : termine en "(elapsed_fmt (math (date +%s) - $t0))" (code $st)"
+    if test $st -ne 0
+        msg "    journal complet : $keep"
+    end
     return $st
 end
 
@@ -1520,7 +1530,7 @@ else
         end
         if command -q hyprpm
             yes | hyprpm remove lickintosh >/dev/null 2>&1
-            run_logged "hyprpm add" sh -c 'yes | hyprpm add "$0" "$1"' $hpm_url $hpm_branch
+            run_logged "hyprpm add" sh -c 'yes | hyprpm -v add "$0" "$1"' $hpm_url $hpm_branch
             if test $status -eq 0; and hyprpm enable lickintosh_blur >/dev/null 2>&1; and hyprpm list 2>/dev/null | string match -q '*lickintosh_blur*'
                 set hpm_ok 1
             end

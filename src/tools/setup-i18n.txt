@@ -1,5 +1,6 @@
 # Catalogue de traductions de setup.fish. Format : TYPE||francais||anglais||espagnol||END (END protege les espaces de fin)
 # E = message entier (apres retrait des espaces de tete), F = fragment remplace dans tout message
+F||journal complet :||full log:||registro completo:||END
 F||hyprpm compile et installe le plugin (en-tetes de ta version de Hyprland), puis le module QML Lickintosh.Blur est compile ici||hyprpm builds and installs the plugin (headers of your Hyprland version), then the Lickintosh.Blur QML module is built here||hyprpm compila e instala el plugin (cabeceras de tu version de Hyprland), luego el modulo QML Lickintosh.Blur se compila aqui||END
 F||hyprpm indisponible ou en echec : compilation locale du plugin||hyprpm unavailable or failed: building the plugin locally||hyprpm no disponible o fallido: compilacion local del plugin||END
 F||module QML (cmake) : demarrage||QML module (cmake): started||modulo QML (cmake): iniciado||END
