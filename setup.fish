@@ -131,18 +131,32 @@ function elapsed_fmt
     printf '%d:%02d' (math -s0 "$n / 60") (math -s0 "$n % 60")
 end
 
-set -g steps_file ~/.local/state/lickintosh/step-times.tsv
+set -g steps_file ~/.local/state/lickintosh/step-times-v2.tsv
 set -g step_cur ""
 set -g step_t0 $setup_t0
 
+set -g step_log
+
 function step_record
     test -n "$step_cur"; or return
-    set -l d (math (date +%s) - $step_t0)
+    set -a step_log (printf '%s\t%d' $step_cur (math (date +%s) - $step_t0))
+    set -g step_cur ""
+end
+
+function steps_commit
+    test (count $step_log) -gt 0; or return
     mkdir -p (dirname $steps_file)
     touch $steps_file
-    set -l kept (string match -v -r -- "^"(string escape --style=regex -- $step_cur)"\t" <$steps_file)
-    printf '%s\n' $kept | string match -v '' >$steps_file
-    printf '%s\t%d\n' $step_cur $d >>$steps_file
+    set -l merged
+    for line in (cat $steps_file)
+        set -l key (string split -m1 \t -- $line)[1]
+        set -l replaced 0
+        for n in $step_log
+            test (string split -m1 \t -- $n)[1] = $key; and set replaced 1
+        end
+        test $replaced -eq 0; and set -a merged $line
+    end
+    printf '%s\n' $merged $step_log | string match -v '' >$steps_file
 end
 
 function step_est
@@ -178,12 +192,15 @@ function say
     echo "==> $title  ["(elapsed_fmt (math (date +%s) - $setup_t0))"]"
     if test "$LICKINTOSH_PROGRESS" = 1
         set -l est (step_est "$argv")
-        echo "@@est "(test -n "$est"; and echo $est; or echo 0)" "(steps_total)
+        echo "@@est "(test -n "$est"; and echo $est; or echo 0)" $est_total_snapshot"
     end
 end
 
+set -g est_total_snapshot (steps_total)
+
 function on_exit_record --on-event fish_exit
     step_record
+    test "$argv[1]" = 0; and steps_commit
 end
 
 function run_logged

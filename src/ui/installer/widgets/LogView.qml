@@ -49,7 +49,7 @@ BoxGlass {
             if (InstallerState.stepEstSecs > 0) stepTxt += " / ~" + InstallerState.fmtDuration(InstallerState.stepEstSecs)
             parts.push(I18n.tr("étape %1").replace("%1", stepTxt))
             var totalTxt = InstallerState.fmtDuration(InstallerState.elapsedSecs)
-            if (InstallerState.totalEstSecs > 0) totalTxt += " / ~" + InstallerState.fmtDuration(InstallerState.totalEstSecs)
+            if (InstallerState.totalEstSecs > InstallerState.elapsedSecs) totalTxt += " / ~" + InstallerState.fmtDuration(InstallerState.totalEstSecs)
             parts.push(I18n.tr("total %1").replace("%1", totalTxt))
             parts.push(InstallerState.idleSecs >= 30
                 ? I18n.tr("aucune sortie depuis %1 s : compilation longue ou blocage ?").replace("%1", InstallerState.idleSecs)
