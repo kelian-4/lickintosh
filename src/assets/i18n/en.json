@@ -916,5 +916,7 @@
  "%1 écoulées": "%1 elapsed",
  "dernière sortie il y a %1 s": "last output %1 s ago",
  "aucune sortie depuis %1 s : compilation longue ou blocage ?": "no output for %1 s: long build or stuck?",
- "Terminé en %1": "Finished in %1"
+ "Terminé en %1": "Finished in %1",
+ "étape %1": "step %1",
+ "total %1": "total %1"
 }

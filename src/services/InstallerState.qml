@@ -23,6 +23,10 @@ Singleton {
     property int elapsedSecs: 0
     property int idleSecs: 0
     property string currentStep: ""
+    property double stepStartMs: 0
+    property int stepSecs: 0
+    property int stepEstSecs: 0
+    property int totalEstSecs: 0
     property string runKind: ""
     property string notice: ""
     property bool optLaunch: true
@@ -134,7 +138,18 @@ Singleton {
         for (var i = 0; i < raw.length; i++) {
             var t = clean(raw[i])
             if (t.trim() === "") continue
-            if (/^==>/.test(t)) currentStep = t.replace(/^==>\s*/, "").replace(/\s*\[\d+:\d+\]$/, "")
+            var est = /^@@est (\d+) (\d+)/.exec(t)
+            if (est) {
+                stepEstSecs = parseInt(est[1])
+                totalEstSecs = parseInt(est[2])
+                continue
+            }
+            if (/^==>/.test(t)) {
+                currentStep = t.replace(/^==>\s*/, "").replace(/\s*\[\d+:\d+\]$/, "")
+                stepStartMs = Date.now()
+                stepSecs = 0
+                stepEstSecs = 0
+            }
             logModel.append({ line: t, kind: classify(t) })
         }
         var extra = logModel.count - 400
@@ -151,6 +166,7 @@ Singleton {
             var now = Date.now()
             root.elapsedSecs = Math.floor((now - root.runStartedMs) / 1000)
             root.idleSecs = Math.floor((now - root.lastOutputMs) / 1000)
+            root.stepSecs = Math.floor((now - root.stepStartMs) / 1000)
         }
     }
 
@@ -175,6 +191,10 @@ Singleton {
         elapsedSecs = 0
         idleSecs = 0
         currentStep = ""
+        stepStartMs = runStartedMs
+        stepSecs = 0
+        stepEstSecs = 0
+        totalEstSecs = 0
         busy = true
         runner.command = cmd
         runner.running = true
@@ -251,7 +271,7 @@ Singleton {
 
     Process {
         id: runner
-        environment: ({ LICKINTOSH_LANG: I18n.lang })
+        environment: ({ LICKINTOSH_LANG: I18n.lang, LICKINTOSH_PROGRESS: "1" })
         stdout: SplitParser { onRead: d => root.onLine(d) }
         stderr: SplitParser { onRead: d => root.onLine(d) }
         onExited: (code, status) => {

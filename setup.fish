@@ -131,8 +131,59 @@ function elapsed_fmt
     printf '%d:%02d' (math -s0 "$n / 60") (math -s0 "$n % 60")
 end
 
+set -g steps_file ~/.local/state/lickintosh/step-times.tsv
+set -g step_cur ""
+set -g step_t0 $setup_t0
+
+function step_record
+    test -n "$step_cur"; or return
+    set -l d (math (date +%s) - $step_t0)
+    mkdir -p (dirname $steps_file)
+    touch $steps_file
+    set -l kept (string match -v -r -- "^"(string escape --style=regex -- $step_cur)"\t" <$steps_file)
+    printf '%s\n' $kept | string match -v '' >$steps_file
+    printf '%s\t%d\n' $step_cur $d >>$steps_file
+end
+
+function step_est
+    if test -f $steps_file
+        set -l v (string replace -f -r -- "^"(string escape --style=regex -- $argv[1])"\t" '' <$steps_file | head -n 1)
+        test -n "$v"; and echo $v; and return
+    end
+    switch $argv[1]
+        case "Prerequis*"
+            echo 30
+        case "Plugin Hyprland*"
+            echo 180
+    end
+end
+
+function steps_total
+    test -f $steps_file; or begin
+        echo 0
+        return
+    end
+    set -l sum 0
+    for v in (string replace -r '^.*\t' '' <$steps_file)
+        set sum (math $sum + $v)
+    end
+    echo $sum
+end
+
 function say
-    echo "==> "(t "$argv")"  ["(elapsed_fmt (math (date +%s) - $setup_t0))"]"
+    set -l title (t "$argv")
+    step_record
+    set -g step_cur "$argv"
+    set -g step_t0 (date +%s)
+    echo "==> $title  ["(elapsed_fmt (math (date +%s) - $setup_t0))"]"
+    if test "$LICKINTOSH_PROGRESS" = 1
+        set -l est (step_est "$argv")
+        echo "@@est "(test -n "$est"; and echo $est; or echo 0)" "(steps_total)
+    end
+end
+
+function on_exit_record --on-event fish_exit
+    step_record
 end
 
 function run_logged
