@@ -1,5 +1,7 @@
 # Catalogue de traductions de setup.fish. Format : TYPE||francais||anglais||espagnol||END (END protege les espaces de fin)
 # E = message entier (apres retrait des espaces de tete), F = fragment remplace dans tout message
+F||hyprpm update : demarrage||hyprpm update: started||hyprpm update: iniciado||END
+F||hyprpm update : termine en||hyprpm update: finished in||hyprpm update: terminado en||END
 F||hyprpm : preparation du dossier d'etat||hyprpm: preparing the state folder||hyprpm: preparando la carpeta de estado||END
 F||hyprpm : creation du dossier d'etat||hyprpm: creating the state folder||hyprpm: creando la carpeta de estado||END
 F||journal complet :||full log:||registro completo:||END

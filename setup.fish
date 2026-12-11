@@ -1553,8 +1553,14 @@ else
         if command -q hyprpm
             hpm_prepare
             yes | hpm remove lickintosh >/dev/null 2>&1
-            run_logged "hyprpm add" timeout 900 env PATH=$hpm_path sh -c 'yes | hyprpm -v add "$0" "$1"' $hpm_url $hpm_branch
-            if test $status -eq 0; and hpm enable lickintosh_blur >/dev/null 2>&1; and hpm list 2>/dev/null | string match -q '*lickintosh_blur*'
+            run_logged "hyprpm update" timeout 1800 env PATH=$hpm_path sh -c 'yes | hyprpm -v update'
+            set -l hpm_up $status
+            set -l hpm_add 1
+            if test $hpm_up -eq 0
+                run_logged "hyprpm add" timeout 900 env PATH=$hpm_path sh -c 'yes | hyprpm -v add "$0" "$1"' $hpm_url $hpm_branch
+                set hpm_add $status
+            end
+            if test $hpm_up -eq 0; and test $hpm_add -eq 0; and hpm enable lickintosh_blur >/dev/null 2>&1; and hpm list 2>/dev/null | string match -q '*lickintosh_blur*'
                 set hpm_ok 1
             end
         end
