@@ -1529,8 +1529,13 @@ else
             install_items $family hyprpm_build
         end
         if command -q hyprpm
+            set -l hpm_store /var/cache/hyprpm/(id -un)
+            if not test -d $hpm_store
+                msg "    hyprpm : creation du dossier d'etat $hpm_store"
+                as_root mkdir -p $hpm_store; and as_root chown (id -un):(id -gn) $hpm_store
+            end
             yes | hyprpm remove lickintosh >/dev/null 2>&1
-            run_logged "hyprpm add" sh -c 'yes | hyprpm -v add "$0" "$1"' $hpm_url $hpm_branch
+            run_logged "hyprpm add" timeout 900 sh -c 'yes | hyprpm -v add "$0" "$1"' $hpm_url $hpm_branch
             if test $status -eq 0; and hyprpm enable lickintosh_blur >/dev/null 2>&1; and hyprpm list 2>/dev/null | string match -q '*lickintosh_blur*'
                 set hpm_ok 1
             end
