@@ -44,7 +44,7 @@ plugin_loaded() {
 
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1 && ! plugin_loaded; then
     if [ -f "$SHARE/hyprpm-managed" ] && command -v hyprpm >/dev/null 2>&1; then
-        hyprpm reload >/dev/null 2>&1
+        PATH="$SHARE/hyprpm-bin:$PATH" hyprpm reload >/dev/null 2>&1
         log "hyprpm reload"
     fi
     if ! plugin_loaded && [ -f "$PLUGIN_SO" ]; then

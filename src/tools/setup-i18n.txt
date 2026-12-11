@@ -1,5 +1,6 @@
 # Catalogue de traductions de setup.fish. Format : TYPE||francais||anglais||espagnol||END (END protege les espaces de fin)
 # E = message entier (apres retrait des espaces de tete), F = fragment remplace dans tout message
+F||hyprpm : preparation du dossier d'etat||hyprpm: preparing the state folder||hyprpm: preparando la carpeta de estado||END
 F||hyprpm : creation du dossier d'etat||hyprpm: creating the state folder||hyprpm: creando la carpeta de estado||END
 F||journal complet :||full log:||registro completo:||END
 F||hyprpm compile et installe le plugin (en-tetes de ta version de Hyprland), puis le module QML Lickintosh.Blur est compile ici||hyprpm builds and installs the plugin (headers of your Hyprland version), then the Lickintosh.Blur QML module is built here||hyprpm compila e instala el plugin (cabeceras de tu version de Hyprland), luego el modulo QML Lickintosh.Blur se compila aqui||END

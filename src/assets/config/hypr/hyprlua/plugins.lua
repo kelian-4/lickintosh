@@ -12,7 +12,7 @@ end
 
 if exists(data .. "hyprpm-managed") then
     hl.on("hyprland.start", function()
-        hl.exec_cmd("hyprpm reload -n")
+        hl.exec_cmd("sh -c 'PATH=\"$HOME/.local/share/lickintosh/hyprpm-bin:$PATH\" hyprpm reload -n'")
     end)
 elseif exists(data .. "plugins/lickintosh_blur.so") then
     hl.plugin.load(data .. "plugins/lickintosh_blur.so")
