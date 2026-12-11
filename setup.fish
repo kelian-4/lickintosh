@@ -207,14 +207,13 @@ function hpm_prepare
     set -l shim_dir ~/.local/share/lickintosh/hyprpm-bin
     mkdir -p $shim_dir
     printf '%s\n' '#!/bin/sh' 'case "$1" in -k|-K|-v|echo) exit 0 ;; esac' 'exec "$@"' >$shim_dir/sudo
-    chmod +x $shim_dir/sudo
+    printf '%s\n' '#!/bin/sh' 'if [ "$1" = -R ] && [ "$2" = 644 ] && [ $# -eq 3 ]; then' '  /usr/bin/find "$3" -type f -exec /usr/bin/chmod 644 {} +' '  exit $?' 'fi' 'exec /usr/bin/chmod "$@"' >$shim_dir/chmod
+    chmod +x $shim_dir/sudo $shim_dir/chmod
     set -l me (id -un)
     set -l grp (id -gn)
     set -l store /var/cache/hyprpm/$me
-    if not test -d $store/headersRoot; or not test -w $store
-        msg "    hyprpm : preparation du dossier d'etat $store"
-        as_root mkdir -p -m 755 /var/cache/hyprpm $store $store/headersRoot; and as_root chown -R $me:$grp $store
-    end
+    msg "    hyprpm : preparation du dossier d'etat $store"
+    as_root sh -c 'mkdir -p -m 755 /var/cache/hyprpm "$1" "$1/headersRoot" && chown -R "$2" "$1" && chmod -R u+rwX,go+rX "$1"' sh $store $me:$grp
     set -g hpm_path $shim_dir":"(string join : $PATH)
 end
 
