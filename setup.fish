@@ -1,6 +1,7 @@
 #!/usr/bin/env fish
 
 set -g repo (realpath (status dirname))
+set -g src $repo/src
 set -g qs_root ~/.config/quickshell
 set -g qs_name lickintosh
 set -g qs_dst $qs_root/$qs_name
@@ -27,10 +28,10 @@ set -g tr_exact_dst
 set -g tr_frag_src
 set -g tr_frag_dst
 
-if test $lang != fr; and test -r $repo/tools/setup-i18n.txt
+if test $lang != fr; and test -r $src/tools/setup-i18n.txt
     set -l col 3
     test $lang = es; and set col 4
-    for line in (cat $repo/tools/setup-i18n.txt)
+    for line in (cat $src/tools/setup-i18n.txt)
         string match -qr '^[EF]\|\|' -- $line; or continue
         set -l f (string split '||' -- $line)
         if test $f[1] = E
@@ -88,10 +89,10 @@ set -g hypr_dst ~/.config/hypr
 
 set -g setup_only_assets fonts icons_desktop MacOS-Tahoe-Cursor config
 set -g managed shell.qml settings.qml installer.qml components services ui tools
-set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon
+set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon 'wpa_supplicant|iwctl:wpa_supplicant' hyprpolkitagent:hyprpolkitagent dconf:dconf qt6ct:qt6ct hyprpm:hyprpm
 
 set -l orig_argv $argv
-argparse skip-deps no-launch no-hypr doctor uninstall y/yes deps-plan deps-only gui cli -- $argv; or exit 1
+argparse skip-deps no-launch no-hypr reinstall doctor uninstall y/yes deps-plan deps-only gui cli -- $argv; or exit 1
 set -q _flag_yes; and set -g assume_yes 1
 
 if test (id -u) -eq 0
@@ -123,15 +124,198 @@ function ask --argument-names question
     ask_strict $question
 end
 
+set -g setup_t0 (date +%s)
+
+function elapsed_fmt
+    set -l n $argv[1]
+    printf '%d:%02d' (math -s0 "$n / 60") (math -s0 "$n % 60")
+end
+
+set -g steps_file ~/.local/state/lickintosh/step-times-v2.tsv
+set -g step_cur ""
+set -g step_t0 $setup_t0
+
+set -g step_log
+
+function step_record
+    test -n "$step_cur"; or return
+    set -a step_log (printf '%s\t%d' $step_cur (math (date +%s) - $step_t0))
+    set -g step_cur ""
+end
+
+function steps_commit
+    test (count $step_log) -gt 0; or return
+    mkdir -p (dirname $steps_file)
+    touch $steps_file
+    set -l merged
+    for line in (cat $steps_file)
+        set -l key (string split -m1 \t -- $line)[1]
+        set -l replaced 0
+        for n in $step_log
+            test (string split -m1 \t -- $n)[1] = $key; and set replaced 1
+        end
+        test $replaced -eq 0; and set -a merged $line
+    end
+    printf '%s\n' $merged $step_log | string match -v '' >$steps_file
+end
+
+function step_est
+    if test -f $steps_file
+        set -l v (string replace -f -r -- "^"(string escape --style=regex -- $argv[1])"\t" '' <$steps_file | head -n 1)
+        test -n "$v"; and echo $v; and return
+    end
+    switch $argv[1]
+        case "Prerequis*"
+            echo 30
+        case "Plugin Hyprland*"
+            echo 240
+    end
+end
+
+function steps_total
+    test -f $steps_file; or begin
+        echo 600
+        return
+    end
+    set -l sum 0
+    for v in (string replace -r '^.*\t' '' <$steps_file)
+        set sum (math $sum + $v)
+    end
+    echo $sum
+end
+
 function say
-    echo "==> "(t "$argv")
+    set -l title (t "$argv")
+    step_record
+    set -g step_cur "$argv"
+    set -g step_t0 (date +%s)
+    echo "==> $title  ["(elapsed_fmt (math (date +%s) - $setup_t0))"]"
+    if test "$LICKINTOSH_PROGRESS" = 1
+        set -l est (step_est "$argv")
+        echo "@@est "(test -n "$est"; and echo $est; or echo 0)" $est_total_snapshot"
+    end
+end
+
+set -g est_total_snapshot (steps_total)
+
+function on_exit_record --on-event fish_exit
+    step_record
+    test "$argv[1]" = 0; and steps_commit
+end
+
+function hpm_prepare
+    set -l shim_dir ~/.local/share/lickintosh/hyprpm-bin
+    mkdir -p $shim_dir
+    printf '%s\n' '#!/bin/sh' 'case "$1" in -k|-K|-v|echo) exit 0 ;; esac' 'exec "$@"' >$shim_dir/sudo
+    printf '%s\n' '#!/bin/sh' 'if [ "$1" = -R ] && [ "$2" = 644 ] && [ $# -eq 3 ]; then' '  /usr/bin/find "$3" -type f -exec /usr/bin/chmod 644 {} +' '  exit $?' 'fi' 'exec /usr/bin/chmod "$@"' >$shim_dir/chmod
+    chmod +x $shim_dir/sudo $shim_dir/chmod
+    set -l me (id -un)
+    set -l grp (id -gn)
+    set -l store /var/cache/hyprpm/$me
+    msg "    hyprpm : preparation du dossier d'etat $store"
+    as_root sh -c 'mkdir -p -m 755 /var/cache/hyprpm "$1" "$1/headersRoot" && chown -R "$2" "$1" && chmod -R u+rwX,go+rX "$1"' sh $store $me:$grp
+    set -g hpm_path $shim_dir":"(string join : $PATH)
+end
+
+function hpm
+    env PATH=$hpm_path hyprpm $argv
+end
+
+function run_logged_lines
+    tr '\r' '\n' <$argv[1] 2>/dev/null | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' | string match -v -r '^\s*$'
+end
+
+function run_logged
+    set -l label $argv[1]
+    set -l cmd $argv[2..-1]
+    set -l log (mktemp)
+    set -l t0 (date +%s)
+    set -l shown 0
+    set -l quiet_since $t0
+    set -l hb_gap 15
+    msg "    $label : demarrage"
+    sh -c '"$@" >"$0" 2>&1; echo $? >"$0.st"' $log $cmd &
+    set -l pid $last_pid
+    while kill -0 $pid 2>/dev/null
+        sleep 1
+        set -l lines (run_logged_lines $log)
+        if test (count $lines) -gt $shown
+            for line in $lines[(math $shown + 1)..-1]
+                msg "    $line"
+            end
+            set shown (count $lines)
+            set quiet_since (date +%s)
+        else if test (math (date +%s) - $quiet_since) -ge $hb_gap
+            msg "    $label : toujours en cours, "(elapsed_fmt (math (date +%s) - $t0))" ecoulees, aucune sortie depuis "(math (date +%s) - $quiet_since)" s"
+            set quiet_since (date +%s)
+            set hb_gap 60
+        end
+    end
+    wait $pid
+    set -l st (cat $log.st 2>/dev/null | string trim)
+    test -n "$st"; or set st 1
+    set -l lines (run_logged_lines $log)
+    if test (count $lines) -gt $shown
+        for line in $lines[(math $shown + 1)..-1]
+            msg "    $line"
+        end
+    end
+    mkdir -p ~/.local/state/lickintosh
+    set -l keep ~/.local/state/lickintosh/(string replace -a -r '[^a-z0-9]+' - -- (string lower -- $label)).log
+    cp $log $keep 2>/dev/null
+    rm -f $log $log.st
+    msg "    $label : termine en "(elapsed_fmt (math (date +%s) - $t0))" (code $st)"
+    if test $st -ne 0
+        msg "    journal complet : $keep"
+    end
+    return $st
 end
 
 function have_any
     for c in $argv
         command -q $c; and return 0
+        switch $c
+            case wpa_supplicant
+                test -x /usr/sbin/wpa_supplicant; and return 0
+                test -x /sbin/wpa_supplicant; and return 0
+            case hyprpolkitagent
+                systemctl --user cat hyprpolkitagent.service >/dev/null 2>&1; and return 0
+                test -x /usr/lib/hyprpolkitagent/hyprpolkitagent; and return 0
+        end
     end
     return 1
+end
+
+function net_conflict_units
+    command -q systemctl; or return 0
+    systemctl is-active --quiet NetworkManager.service; or return 0
+    if systemctl is-active --quiet systemd-networkd.service
+        if networkctl --no-legend list 2>/dev/null | string match -qr '\swlan\s+\S+\s+(configured|configuring)'
+            echo systemd-networkd.service
+        end
+    end
+    for u in dhcpcd connman netctl
+        systemctl is-active --quiet $u.service; and echo $u.service
+    end
+end
+
+function net_stop_units
+    for u in $argv
+        echo $u
+        if test $u = systemd-networkd.service
+            for extra in systemd-networkd.socket systemd-networkd-varlink.socket systemd-networkd-varlink-metrics.socket systemd-networkd-resolve-hook.socket systemd-networkd-wait-online.service
+                systemctl cat $extra >/dev/null 2>&1; and echo $extra
+            end
+        end
+    end
+end
+
+function in_group --argument-names grp
+    id -nG 2>/dev/null | string split ' ' | contains -- $grp
+end
+
+function has_backlight
+    test -d /sys/class/backlight; and test (count /sys/class/backlight/*) -gt 0 2>/dev/null
 end
 
 function version_ge --argument-names have want
@@ -236,6 +420,24 @@ function pkg_for --argument-names family item
                 case '*'
                     echo qt6-wayland
             end
+        case plugin_build
+            switch $family
+                case arch
+                    printf '%s\n' cmake ninja pkgconf gcc hyprland glslang pixman libdrm libinput libxkbcommon wayland mesa libglvnd systemd-libs lua qt6-base qt6-declarative
+                case debian
+                    printf '%s\n' cmake ninja-build pkg-config g++ hyprland hyprland-dev glslang-dev libpixman-1-dev libdrm-dev libinput-dev libudev-dev libxkbcommon-dev libwayland-dev libegl-dev libgles-dev libgbm-dev liblua5.4-dev qt6-base-dev qt6-declarative-dev
+                case fedora
+                    printf '%s\n' cmake ninja-build pkgconf-pkg-config gcc-c++ hyprland-devel glslang-devel pixman-devel libdrm-devel libinput-devel systemd-devel libxkbcommon-devel wayland-devel mesa-libEGL-devel mesa-libGLES-devel mesa-libgbm-devel lua-devel qt6-qtbase-devel qt6-qtdeclarative-devel
+            end
+        case hyprpm hyprpm_build
+            switch $family
+                case arch
+                    printf '%s\n' hyprland hyprpm git cmake meson ninja cpio pkgconf gcc
+                case debian
+                    printf '%s\n' hyprland git cmake meson ninja-build cpio pkg-config g++
+                case fedora
+                    printf '%s\n' hyprland hyprland-devel git cmake meson ninja-build cpio pkgconf-pkg-config gcc-c++
+            end
         case imagemagick
             switch $family
                 case fedora
@@ -251,6 +453,20 @@ function pkg_for --argument-names family item
                     echo pipewire-utils
                 case '*'
                     echo pipewire
+            end
+        case dconf
+            switch $family
+                case debian
+                    echo dconf-cli
+                case '*'
+                    echo dconf
+            end
+        case wpa_supplicant
+            switch $family
+                case debian
+                    echo wpasupplicant
+                case '*'
+                    echo wpa_supplicant
             end
         case networkmanager
             switch $family
@@ -549,6 +765,18 @@ function run_doctor
             d_info "$u n'est pas installe"
         end
     end
+    set -l doc_conflicts (net_conflict_units)
+    if test (count $doc_conflicts) -gt 0
+        set -l doc_stop (net_stop_units $doc_conflicts)
+        d_bad "gestionnaires reseau en conflit avec NetworkManager : $doc_conflicts (Wi-Fi instable) : sudo systemctl stop $doc_stop; sudo systemctl disable $doc_stop"
+    end
+    if has_backlight
+        if in_group video
+            d_ok "utilisateur dans le groupe video (luminosite)"
+        else
+            d_bad "utilisateur hors du groupe video, brightnessctl peut etre refuse : sudo usermod -aG video $USER"
+        end
+    end
     for u in pipewire wireplumber
         if systemctl --user is-active --quiet $u.service 2>/dev/null
             d_ok "$u actif"
@@ -567,8 +795,8 @@ function run_doctor
         d_ok "shell installe dans $qs_dst"
         set -l changed
         for e in $managed
-            test -e $repo/$e; or continue
-            diff -rq $repo/$e $qs_dst/$e >/dev/null 2>&1; or set -a changed $e
+            test -e $src/$e; or continue
+            diff -rq $src/$e $qs_dst/$e >/dev/null 2>&1; or set -a changed $e
         end
         if test (count $changed) -eq 0
             d_ok "l'installation est identique au depot"
@@ -586,7 +814,45 @@ function run_doctor
         d_bad "police SF Pro introuvable (fc-list) : lance setup.fish"
     end
     test -d $icons_dst/MacTahoe-dark; and d_ok "theme d'icones MacTahoe-dark"; or d_bad "theme d'icones MacTahoe-dark absent de $icons_dst"
-    test -d $icons_dst/MacOS-Tahoe-Cursor; and d_ok "curseur MacOS-Tahoe-Cursor"; or d_bad "curseur MacOS-Tahoe-Cursor absent de $icons_dst"
+    if test -d $icons_dst/MacTahoe-dark
+        test -f $icons_dst/MacTahoe-dark/index.theme; or d_bad "theme d'icones MacTahoe-dark sans index.theme : relance setup.fish"
+        if test (ini_get ~/.config/gtk-3.0/settings.ini Settings gtk-icon-theme-name) = MacTahoe-dark
+            d_ok "icones GTK (settings.ini) : MacTahoe-dark"
+        else
+            d_bad "icones GTK (settings.ini) non reglees sur MacTahoe-dark : relance setup.fish"
+        end
+        if command -q dconf
+            set -l dconf_icons (dconf read /org/gnome/desktop/interface/icon-theme 2>/dev/null)
+            if test "$dconf_icons" = "'MacTahoe-dark'"
+                d_ok "icones GTK4 et libadwaita (dconf) : MacTahoe-dark"
+            else
+                d_bad "icones GTK4 et libadwaita (dconf) : $dconf_icons au lieu de MacTahoe-dark : relance setup.fish"
+            end
+        else
+            d_bad "dconf est absent : les applications GTK4 et libadwaita gardent leurs icones par defaut"
+        end
+        if test (ini_get ~/.config/kdeglobals Icons Theme) = MacTahoe-dark
+            d_ok "icones KDE (kdeglobals) : MacTahoe-dark"
+        else
+            d_bad "icones KDE (kdeglobals) non reglees sur MacTahoe-dark : relance setup.fish"
+        end
+        if not command -q qt6ct
+            d_bad "qt6ct est absent : les applications Qt hors KDE gardent leurs icones par defaut"
+        else if test (ini_get ~/.config/qt6ct/qt6ct.conf Appearance icon_theme) != MacTahoe-dark
+            d_bad "icones Qt (qt6ct.conf) non reglees sur MacTahoe-dark : relance setup.fish"
+        else if test "$QT_QPA_PLATFORMTHEME" != qt6ct
+            d_bad "QT_QPA_PLATFORMTHEME n'est pas qt6ct dans cette session : ferme et rouvre ta session Hyprland apres l'installation de la configuration"
+        else
+            d_ok "icones Qt (qt6ct) : MacTahoe-dark"
+        end
+    end
+    if test -d $icons_dst/MacOS-Tahoe-Cursor/cursors; and test -f $icons_dst/MacOS-Tahoe-Cursor/index.theme
+        d_ok "curseur MacOS-Tahoe-Cursor"
+    else if test -d $icons_dst/MacOS-Tahoe-Cursor
+        d_bad "curseur MacOS-Tahoe-Cursor incomplet dans $icons_dst (pas de cursors/index.theme a la racine) : relance setup.fish"
+    else
+        d_bad "curseur MacOS-Tahoe-Cursor absent de $icons_dst"
+    end
 
     say "Etat du shell"
     if qs_running
@@ -603,6 +869,13 @@ function run_doctor
             for l in $errs
                 msg "         $l"
             end
+        end
+        if grep -q 'was built against Qt .* but the system has updated' $log
+            d_bad "Quickshell a ete compile avec une autre version de Qt que celle du systeme (plantages probables) : reinstalle ou recompile le paquet quickshell"
+        end
+        set -l capture_fails (grep -c 'screencopy failure' $log)
+        if test "$capture_fails" -gt 20 2>/dev/null
+            d_info "$capture_fails echecs de capture d'ecran (screencopy) dans le journal : le verre peut afficher le fond d'ecran seul"
         end
     else
         d_info "pas encore de journal ($log)"
@@ -647,16 +920,16 @@ end
 
 function run_uninstall
     say "Desinstallation de Lickintosh"
-    if test -e $qs_dst; and test (realpath $repo) = (realpath $qs_dst)
+    if test -e $qs_dst; and test (realpath $src) = (realpath $qs_dst)
         msg "    le depot est le dossier du shell ($qs_dst) : desinstallation refusee pour ne pas supprimer le depot." >&2
         return 1
     end
     set -l uid (id -u)
     set -l data
-    set -a data $qs_dst ~/.config/lickintosh ~/.local/state/lickintosh ~/.cache/lickintosh ~/.local/share/lickintosh ~/.config/macos-shell ~/.local/share/quickshell/battery-history.csv ~/.cache/quickshell/wallpaper_thumbs
+    set -a data $qs_dst ~/.config/lickintosh ~/.local/state/lickintosh ~/.cache/lickintosh ~/.local/share/lickintosh ~/.local/lib/lickintosh ~/.config/macos-shell ~/.local/share/quickshell/battery-history.csv ~/.cache/quickshell/wallpaper_thumbs
     set -a data (find ~/.cache/quickshell -maxdepth 1 \( -name 'spotlight_*' -o -name 'clip_*.lock' \) 2>/dev/null)
     set -a data (find /tmp $XDG_RUNTIME_DIR -maxdepth 1 \( -name 'lens.png' -o -name 'qs-ai-stt-*' -o -name 'shell-gemini*' -o -name 'lickintosh-startup-lock*' \) 2>/dev/null)
-    set -l themes (basename -a (find $repo/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
+    set -l themes (basename -a (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
     set -l present
     for p in $data $fonts_dst
         test -e $p; and set -a present $p
@@ -664,7 +937,7 @@ function run_uninstall
     for t in $themes
         test -e $icons_dst/$t; and set -a present $icons_dst/$t
     end
-    set -l hypr_src $repo/assets/config/hypr
+    set -l hypr_src $src/assets/config/hypr
     set -l hypr_rel
     for f in (find $hypr_src -type f 2>/dev/null | sort)
         set -l rel (string replace -- "$hypr_src/" "" $f)
@@ -684,7 +957,7 @@ function run_uninstall
         msg "    annule"
         return 0
     end
-    for f in (find $repo/assets/wallpapers -maxdepth 1 -type f 2>/dev/null)
+    for f in (find $src/assets/wallpapers -maxdepth 1 -type f 2>/dev/null)
         rm -f $wallpapers_dst/(basename $f)
     end
     rmdir $wallpapers_dst 2>/dev/null
@@ -695,6 +968,10 @@ function run_uninstall
         rm -rf $p
     end
     rmdir $qs_root 2>/dev/null
+    if command -q hyprpm
+        hpm_prepare
+        yes | hpm remove lickintosh >/dev/null 2>&1
+    end
     msg "    fichiers du shell retires"
     command -q fc-cache; and fc-cache -f
     for f in $hypr_rel
@@ -786,7 +1063,42 @@ if set -q _flag_deps_plan
 end
 
 mkdir -p ~/.local/share/lickintosh
-echo $repo >~/.local/share/lickintosh/repo
+set -g repo_home ~/.config/lickintosh/repo
+set -l repo_real (realpath $repo)
+set -l home_real (realpath -m $repo_home)
+if test "$repo_real" = "$home_real"
+    set -g repo_active $repo_real
+else
+    set -g repo_active $home_real
+    set -l branch (git -C $repo_real rev-parse --abbrev-ref HEAD 2>/dev/null)
+    set -l origin (git -C $repo_real remote get-url origin 2>/dev/null)
+    if test -d $repo_real/.git
+        if not test -d $repo_home/.git
+            rm -rf $repo_home
+            mkdir -p (dirname $repo_home)
+            git clone -q --no-hardlinks $repo_real $repo_home 2>/dev/null
+            or begin
+                msg "Depot : copie dans $repo_home impossible"
+                set -g repo_active $repo_real
+            end
+        end
+        if test -d $repo_home/.git; and test "$repo_active" = "$home_real"
+            test -n "$origin"; and git -C $repo_home remote set-url origin $origin
+            if test -z "$(git -C $repo_home status --porcelain 2>/dev/null)"
+                git -C $repo_home fetch -q $repo_real $branch 2>/dev/null
+                and git -C $repo_home checkout -q -B $branch FETCH_HEAD 2>/dev/null
+                msg "Depot : $repo_home a jour (branche $branch)"
+            else
+                msg "Depot : $repo_home contient des modifications locales, conserve tel quel"
+            end
+        end
+    else
+        mkdir -p $repo_home
+        cp -a $repo_real/. $repo_home/
+        msg "Depot : copie (sans .git) dans $repo_home"
+    end
+end
+echo $repo_active >~/.local/share/lickintosh/repo
 
 set -l want_gui 0
 if set -q _flag_gui
@@ -795,9 +1107,9 @@ else if test (count $orig_argv) -eq 0; and not set -q _flag_cli
     set want_gui 1
 end
 if test $want_gui -eq 1
-    if command -q qs; and test -f $repo/installer.qml; and set -q WAYLAND_DISPLAY
+    if command -q qs; and test -f $src/installer.qml; and set -q WAYLAND_DISPLAY
         set -lx LICKINTOSH_SETUP $repo/setup.fish
-        exec qs -p $repo/installer.qml >/dev/null 2>&1
+        exec qs -p $src/installer.qml >/dev/null 2>&1
     end
     msg "Installateur graphique indisponible (qs, installer.qml ou session Wayland manquant) : installation en terminal."
 end
@@ -812,8 +1124,8 @@ if set -q _flag_uninstall
     exit $status
 end
 
-if not test -f $repo/shell.qml
-    msg "shell.qml introuvable dans $repo : setup.fish doit rester a la racine du depot." >&2
+if not test -f $src/shell.qml
+    msg "src/shell.qml introuvable dans $repo : setup.fish doit rester a la racine du depot, a cote du dossier src." >&2
     exit 1
 end
 
@@ -992,7 +1304,7 @@ if set -q _flag_deps_only
 end
 
 say "Polices"
-set -l fonts (find $repo/assets/fonts -type f \( -iname '*.otf' -o -iname '*.ttf' \) 2>/dev/null | sort)
+set -l fonts (find $src/assets/fonts -type f \( -iname '*.otf' -o -iname '*.ttf' \) 2>/dev/null | sort)
 if test (count $fonts) -eq 0
     msg "    aucune police dans assets/fonts, etape ignoree"
 else
@@ -1003,7 +1315,11 @@ else
     set -l overwrite 0
     if test (count $conflicts) -gt 0
         msg "    "(count $conflicts)" police(s) existent deja dans $fonts_dst"
-        ask "    Ecraser les polices existantes ?"; and set overwrite 1
+        if set -q _flag_reinstall
+            set overwrite 1
+        else
+            ask "    Ecraser les polices existantes ?"; and set overwrite 1
+        end
     end
     mkdir -p $fonts_dst
     set -l installed 0
@@ -1021,7 +1337,7 @@ else
 end
 
 say "Fonds d'ecran"
-set -l wps (find $repo/assets/wallpapers -maxdepth 1 -type f 2>/dev/null | sort)
+set -l wps (find $src/assets/wallpapers -maxdepth 1 -type f 2>/dev/null | sort)
 if test (count $wps) -eq 0
     msg "    aucun fond dans assets/wallpapers, etape ignoree"
 else
@@ -1036,7 +1352,7 @@ else
 end
 
 say "Icones"
-set -l themes (find $repo/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+set -l themes (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
 if test (count $themes) -eq 0
     msg "    aucun theme dans assets/icons_desktop, etape ignoree"
 else
@@ -1044,7 +1360,7 @@ else
     for t in $themes
         set -l name (basename $t)
         if test -e $icons_dst/$name; or test -L $icons_dst/$name
-            if ask "    $icons_dst/$name existe deja. Le remplacer ?"
+            if set -q _flag_reinstall; or ask "    $icons_dst/$name existe deja. Le remplacer ?"
                 rm -rf $icons_dst/$name
             else
                 msg "    $name conserve"
@@ -1057,14 +1373,18 @@ else
 end
 
 say "Curseur"
-set -l cursor_src $repo/assets/MacOS-Tahoe-Cursor
+set -l cursor_src $src/assets/MacOS-Tahoe-Cursor
+test -d $cursor_src/MacOS-Tahoe-Cursor/cursors; and set cursor_src $cursor_src/MacOS-Tahoe-Cursor
 if not test -d $cursor_src
     msg "    assets/MacOS-Tahoe-Cursor est absent, etape ignoree"
 else
     test -d $cursor_src/cursors; or msg "    attention : $cursor_src ne contient pas de dossier cursors"
     set -l cursor_install 1
     if test -e $icons_dst/MacOS-Tahoe-Cursor; or test -L $icons_dst/MacOS-Tahoe-Cursor
-        if ask "    $icons_dst/MacOS-Tahoe-Cursor existe deja. Le remplacer ?"
+        if not test -d $icons_dst/MacOS-Tahoe-Cursor/cursors
+            msg "    $icons_dst/MacOS-Tahoe-Cursor est incomplet (pas de dossier cursors), remplace"
+            rm -rf $icons_dst/MacOS-Tahoe-Cursor
+        else if set -q _flag_reinstall; or ask "    $icons_dst/MacOS-Tahoe-Cursor existe deja. Le remplacer ?"
             rm -rf $icons_dst/MacOS-Tahoe-Cursor
         else
             set cursor_install 0
@@ -1085,13 +1405,18 @@ end
 
 set -l do_shell 1
 set -l same_dir 0
-test (realpath $repo) = (realpath $qs_dst 2>/dev/null); and set same_dir 1
+test -e $qs_dst; and test (realpath $src) = (realpath $qs_dst); and set same_dir 1
 if test $same_dir -eq 1
     set do_shell 0
-    msg "    le depot est deja le dossier du shell : copie ignoree"
+    if set -q _flag_reinstall
+        set shell_replaced 1
+        msg "    le depot est le dossier du shell : rien a copier, le shell sera relance"
+    else
+        msg "    le depot est deja le dossier du shell : copie ignoree"
+    end
 else if test (count $present) -gt 0
     msg "    deja present : $present"
-        if ask "    Remplacer le code du shell ? Une sauvegarde est faite avant."
+        if set -q _flag_reinstall; or ask "    Remplacer le code du shell ? Une sauvegarde est faite avant."
         set -l backup ~/.local/share/lickintosh/backups/shell-(date +%Y%m%d-%H%M%S)
         mkdir -p $backup
         for e in $present
@@ -1108,19 +1433,20 @@ end
 if test $do_shell -eq 1
     mkdir -p $qs_dst
     for e in $managed
-        test -e $repo/$e; and cp -r $repo/$e $qs_dst/$e
+        test -e $src/$e; and cp -r $src/$e $qs_dst/$e
     end
     mkdir -p $qs_dst/assets
-    for d in $repo/assets/*
+    for d in $src/assets/*
         test -d $d; or continue
         contains -- (basename $d) $setup_only_assets; and continue
         rm -rf $qs_dst/assets/(basename $d)
         cp -r $d $qs_dst/assets/(basename $d)
     end
-    for f in $repo/assets/*
+    for f in $src/assets/*
         test -f $f; and cp -f $f $qs_dst/assets/
     end
-    msg "    shell copie dans $qs_dst"
+    rm -rf $qs_dst/plugin
+    msg "    shell copie dans $qs_dst (le depot complet est dans $repo_active)"
     set shell_replaced 1
 
     set -l legacy
@@ -1137,11 +1463,11 @@ if test $do_shell -eq 1
         msg "    ancienne installation a la racine de $qs_root deplacee vers $qs_dst (sauvegarde : $lbackup)"
         msg "    les autres dossiers de $qs_root sont intacts et qs -c <nom> les retrouve"
     end
-    qs_running; and msg "    Quickshell tourne deja : relance-le completement pour charger la nouvelle copie."
+    qs_running; and msg "    Quickshell tourne deja : il sera relance a la fin de l'installation"
 end
 
 say "Configuration Hyprland ($hypr_dst)"
-set -l hypr_src $repo/assets/config/hypr
+set -l hypr_src $src/assets/config/hypr
 set -l hypr_files (find $hypr_src -type f 2>/dev/null | sort)
 if set -q _flag_no_hypr
     msg "    configuration Hyprland conservee (--no-hypr), etape ignoree"
@@ -1158,6 +1484,104 @@ else
         cp -f $f $dst; and set hypr_copied (math $hypr_copied + 1)
     end
     msg "    $hypr_copied fichier(s) installe(s)"
+end
+
+say "Plugin Hyprland (scene du compositeur pour le verre)"
+set -g plugin_changed 0
+set -l plug_root ~/.local/share/lickintosh
+set -l plug_so $plug_root/plugins/lickintosh_blur.so
+set -l plug_qml ~/.local/lib/lickintosh/qml
+function plugin_missing
+    for tool in cmake ninja pkg-config
+        command -q $tool; or echo $tool
+    end
+    command -q g++; or command -q c++; or command -q clang++; or echo g++
+    if command -q pkg-config
+        for mod in hyprland pixman-1 libdrm libinput libudev xkbcommon wayland-server wayland-client egl glesv2 gbm Qt6Qml Qt6Quick
+            pkg-config --exists $mod; or echo $mod
+        end
+        test -e /usr/include/glslang/Include/glslang_c_interface.h; or test -e /usr/local/include/glslang/Include/glslang_c_interface.h; or echo glslang
+        set -l has_lua 0
+        for mod in lua5.5 lua-5.5 lua5.4 lua-5.4 lua
+            pkg-config --exists $mod; and set has_lua 1
+        end
+        test $has_lua -eq 1; or echo lua
+    end
+end
+
+if test "$family" = unknown
+    set family (detect_family (os_field /etc/os-release ID) (os_field /etc/os-release ID_LIKE))
+end
+set -l plug_missing (plugin_missing)
+if test (count $plug_missing) -gt 0; and test -f $repo/plugin/CMakeLists.txt; and contains -- $family arch debian fedora
+    msg "    prerequis de compilation manquants : $plug_missing"
+    refresh_index $family
+    install_items $family plugin_build
+    set plug_missing (plugin_missing)
+end
+if not test -f $repo/plugin/CMakeLists.txt; or not test -f $repo/plugin/qml/CMakeLists.txt
+    msg "    $repo/plugin est absent, etape ignoree"
+else if test (count $plug_missing) -gt 0
+    msg "    prerequis manquants : $plug_missing"
+    msg "    etape ignoree : le verre utilise la capture classique (le plugin se compile avec les en-tetes de Hyprland, par ex. le paquet hyprland et ses dependances de developpement)"
+    if test -f $plug_so
+        msg "    un plugin deja installe est conserve : $plug_so"
+    else
+        set -a warnings "plugin du verre absent (prerequis manquants : $plug_missing)"
+    end
+else
+    msg "    hyprpm compile et installe le plugin (en-tetes de ta version de Hyprland), puis le module QML Lickintosh.Blur est compile ici"
+    msg "    a refaire apres une mise a jour de Hyprland : le plugin est lie a sa version"
+    set -l plug_ok 0
+    set -l hpm_ok 0
+    set -l hpm_url (git -C $repo_active remote get-url origin 2>/dev/null)
+    set -l hpm_branch (git -C $repo_active rev-parse --abbrev-ref HEAD 2>/dev/null)
+    set -l cfg_channel (jq -r '.updates.channel // empty' ~/.config/lickintosh/shell-config.json 2>/dev/null)
+    test -n "$cfg_channel"; and set hpm_branch $cfg_channel
+    rm -f $plug_root/hyprpm-managed
+    if test -n "$hpm_url"; and test -n "$hpm_branch"
+        msg "    hyprpm : enregistrement du plugin sur la branche $hpm_branch (recompilation automatique apres une mise a jour de Hyprland)"
+        if command -q hyprpm
+            msg "    hyprpm present : "(command -s hyprpm)
+        else
+            msg "    hyprpm absent : installation"
+        end
+        if contains -- $family arch debian fedora
+            install_items $family hyprpm_build
+        end
+        if command -q hyprpm
+            hpm_prepare
+            yes | hpm remove lickintosh >/dev/null 2>&1
+            run_logged "hyprpm update" timeout 1800 env PATH=$hpm_path sh -c 'yes | hyprpm -v update'
+            set -l hpm_up $status
+            set -l hpm_add 1
+            if test $hpm_up -eq 0
+                run_logged "hyprpm add" timeout 900 env PATH=$hpm_path sh -c 'yes | hyprpm -v add "$0" "$1"' $hpm_url $hpm_branch
+                set hpm_add $status
+            end
+            if test $hpm_up -eq 0; and test $hpm_add -eq 0; and hpm enable lickintosh_blur >/dev/null 2>&1; and hpm list 2>/dev/null | string match -q '*lickintosh_blur*'
+                set hpm_ok 1
+            end
+        end
+    end
+    if test $hpm_ok -eq 1
+        touch $plug_root/hyprpm-managed
+        rm -f $plug_so
+        msg "    plugin gere par hyprpm : il est recharge a chaque demarrage de Hyprland"
+        run_logged "module QML (cmake)" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --qml-only
+        test $status -eq 0; and set plug_ok 1
+    else
+        msg "    hyprpm indisponible ou en echec : compilation locale du plugin"
+        run_logged "plugin (cmake)" env LICKINTOSH_REPO=$repo_active sh $src/tools/lickintosh-plugin rebuild --no-restart
+        test $status -eq 0; and set plug_ok 1
+    end
+    if test $plug_ok -eq 1
+        set plugin_changed 1
+        msg "    le plugin est charge a chaque lancement du shell (lickintosh-start)"
+    else
+        msg "    echec de la compilation : le verre utilisera la capture classique"
+        set -a warnings "plugin du verre : compilation echouee (relance setup.fish apres avoir installe les dependances de developpement de Hyprland)"
+    end
 end
 
 say "Applications GTK (dconf)"
@@ -1212,10 +1636,51 @@ else if ask "    Appliquer ?"
         end
         ini_set $f $qt_sections[$i] $qt_keys[$i] $qt_values[$i]
     end
-    sh $repo/tools/lickintosh-colors dark; and msg "    palette de couleurs KDE appliquee"
+    sh $src/tools/lickintosh-colors dark; and msg "    palette de couleurs KDE appliquee"
     msg "    applique"
 else
     msg "    non modifie"
+end
+
+say "Applications GTK (settings.ini)"
+set -l gtk_pending
+for gtk_file in ~/.config/gtk-3.0/settings.ini ~/.config/gtk-4.0/settings.ini
+    for kv in gtk-icon-theme-name=MacTahoe-dark gtk-cursor-theme-name=MacOS-Tahoe-Cursor gtk-cursor-theme-size=24 gtk-application-prefer-dark-theme=1
+        set -l kvp (string split -m 1 = -- $kv)
+        set -l cur (ini_get $gtk_file Settings $kvp[1])
+        if test "$cur" != "$kvp[2]"
+            set -a gtk_pending "$gtk_file|$kvp[1]|$kvp[2]"
+            msg "    $gtk_file [Settings] $kvp[1] : '$cur' -> '$kvp[2]'"
+        end
+    end
+end
+if test (count $gtk_pending) -eq 0
+    msg "    deja a jour"
+else if ask "    Appliquer ?"
+    set -l gtk_saved
+    for entry in $gtk_pending
+        set -l gp (string split '|' -- $entry)
+        if not contains -- $gp[1] $gtk_saved
+            backup $gp[1]
+            set -a gtk_saved $gp[1]
+        end
+        ini_set $gp[1] Settings $gp[2] $gp[3]
+    end
+    msg "    applique"
+else
+    msg "    non modifie"
+end
+
+say "Curseur par defaut (X11, Xwayland)"
+set -l cursor_index ~/.icons/default/index.theme
+if not test -d $icons_dst/MacOS-Tahoe-Cursor
+    msg "    curseur MacOS-Tahoe-Cursor absent, etape ignoree"
+else if test -f $cursor_index
+    msg "    $cursor_index existe deja, conserve"
+else
+    mkdir -p (dirname $cursor_index)
+    printf '[Icon Theme]\nName=Default\nInherits=MacOS-Tahoe-Cursor\n' > $cursor_index
+    msg "    fichier cree : $cursor_index"
 end
 
 say "Polices par defaut (fontconfig)"
@@ -1252,6 +1717,19 @@ if test (count $warnings) -gt 0
     end
 end
 
+say "Rechargement de Hyprland"
+if set -q _flag_no_hypr
+    msg "    ignore (--no-hypr)"
+else if test -z "$HYPRLAND_INSTANCE_SIGNATURE"; or not command -q hyprctl
+    msg "    pas dans une session Hyprland, ignore"
+else
+    if hyprctl reload >/dev/null 2>&1
+        msg "    configuration Hyprland rechargee"
+    else
+        msg "    hyprctl reload a echoue : relance Hyprland ou lance hyprctl reload" >&2
+    end
+end
+
 say "Lancement du shell"
 if set -q _flag_no_launch
     msg "    ignore"
@@ -1267,8 +1745,8 @@ else if test -z "$HYPRLAND_INSTANCE_SIGNATURE"
 else
     set -l running 0
     qs_running; and set running 1
-    if test $running -eq 1; and test $shell_replaced -eq 0
-        msg "    Quickshell tourne deja et son code n'a pas change"
+    if test $running -eq 1; and test $shell_replaced -eq 0; and test $plugin_changed -eq 0; and not set -q _flag_reinstall
+        msg "    Quickshell tourne deja et ni son code ni le plugin n'ont change"
     else
         if test $running -eq 1
             $qs_bin -c $qs_name kill >/dev/null 2>&1

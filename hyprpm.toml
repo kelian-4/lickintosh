@@ -1,0 +1,13 @@
+[repository]
+name = "lickintosh"
+authors = ["kelian-4"]
+commit_pins = []
+
+[lickintosh_blur]
+description = "Expose la scène rendue par Hyprland aux clients Wayland autorisés (verre du shell Lickintosh)"
+authors = ["kelian-4"]
+output = "plugin/build/lickintosh_blur.so"
+build = [
+  "cmake -S plugin -B plugin/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TEST_CLIENT=OFF",
+  "cmake --build plugin/build"
+]

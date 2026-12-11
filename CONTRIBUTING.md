@@ -17,9 +17,9 @@ Ouvre une issue avec : ta distribution, la version de Hyprland et de Quickshell,
 
 ### Conventions
 - **QML** : un composant par fichier, les états partagés dans `services/` (singletons), les composants réutilisables dans `components/`. Les animations passent par `ShellMotion` (pas de durées ni de courbes écrites en dur).
-- **Texte affiché** : écris-le en français, puis ajoute sa traduction dans `assets/i18n/en.json` et `assets/i18n/es.json` (les clés sont les textes français).
-- **`setup.fish`** : fish uniquement. Ses messages sont traduits via `tools/setup-i18n.txt`. Vérifie la syntaxe avec `fish -n setup.fish`.
-- **Shaders** : après avoir modifié un `.frag` ou `.vert`, recompile avec `tools/liquid-glass/build-shaders.sh` (nécessite `qsb`) et commite aussi les `.qsb`.
+- **Texte affiché** : écris-le en français, puis ajoute sa traduction dans `src/assets/i18n/en.json` et `src/assets/i18n/es.json` (les clés sont les textes français).
+- **`setup.fish`** : fish uniquement. Ses messages sont traduits via `src/tools/setup-i18n.txt`. Vérifie la syntaxe avec `fish -n setup.fish`.
+- **Shaders** : après avoir modifié un `.frag` ou `.vert`, recompile avec `src/tools/liquid-glass/build-shaders.sh` (nécessite `qsb`) et commite aussi les `.qsb`.
 - **Valeurs en dur** : pas de chemin, de nom d'utilisateur ni de thème écrits en dur. Tout ce qui est réglable passe par `ShellConfig`.
 - **Fichiers de tiers** : ajoute leur licence dans `THIRD_PARTY_LICENSES/` et cite-les dans le README.
 
@@ -44,9 +44,9 @@ Open an issue with your distribution, your Hyprland and Quickshell versions, the
 
 ### Conventions
 - **QML**: one component per file, shared state in `services/` (singletons), reusable components in `components/`. Animations go through `ShellMotion` (no hard-coded durations or curves).
-- **User-facing text**: write it in French, then add its translation to `assets/i18n/en.json` and `assets/i18n/es.json` (keys are the French strings).
-- **`setup.fish`**: fish only. Its messages are translated through `tools/setup-i18n.txt`. Check syntax with `fish -n setup.fish`.
-- **Shaders**: after editing a `.frag` or `.vert`, rebuild with `tools/liquid-glass/build-shaders.sh` (needs `qsb`) and commit the `.qsb` files too.
+- **User-facing text**: write it in French, then add its translation to `src/assets/i18n/en.json` and `src/assets/i18n/es.json` (keys are the French strings).
+- **`setup.fish`**: fish only. Its messages are translated through `src/tools/setup-i18n.txt`. Check syntax with `fish -n setup.fish`.
+- **Shaders**: after editing a `.frag` or `.vert`, rebuild with `src/tools/liquid-glass/build-shaders.sh` (needs `qsb`) and commit the `.qsb` files too.
 - **Hard-coded values**: no hard-coded paths, user names or themes. Anything adjustable goes through `ShellConfig`.
 - **Third-party files**: add their license to `THIRD_PARTY_LICENSES/` and credit them in the README.
 
