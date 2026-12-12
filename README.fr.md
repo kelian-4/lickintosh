@@ -14,9 +14,6 @@
 
 </div>
 
-> [!NOTE]
-> **Version 1.2 beta.** Le plugin Hyprland du verre et son installation sont nouveaux : des bugs sont possibles. Tes signalements et tes corrections sont les bienvenus, voir [Bugs et contributions](#-bugs-et-contributions-).
-
 <img width="1366" height="768" alt="2026-11-15_13:12:24" src="https://github.com/user-attachments/assets/bba9e432-9503-44a3-b68d-7e639a09ac38" />
 
 

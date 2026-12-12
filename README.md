@@ -14,9 +14,6 @@
 
 </div>
 
-> [!NOTE]
-> **Version 1.2 beta.** The glass Hyprland plugin and its installation are new, so bugs are possible. Your reports and fixes are welcome, see [Bugs and contributions](#-bugs-and-contributions-).
-
 <img width="1366" height="768" alt="2026-11-15_13:12:24" src="https://github.com/user-attachments/assets/bba9e432-9503-44a3-b68d-7e639a09ac38" />
 
 ## • features •
