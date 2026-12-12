@@ -10,9 +10,13 @@
 ![Étoiles](https://img.shields.io/github/stars/kelian-4/lickintosh?style=for-the-badge&labelColor=1e1e2e)
 ![Taille du dépôt](https://img.shields.io/github/repo-size/kelian-4/lickintosh?style=for-the-badge&labelColor=1e1e2e)
 
-[Fonctionnalités](#-fonctionnalités-) · [Installation](#-installation-) · [Raccourcis](#-raccourcis-clavier-) · [Configuration](#-configuration-) · [FAQ](#-faq-) · [Remerciements](#-remerciements-et-licences-)
+[Fonctionnalités](#-fonctionnalités-) · [Installation](#-installation-) · [Raccourcis](#-raccourcis-clavier-) · [Configuration](#-configuration-) · [Contribuer](#-bugs-et-contributions-) · [FAQ](#-faq-) · [Remerciements](#-remerciements-et-licences-)
 
 </div>
+
+> [!NOTE]
+> **Version 1.2 beta.** Le plugin Hyprland du verre et son installation sont nouveaux : des bugs sont possibles. Tes signalements et tes corrections sont les bienvenus, voir [Bugs et contributions](#-bugs-et-contributions-).
+
 <img width="1366" height="768" alt="2026-11-15_13:12:24" src="https://github.com/user-attachments/assets/bba9e432-9503-44a3-b68d-7e639a09ac38" />
 
 
@@ -66,9 +70,14 @@
 
 <img width="1366" height="768" alt="1" src="https://github.com/user-attachments/assets/6c98b03f-9987-4055-88e4-af598535ca06" />
 
+**Verre**
+- **Plugin Hyprland** (`plugin/`) : donne au shell l'image de ce qui se trouve derrière ses fenêtres pour un verre plus fidèle. Il est installé et chargé automatiquement avec le shell, et reste utilisable seul dans tes propres projets (`plugin/README.md`).
+- **Repli** : sans le plugin, le shell utilise une capture classique et te le signale par une notification.
+
 **Autres**
 - **Affichages à l'écran** pour le volume et la luminosité, popups de notifications et de batterie.
 - **Assistant IA** avec quatre fournisseurs : Anthropic, OpenAI, Google (Gemini) et Ollama (local).
+- **Photo de profil** : lue depuis `~/.face` (ou `~/.face.icon`) et affichée dans le notch, l'écran de verrouillage et les réglages.
 - **Application de réglages** : compte, IA, apparence, batterie, Bluetooth, Centre de contrôle, Dock, général, écran de verrouillage, moniteurs, Spotlight, barre supérieure, fond d'écran, Wi-Fi.
 <img width="362" height="228" alt="2026-11-06_13:00:26" src="https://github.com/user-attachments/assets/69bf0564-28a9-490e-a93e-dcb4d8228b9d" />
 
@@ -80,6 +89,7 @@
 | **Quickshell** | 0.3 ou plus, avec les modules Qt 6 `QtGraphs`, `QtQuick.VectorImage`, `QtDeclarative` et `QtWayland` |
 | **Outils** | Python 3 (calculatrice du terminal), ImageMagick, `brightnessctl`, `playerctl`, `wl-clipboard`, `grim`, `slurp`, `hyprpicker`, `jq`, `curl`, `xdg-utils`, `xdg-user-dirs`, PipeWire (`pw-dump`), WirePlumber (`wpctl`), NetworkManager (`nmcli`) |
 | **Services** | NetworkManager, BlueZ, UPower, power-profiles-daemon |
+| **Plugin du verre** | `hyprpm`, `cmake`, `meson`, `ninja`, `git` et un compilateur C++, installés automatiquement par l'installateur (Arch, Debian, Fedora) |
 | **Configuration Hyprland fournie** | `hypridle`, `cliphist`, `hyprpolkitagent`, et les programmes de `src/assets/config/hypr/hyprlua/programs.lua` (terminal, gestionnaire de fichiers, navigateur, éditeur de code, lecteur multimédia) que tu peux remplacer par les tiens |
 
 ## • installation •
@@ -96,10 +106,15 @@ L'installeur est écrit pour fish. `./setup.sh` fonctionne depuis n'importe quel
 |---|---|
 | `--skip-deps` | Ne vérifie ni n'installe les dépendances |
 | `--no-launch` | N'essaie pas de lancer le shell à la fin |
+| `--no-hypr` | Garde ta configuration Hyprland (le plugin est installé quand même) |
+| `--reinstall` | Réinstalle complètement, même si la version est déjà à jour |
+| `--cli` | Déroulé en terminal au lieu de l'installateur graphique |
 | `--doctor` | Vérifie toute l'installation (session, Hyprland, modules Quickshell, outils, services, fichiers installés, erreurs récentes) et explique chaque problème |
 | `--uninstall` | Retire le shell après une sauvegarde (tes réglages, polices, icônes et curseur sont conservés sauf si tu le demandes) |
 
-Si Quickshell tourne déjà, relance-le complètement pour charger la nouvelle copie.
+Si Quickshell tourne déjà, l'installateur le relance à la fin. L'installateur te demande avant de remplacer ta configuration Hyprland.
+
+Le plugin du verre s'installe sans question, par `hyprpm` quand c'est possible, sinon par une compilation locale. Il est rechargé à chaque lancement du shell ; après une mise à jour de Hyprland, utilise l'installateur → Outils → Recompiler le plugin.
 
 > [!TIP]
 > **Mise à jour** : `git pull` puis relance `./setup.fish`, `./setup.fish` ouvre maintenant l'installateur graphique (installation, dépendances, mise à jour, diagnostic, désinstallation) ; ajoute `--cli` pour le déroulé en terminal. Il est aussi dans le menu Apple et dans Réglages → Général → Mises à jour logicielles.
@@ -161,6 +176,10 @@ Presque tout se règle dans l'application **Réglages**, ouverte depuis le menu 
 | `setup.sh` | Lanceur POSIX : installe fish si besoin, puis lance `setup.fish` |
 
 Les shaders Liquid Glass se recompilent avec `src/tools/liquid-glass/build-shaders.sh`.
+
+## • bugs et contributions •
+
+Lickintosh est jeune et la 1.2 est une bêta : si quelque chose casse, ouvre une [issue](https://github.com/kelian-4/lickintosh/issues) avec ta distribution, la sortie de `./setup.fish --doctor` et le fichier `~/.local/state/lickintosh/shell.log`. Les pull requests (code, traductions, correction de la documentation) sont les bienvenues ; voir `CONTRIBUTING.md`.
 
 ## • faq •
 
