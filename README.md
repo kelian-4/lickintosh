@@ -10,9 +10,10 @@
 ![Stars](https://img.shields.io/github/stars/kelian-4/lickintosh?style=for-the-badge&labelColor=1e1e2e)
 ![Repo size](https://img.shields.io/github/repo-size/kelian-4/lickintosh?style=for-the-badge&labelColor=1e1e2e)
 
-[Features](#-features-) · [Installation](#-installation-) · [Keybinds](#-keybinds-) · [Configuration](#-configuration-) · [FAQ](#-faq-) · [Credits](#-credits-and-licenses-)
+[Features](#-features-) · [Installation](#-installation-) · [Keybinds](#-keybinds-) · [Configuration](#-configuration-) · [Contributing](#-bugs-and-contributions-) · [FAQ](#-faq-) · [Credits](#-credits-and-licenses-)
 
 </div>
+
 <img width="1366" height="768" alt="2026-11-15_13:12:24" src="https://github.com/user-attachments/assets/bba9e432-9503-44a3-b68d-7e639a09ac38" />
 
 ## • features •
@@ -61,9 +62,14 @@
 
 <img width="1366" height="768" alt="1" src="https://github.com/user-attachments/assets/6c98b03f-9987-4055-88e4-af598535ca06" />
 
+**Glass**
+- **Hyprland plugin** (`plugin/`): gives the shell the image of what is behind its windows for a more faithful glass effect. It is installed and loaded automatically with the shell, and can be used on its own in your projects (`plugin/README.md`).
+- **Fallback**: without the plugin, the shell uses a classic capture and tells you with a notification.
+
 **Other**
 - **On-screen displays** for volume and brightness, notification and battery popups.
 - **AI assistant** with four providers: Anthropic, OpenAI, Google (Gemini) and Ollama (local).
+- **Profile picture**: read from `~/.face` (or `~/.face.icon`) and shown in the notch, the lock screen and the settings.
 - **Settings app**: account, AI, appearance, battery, Bluetooth, Control Center, Dock, general, lock screen, monitors, Spotlight, top bar, wallpaper, Wi-Fi.
 <img width="362" height="228" alt="2026-11-06_13:00:26" src="https://github.com/user-attachments/assets/69bf0564-28a9-490e-a93e-dcb4d8228b9d" />
 
@@ -75,6 +81,7 @@
 | **Quickshell** | 0.3 or newer, with the Qt 6 modules `QtGraphs`, `QtQuick.VectorImage`, `QtDeclarative` and `QtWayland` |
 | **Tools** | Python 3 (terminal calculator), ImageMagick, `brightnessctl`, `playerctl`, `wl-clipboard`, `grim`, `slurp`, `hyprpicker`, `jq`, `curl`, `xdg-utils`, `xdg-user-dirs`, PipeWire (`pw-dump`), WirePlumber (`wpctl`), NetworkManager (`nmcli`) |
 | **Services** | NetworkManager, BlueZ, UPower, power-profiles-daemon |
+| **Glass plugin** | `hyprpm`, `cmake`, `meson`, `ninja`, `git` and a C++ compiler, installed automatically by the installer (Arch, Debian, Fedora) |
 | **Bundled Hyprland config** | `hypridle`, `cliphist`, `hyprpolkitagent`, and the programs from `src/assets/config/hypr/hyprlua/programs.lua` (terminal, file manager, browser, code editor, media player), which you can replace with your own |
 
 ## • installation •
@@ -91,10 +98,15 @@ The installer is written for fish. `./setup.sh` works from any shell: if fish is
 |---|---|
 | `--skip-deps` | Doesn't check or install dependencies |
 | `--no-launch` | Doesn't try to start the shell at the end |
+| `--no-hypr` | Keeps your Hyprland configuration (the plugin is still installed) |
+| `--reinstall` | Reinstalls everything, even if the version is up to date |
+| `--cli` | Terminal flow instead of the graphical installer |
 | `--doctor` | Checks the whole setup (session, Hyprland, Quickshell modules, tools, services, installed files, recent errors) and explains each problem |
 | `--uninstall` | Removes the shell after saving a backup (your settings, fonts, icons and cursor are kept unless you say otherwise) |
 
-If Quickshell is already running, restart it completely to load the new copy.
+If Quickshell is already running, the installer restarts it at the end. The installer asks before replacing your Hyprland configuration.
+
+The glass plugin is installed without asking, through `hyprpm` when possible and otherwise by a local build. It is reloaded each time the shell starts; after a Hyprland update, use the installer → Tools → Rebuild the plugin.
 
 > [!TIP]
 > **Updating**: run `git pull`, then `./setup.fish` again, `./setup.fish` now opens the graphical installer (install, dependencies, update, doctor, uninstall); add `--cli` for the terminal flow. It is also in the Apple menu and in Settings → General → Software Update.
@@ -156,6 +168,10 @@ Almost everything is set in the **Settings** app, opened from the Apple menu ("S
 | `setup.sh` | POSIX launcher: installs fish if needed, then runs `setup.fish` |
 
 The Liquid Glass shaders are rebuilt with `src/tools/liquid-glass/build-shaders.sh`.
+
+## • bugs and contributions •
+
+Lickintosh is young and 1.2 is a beta: if something breaks, open an [issue](https://github.com/kelian-4/lickintosh/issues) with your distribution, the output of `./setup.fish --doctor` and the file `~/.local/state/lickintosh/shell.log`. Pull requests (code, translations, documentation fixes) are welcome; see `CONTRIBUTING.md`.
 
 ## • faq •
 
