@@ -49,6 +49,8 @@ E||le depot est le dossier du shell : rien a copier, le shell sera relance||the 
 E||curseur MacOS-Tahoe-Cursor applique||MacOS-Tahoe-Cursor cursor applied||cursor MacOS-Tahoe-Cursor aplicado||END
 E||utilisateur dans le groupe video (luminosite)||user in the video group (brightness)||usuario en el grupo video (brillo)||END
 E||Applications GTK (settings.ini)||GTK applications (settings.ini)||Aplicaciones GTK (settings.ini)||END
+E||Explorateur de fichiers (Finder)||File manager (Finder)||Gestor de archivos (Finder)||END
+E||dossiers ouverts avec Finder||folders open with Finder||carpetas abiertas con Finder||END
 E||Curseur par defaut (X11, Xwayland)||Default cursor (X11, Xwayland)||Cursor predeterminado (X11, Xwayland)||END
 E||Rechargement de Hyprland||Reloading Hyprland||Recargando Hyprland||END
 E||curseur MacOS-Tahoe-Cursor absent, etape ignoree||MacOS-Tahoe-Cursor cursor missing, step skipped||cursor MacOS-Tahoe-Cursor ausente, paso omitido||END

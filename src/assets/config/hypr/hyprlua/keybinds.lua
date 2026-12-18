@@ -3,6 +3,7 @@ local programs = require("hyprlua/programs")
 local mainMod = "SUPER"
 
 hl.bind(mainMod .. " + space", hl.dsp.global("quickshell:spotlight"))
+hl.bind(mainMod .. " + A", hl.dsp.global("quickshell:launchpad"))
 hl.bind("CTRL + " .. mainMod .. " + Q", hl.dsp.global("lickintosh:lock"))
 
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
