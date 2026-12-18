@@ -126,6 +126,7 @@ Le modificateur principal est `SUPER`.
 | Raccourci | Action |
 |---|---|
 | `SUPER + Espace` | Spotlight |
+| `SUPER + A` | Launchpad |
 | `CTRL + SUPER + Q` | Verrouiller l'écran |
 | `SUPER + T` | Terminal |
 | `SUPER + D` | Gestionnaire de fichiers |

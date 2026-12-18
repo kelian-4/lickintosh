@@ -55,7 +55,7 @@ Scope {
 
     property var pinnedApps: [
         { name: "Launchpad", cmd: "__launchpad__", icon: "", iconPath: "", autostart: false },
-        { name: "Finder",   cmd: "dolphin",   icon: "system-file-manager", iconPath: "", autostart: false },
+        { name: "Finder",   cmd: "__finder__", icon: "system-file-manager", iconPath: "", autostart: false },
         { name: "Terminal", cmd: "kitty",      icon: "kitty",               iconPath: "", autostart: false },
         { name: "Browser",  cmd: "brave",      icon: "brave-browser",      iconPath: "", autostart: false },
         { name: "Settings", cmd: "__settings-app__", icon: "preferences-system", iconPath: "", autostart: false }
@@ -98,6 +98,10 @@ Scope {
             return Qt.resolvedUrl("file://" + Quickshell.shellDir + "/assets/pngs/launchpad.png")
         if (dockRoot.pinnedKey(entry) === "settings-app")
             return Qt.resolvedUrl("file://" + Quickshell.env("HOME") + "/.icons/" + Theme.iconTheme + "/apps/scalable/preferences-system.svg")
+        if (dockRoot.pinnedKey(entry) === "finder-app") {
+            var finderIcon = IconResolver.byName("system-file-manager")
+            if (finderIcon !== "") return finderIcon
+        }
         if (dockRoot._isThemeName(entry.icon)) {
             var byName = IconResolver.byName(entry.icon)
             if (byName !== "") return byName
@@ -134,12 +138,14 @@ Scope {
         var t = c.title || ""
         if (t === I18n.tr("Installateur Lickintosh")) return "installer-app"
         if (t === I18n.tr("Réglages")) return "settings-app"
+        if (t === I18n.tr("Finder")) return "finder-app"
         return ""
     }
 
     function ownWindowName(id) {
         if (id === "installer-app") return I18n.tr("Installateur Lickintosh")
         if (id === "settings-app") return I18n.tr("Réglages")
+        if (id === "finder-app") return I18n.tr("Finder")
         return ""
     }
 
@@ -177,7 +183,7 @@ Scope {
                 if (fromEntry !== "") return fromEntry
             }
         }
-        var own = ({ "installer-app": "system-software-install", "settings-app": "preferences-system" })[resolveAppId(c).toLowerCase()]
+        var own = ({ "installer-app": "system-software-install", "settings-app": "preferences-system", "finder-app": "system-file-manager" })[resolveAppId(c).toLowerCase()]
         if (own) {
             var ownPath = IconResolver.byName(own)
             if (ownPath !== "") return ownPath
@@ -407,10 +413,16 @@ Scope {
         SettingsLauncher.open("")
     }
 
+    function launchFinder(path) {
+        FinderLauncher.open(path || "")
+    }
+
     function pinnedKey(entry) {
         var cmd = entry.cmd ? entry.cmd.toLowerCase() : ""
+        var name = entry.name ? entry.name.toLowerCase() : ""
         if (cmd === "__settings-app__" || (cmd === "" && entry.name === "Settings")) return "settings-app"
         if (cmd === "__launchpad__") return "launchpad"
+        if (cmd === "__finder__" || (name === "finder" && (cmd === "dolphin" || cmd === ""))) return "finder-app"
         return cmd
     }
 
@@ -828,6 +840,8 @@ Scope {
                                             dockRoot.cycleWindow(_groupKey, _inst)
                                         else if (appCmd === "__launchpad__")
                                             LauncherState.openApplications()
+                                        else if (appCmd === "__finder__" || dockRoot.pinnedKey(modelData) === "finder-app")
+                                            dockRoot.launchFinder("")
                                         else if (appCmd === "__settings-app__" || (appCmd === "" && modelData.name === "Settings"))
                                             dockRoot.launchSettingsApp()
                                         else
@@ -936,7 +950,7 @@ Scope {
                                 instances:     []
                                 menuMode:      "trash"
 
-                                onClicked: Quickshell.execDetached(["dolphin", "trash:/"])
+                                onClicked: FinderLauncher.openTrash()
                             }
 
                             Item {
@@ -1231,7 +1245,7 @@ Scope {
                             label:   I18n.tr("Ouvrir la corbeille")
                             onHoveredIn: dockRoot.submenuVisible = false
                             onActivated: {
-                                Quickshell.execDetached(["dolphin", "trash:/"])
+                                FinderLauncher.openTrash()
                                 dockRoot.closeContextMenu()
                             }
                         }

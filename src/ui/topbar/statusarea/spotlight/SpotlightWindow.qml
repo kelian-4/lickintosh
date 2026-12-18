@@ -48,6 +48,18 @@ Scope {
         }
     }
 
+    GlobalShortcut {
+        name: "launchpad"
+        description: "Toggle Launchpad"
+        onPressed: {
+            if (root.opened) {
+                if (spotlightLoader.item) spotlightLoader.item.closeGracefully()
+            } else {
+                LauncherState.openApplications()
+            }
+        }
+    }
+
     readonly property color glassColor: Theme.pick("#c0f2f2f2", "#c01e1e1e")
     readonly property color textColor:  Theme.pick(Theme.textPrimary, "#dfdfdf")
 

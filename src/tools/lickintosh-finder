@@ -1,0 +1,15 @@
+#!/bin/sh
+# Lance le Finder de Lickintosh, eventuellement sur un dossier donne.
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+TARGET="$1"
+case "$TARGET" in
+    file://*) TARGET=${TARGET#file://} ;;
+esac
+if [ -n "$TARGET" ] && [ -d "$TARGET" ]; then
+    LICKINTOSH_FINDER_PATH="$TARGET"
+    export LICKINTOSH_FINDER_PATH
+elif [ -n "$TARGET" ] && [ -e "$TARGET" ]; then
+    LICKINTOSH_FINDER_PATH=$(dirname -- "$TARGET")
+    export LICKINTOSH_FINDER_PATH
+fi
+exec quickshell -p "$DIR/finder.qml"

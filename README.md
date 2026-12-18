@@ -121,6 +121,7 @@ The main modifier is `SUPER`.
 | Shortcut | Action |
 |---|---|
 | `SUPER + Space` | Spotlight |
+| `SUPER + A` | Launchpad |
 | `CTRL + SUPER + Q` | Lock the screen |
 | `SUPER + T` | Terminal |
 | `SUPER + D` | File manager |

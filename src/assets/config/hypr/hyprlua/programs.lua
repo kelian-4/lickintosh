@@ -9,7 +9,7 @@ end
 
 return {
     terminal = firstAvailable({ "kitty", "foot", "alacritty", "wezterm", "ghostty", "konsole", "gnome-terminal", "xterm" }),
-    fileManager = firstAvailable({ "dolphin", "nautilus", "thunar", "pcmanfm-qt", "pcmanfm", "nemo", "caja" }),
+    fileManager = "sh ~/.config/quickshell/lickintosh/tools/lickintosh-finder",
     browser = firstAvailable({ "helium", "zen-browser", "firefox", "brave", "google-chrome-stable", "chromium", "librewolf", "microsoft-edge-stable", "vivaldi", "opera" }),
     codeEditor = firstAvailable({ "code", "codium", "cursor", "zeditor", "zed", "kate", "gnome-text-editor", "gedit" }),
     mediaPlayer = firstAvailable({ "mpv", "vlc", "celluloid", "haruna", "totem" }),

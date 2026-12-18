@@ -87,8 +87,8 @@ set -g icons_dst ~/.icons
 set -g wallpapers_dst ~/Pictures/wallpapers
 set -g hypr_dst ~/.config/hypr
 
-set -g setup_only_assets fonts icons_desktop MacOS-Tahoe-Cursor config
-set -g managed shell.qml settings.qml installer.qml components services ui tools
+set -g setup_only_assets fonts icons_desktop MacOS-Tahoe-Cursor config applications
+set -g managed shell.qml settings.qml installer.qml finder.qml components services ui tools
 set -g required_tools 'magick|convert:imagemagick' brightnessctl:brightnessctl playerctl:playerctl wl-copy:wl-clipboard grim:grim slurp:slurp hyprpicker:hyprpicker jq:jq curl:curl xdg-open:xdg-utils xdg-user-dir:xdg-user-dirs pw-dump:pipewire wpctl:wireplumber nmcli:networkmanager bluetoothctl:bluez upower:upower powerprofilesctl:power-profiles-daemon 'wpa_supplicant|iwctl:wpa_supplicant' hyprpolkitagent:hyprpolkitagent dconf:dconf qt6ct:qt6ct hyprpm:hyprpm
 
 set -l orig_argv $argv
@@ -955,7 +955,7 @@ function run_uninstall
     end
     set -l uid (id -u)
     set -l data
-    set -a data $qs_dst ~/.config/lickintosh ~/.local/state/lickintosh ~/.cache/lickintosh ~/.local/share/lickintosh ~/.local/lib/lickintosh ~/.config/macos-shell ~/.local/share/quickshell/battery-history.csv ~/.cache/quickshell/wallpaper_thumbs
+    set -a data $qs_dst ~/.config/lickintosh ~/.local/state/lickintosh ~/.cache/lickintosh ~/.local/share/lickintosh ~/.local/lib/lickintosh ~/.config/macos-shell ~/.local/share/quickshell/battery-history.csv ~/.cache/quickshell/wallpaper_thumbs ~/.local/share/applications/lickintosh-finder.desktop
     set -a data (find ~/.cache/quickshell -maxdepth 1 \( -name 'spotlight_*' -o -name 'clip_*.lock' \) 2>/dev/null)
     set -a data (find /tmp $XDG_RUNTIME_DIR -maxdepth 1 \( -name 'lens.png' -o -name 'qs-ai-stt-*' -o -name 'shell-gemini*' -o -name 'lickintosh-startup-lock*' \) 2>/dev/null)
     set -l themes (basename -a (find $src/assets/icons_desktop -mindepth 1 -maxdepth 1 -type d 2>/dev/null) MacOS-Tahoe-Cursor)
@@ -1039,6 +1039,13 @@ function run_uninstall
         restore_or_remove $fcf
     end
     rmdir ~/.config/fontconfig 2>/dev/null
+    command -q update-desktop-database; and update-desktop-database ~/.local/share/applications >/dev/null 2>&1
+    set -l mimeapps ~/.config/mimeapps.list
+    if test (count (baks_of $mimeapps)) -gt 0
+        restore_or_remove $mimeapps
+    else if string match -q -- lickintosh-finder.desktop (ini_get $mimeapps "Default Applications" inode/directory)
+        ini_unset $mimeapps "Default Applications" inode/directory
+    end
     say "Desinstallation terminee."
 end
 
@@ -1497,6 +1504,42 @@ if test $do_shell -eq 1
         msg "    les autres dossiers de $qs_root sont intacts et qs -c <nom> les retrouve"
     end
     qs_running; and msg "    Quickshell tourne deja : il sera relance a la fin de l'installation"
+end
+
+say "Explorateur de fichiers (Finder)"
+set -l finder_desktop ~/.local/share/applications/lickintosh-finder.desktop
+set -l finder_src $src/assets/applications/lickintosh-finder.desktop
+if not test -f $finder_src
+    msg "    $finder_src est absent, etape ignoree"
+else if not test -f $qs_dst/tools/lickintosh-finder
+    msg "    tools/lickintosh-finder est absent, etape ignoree"
+else
+    set -l finder_changed 0
+    set -l finder_tmp (mktemp)
+    string replace -- '@FINDER@' "$qs_dst/tools/lickintosh-finder" < $finder_src > $finder_tmp
+    if not cmp -s $finder_tmp $finder_desktop
+        mkdir -p (dirname $finder_desktop)
+        mv -f $finder_tmp $finder_desktop
+        set finder_changed 1
+    else
+        rm -f $finder_tmp
+    end
+    command -q update-desktop-database; and update-desktop-database ~/.local/share/applications >/dev/null 2>&1
+    set -l cur_mime (xdg-mime query default inode/directory 2>/dev/null)
+    if test "$cur_mime" != lickintosh-finder.desktop
+        backup ~/.config/mimeapps.list
+        if command -q xdg-mime
+            xdg-mime default lickintosh-finder.desktop inode/directory >/dev/null 2>&1
+        else
+            ini_set ~/.config/mimeapps.list "Default Applications" inode/directory lickintosh-finder.desktop
+        end
+        set finder_changed 1
+    end
+    if test $finder_changed -eq 1
+        msg "    dossiers ouverts avec Finder"
+    else
+        msg "    deja a jour"
+    end
 end
 
 say "Configuration Hyprland ($hypr_dst)"
