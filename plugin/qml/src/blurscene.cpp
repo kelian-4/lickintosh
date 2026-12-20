@@ -157,6 +157,7 @@ void BlurScene::stop()
     m_gen++;
     m_latest = m_current = -1;
     m_releaseMask = 0;
+    m_heldMask = 0;
     m_resetPending = true;
 }
 
@@ -174,6 +175,7 @@ void BlurScene::onReset(void *d, lickintosh_blur_scene_v1 *)
     s->m_gen++;
     s->m_latest = s->m_current = -1;
     s->m_releaseMask = 0;
+    s->m_heldMask = 0;
     s->m_resetPending = true;
 }
 
@@ -208,8 +210,9 @@ void BlurScene::onFrame(void *d, lickintosh_blur_scene_v1 *, uint32_t idx, uint3
         return;
     {
         std::lock_guard<std::mutex> l(s->m_mx);
-        if (s->m_latest >= 0 && s->m_latest != int(idx))
-            s->m_releaseMask |= 1u << s->m_latest; // image jamais affichée : rendre le buffer
+        // Kept until the next paint, which gives back every buffer but the one shown. A hidden window
+        // doesn't paint, so it ends up holding all of them and the compositor stops capturing for it.
+        s->m_heldMask |= 1u << idx;
         s->m_latest = int(idx);
     }
     QMetaObject::invokeMethod(s, [s] {
@@ -247,6 +250,7 @@ void BlurScene::loop()
             m_gen++;
             m_latest = m_current = -1;
             m_releaseMask = 0;
+            m_heldMask = 0;
             m_resetPending = true;
         }
         QMetaObject::invokeMethod(this, [this] { update(); }, Qt::QueuedConnection);
@@ -407,8 +411,6 @@ QSGNode *BlurScene::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
             }
         }
         if (b.tex) {
-            if (m_current >= 0 && m_current != idx)
-                m_releaseMask |= 1u << m_current;
             if (m_current != idx || !node) {
                 m_current = idx;
                 auto *tex = QNativeInterface::QSGOpenGLTexture::fromNative(b.tex, window(), QSize(int(b.w), int(b.h)));
@@ -420,10 +422,15 @@ QSGNode *BlurScene::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
                                                                     : QSGSimpleTextureNode::NoTransform);
             }
             m_latest = -1;
-            uint64_t one = 1;
-            if (m_releaseMask)
-                (void)!write(m_wake, &one, sizeof one);
         }
+    }
+    // give back everything but the shown buffer (also unshown frames that arrived in between)
+    const uint32_t keep = m_current >= 0 ? 1u << m_current : 0u;
+    if (const uint32_t rel = m_heldMask & ~keep) {
+        m_heldMask &= ~rel;
+        m_releaseMask |= rel;
+        uint64_t one = 1;
+        (void)!write(m_wake, &one, sizeof one);
     }
     if (node)
         node->setRect(boundingRect());
@@ -445,6 +452,7 @@ void BlurScene::releaseResources()
             b.texGen = ~0u;
         }
         if (m_current >= 0) {
+            m_heldMask &= ~(1u << m_current); // released here, not again at the next paint
             m_releaseMask |= 1u << m_current;
             uint64_t one = 1;
             (void)!write(m_wake, &one, sizeof one);

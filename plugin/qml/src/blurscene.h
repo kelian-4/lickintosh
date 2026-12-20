@@ -89,6 +89,7 @@ private:
     int m_latest = -1;      // index du dernier frame reçu non encore consommé
     int m_current = -1;     // index affiché
     uint32_t m_releaseMask = 0; // buffers à rendre
+    uint32_t m_heldMask = 0;    // buffers received and not yet released (given back only when painting)
     bool m_resetPending = false;
     QOpenGLContext *m_glCtx = nullptr; // context owning the imports (render thread)
 
