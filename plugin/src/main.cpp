@@ -34,6 +34,8 @@ extern "C" {
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include <chrono>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -154,6 +156,7 @@ struct SScene {
     SExportBuf   bufs[BUF_COUNT];
     bool         announced = false;
     bool         dead      = false;
+    bool         starved   = false; // a capture was skipped because the client held every buffer
     uint32_t     serial    = 0;
 };
 
@@ -162,6 +165,10 @@ static std::vector<SExportBuf>  g_graveyard; // ressources GL à libérer quand 
 static wl_global*               g_global = nullptr;
 static bool                     g_loaded = false;
 static bool                     g_syncFinish = false; // LICKINTOSH_BLUR_SYNC=finish ou Lua sync("finish")
+// Captures are blurred by the client anyway: copy at 1/g_scaleDiv of the monitor size (Lua scale(n)).
+static int                      g_scaleDiv = 4;
+// At most this many captures per second per (monitor, level), 0 = every frame (Lua max_fps(n)).
+static int                      g_maxFps = 60;
 
 static PFNEGLCREATEIMAGEKHRPROC               pEglCreateImage  = nullptr;
 static PFNEGLDESTROYIMAGEKHRPROC              pEglDestroyImage = nullptr;
@@ -366,7 +373,8 @@ static void captureScene(SScene& s, Render::CRenderContext& ctx) {
     const int W = (int)FB->m_size.x, H = (int)FB->m_size.y;
     if (W <= 0 || H <= 0)
         return;
-    if (!ensureBuffers(s, W, H))
+    const int w = std::max(1, W / g_scaleDiv), h = std::max(1, H / g_scaleDiv);
+    if (!ensureBuffers(s, w, h))
         return;
 
     int idx = -1;
@@ -390,7 +398,7 @@ static void captureScene(SScene& s, Render::CRenderContext& ctx) {
 
     glBindFramebuffer(GL_READ_FRAMEBUFFER, SRC);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, s.bufs[idx].fbo);
-    glBlitFramebuffer(0, 0, W, H, 0, 0, W, H, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    glBlitFramebuffer(0, 0, W, H, 0, 0, w, h, GL_COLOR_BUFFER_BIT, g_scaleDiv > 1 ? GL_LINEAR : GL_NEAREST);
     // Synchronisation : par défaut implicite (flush). Le noyau attache la fence d'écriture au dmabuf,
     // le lecteur (autre processus) attend sa fin sans bloquer le compositeur. `finish` (attente CPU)
     // reste disponible pour les pilotes sans synchronisation implicite.
@@ -448,11 +456,72 @@ static bool hasScenes(const std::string& mon, uint32_t level) {
 // (moniteur, niveau) déjà servis pendant l'image en cours
 static std::set<std::pair<std::string, uint32_t>> g_servedThisFrame;
 
+static void wakeMonitor(const std::string& name) {
+    if (const auto MON = findMonitor(name)) {
+        g_pHyprRenderer->damageMonitor(MON);
+        MON->scheduleFrame(Aquamarine::IOutput::AQ_SCHEDULE_DAMAGE);
+    }
+}
+
+// Throttled captures: a frame is requested once the next capture is due, so the last image shown by
+// the client isn't one taken before the screen went still.
+static wl_event_source*       g_wakeTimer = nullptr;
+static std::set<std::string>  g_wakeMonitors;
+
+static int onWakeTimer(void*) {
+    const auto MONS = std::move(g_wakeMonitors);
+    g_wakeMonitors.clear();
+    for (const auto& m : MONS)
+        wakeMonitor(m);
+    return 0;
+}
+
+static void wakeLater(const std::string& mon, std::chrono::steady_clock::duration d) {
+    if (!g_wakeTimer)
+        g_wakeTimer = wl_event_loop_add_timer(g_pCompositor->m_wlEventLoop, onWakeTimer, nullptr);
+    if (!g_wakeTimer)
+        return;
+    const bool ARMED = !g_wakeMonitors.empty();
+    g_wakeMonitors.insert(mon);
+    if (!ARMED)
+        wl_event_source_timer_update(g_wakeTimer, std::max<int>(1, (int)std::chrono::ceil<std::chrono::milliseconds>(d).count()));
+}
+
+// Does any live scene at this point have a buffer to write into? Clients keep every buffer while
+// they don't paint (hidden window), which stops the capture and its full-damage frames until they
+// release one.
+static bool hasFreeBuffer(const std::string& mon, uint32_t level) {
+    bool free = false;
+    for (auto& s : g_scenes) {
+        if (s->dead || s->level != level || s->monitor != mon)
+            continue;
+        if (std::ranges::any_of(s->bufs, [](const auto& b) { return !b.held; }) || !s->announced)
+            free = true;
+        else
+            s->starved = true;
+    }
+    return free;
+}
+
+static std::map<std::pair<std::string, uint32_t>, std::chrono::steady_clock::time_point> g_lastCapture;
+
 static void queueCapture(Render::CRenderContext& ctx, const PHLMONITOR& mon, uint32_t level) {
     if (!mon || !hasScenes(mon->m_name, level))
         return;
     if (!g_servedThisFrame.insert({mon->m_name, level}).second)
         return;
+    if (!hasFreeBuffer(mon->m_name, level))
+        return;
+    if (g_maxFps > 0) {
+        const auto NOW    = std::chrono::steady_clock::now();
+        const auto PERIOD = std::chrono::steady_clock::duration(std::chrono::seconds(1)) / g_maxFps;
+        auto&      last   = g_lastCapture[{mon->m_name, level}];
+        if (NOW - last < PERIOD) {
+            wakeLater(mon->m_name, PERIOD - (NOW - last));
+            return;
+        }
+        last = NOW;
+    }
     Render::IHyprRenderer::addPassElement(ctx, makeUnique<CCaptureElement>(mon->m_name, level));
 }
 
@@ -461,8 +530,13 @@ static void queueCapture(Render::CRenderContext& ctx, const PHLMONITOR& mon, uin
 // ---------------------------------------------------------------------------------------
 static void sceneRelease(wl_client*, wl_resource* res, uint32_t index) {
     auto* s = (SScene*)wl_resource_get_user_data(res);
-    if (s && index < (uint32_t)BUF_COUNT)
+    if (s && index < (uint32_t)BUF_COUNT) {
         s->bufs[index].held = false;
+        if (s->starved && !s->dead) {
+            s->starved = false;
+            wakeMonitor(s->monitor);
+        }
+    }
 }
 
 static void sceneDestroyReq(wl_client*, wl_resource* res) {
@@ -614,11 +688,20 @@ static int luaSync(lua_State* L) {
     return 0;
 }
 
+static int luaScale(lua_State* L) {
+    g_scaleDiv = std::clamp((int)luaL_checkinteger(L, 1), 1, 16);
+    return 0;
+}
+static int luaMaxFps(lua_State* L) {
+    g_maxFps = std::max(0, (int)luaL_checkinteger(L, 1));
+    return 0;
+}
+
 static int luaStatus(lua_State* L) {
     std::string out = std::format("scenes={} allowed=", g_scenes.size());
     for (const auto& a : g_allowed)
         out += a + ",";
-    out += std::format(" overlay_hook={} buffers={} sync={}", g_renderLayerHook ? "oui" : "non", BUF_COUNT, g_syncFinish ? "finish" : "flush");
+    out += std::format(" overlay_hook={} buffers={} sync={} scale=1/{} max_fps={}", g_renderLayerHook ? "oui" : "non", BUF_COUNT, g_syncFinish ? "finish" : "flush", g_scaleDiv, g_maxFps);
     lua_pushstring(L, out.c_str());
     return 1;
 }
@@ -669,6 +752,8 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "lickintosh_blur", "allow", luaAllow);
     HyprlandAPI::addLuaFunction(PHANDLE, "lickintosh_blur", "deny", luaDeny);
     HyprlandAPI::addLuaFunction(PHANDLE, "lickintosh_blur", "sync", luaSync);
+    HyprlandAPI::addLuaFunction(PHANDLE, "lickintosh_blur", "scale", luaScale);
+    HyprlandAPI::addLuaFunction(PHANDLE, "lickintosh_blur", "max_fps", luaMaxFps);
     HyprlandAPI::addLuaFunction(PHANDLE, "lickintosh_blur", "status", luaStatus);
 
     BLOG("chargé (ABI {})", HASH);
@@ -677,6 +762,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
 
 APICALL EXPORT void PLUGIN_EXIT() {
     g_stageListener.reset();
+    if (g_wakeTimer) {
+        wl_event_source_remove(g_wakeTimer);
+        g_wakeTimer = nullptr;
+    }
 
     if (g_renderLayerHook) {
         g_renderLayerHook->unhook();

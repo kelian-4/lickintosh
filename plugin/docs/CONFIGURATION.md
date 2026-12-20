@@ -30,7 +30,14 @@ Par défaut, seuls les processus dont l'exécutable ou le `comm` est `quickshell
 | `LICKINTOSH_BLUR_ALLOW=nom1,nom2` (environnement de Hyprland) | remplace la liste par défaut |
 | `hl.plugin.lickintosh_blur.allow("nom")` | ajoute un nom |
 | `hl.plugin.lickintosh_blur.deny("nom")` | retire un nom |
-| `hl.plugin.lickintosh_blur.status()` | décrit la liste et les flux actifs |
+| `hl.plugin.lickintosh_blur.status()` | décrit la liste, les flux actifs et les réglages |
+
+## Coût
+
+| Moyen | Effet |
+|---|---|
+| `hl.plugin.lickintosh_blur.scale(n)` | buffers à 1/n de la taille de la sortie (1 à 16, défaut 4) ; s'applique au flux à la capture suivante (`reset` puis nouvelle annonce) |
+| `hl.plugin.lickintosh_blur.max_fps(n)` | au plus n captures par seconde par (moniteur, niveau), 0 = à chaque image (défaut 60) |
 
 ## Synchronisation
 

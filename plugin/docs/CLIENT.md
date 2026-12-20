@@ -37,6 +37,10 @@ marche à suivre. Des clients existent : les exemples de `docs/exemples/` (C, QM
    `DMA_BUF_IOCTL_SYNC` (`DMA_BUF_SYNC_START` / `DMA_BUF_SYNC_END`), comme le fait l'exemple C.
 6. **À chaque `frame(index, …)`** : le buffer est prêt. L'utiliser (échantillonner la texture, copier…),
    puis envoyer `release(index)` dès que la lecture est terminée, au plus tard à la frame suivante.
+   Le buffer est plus petit que la sortie (voir `scale` dans `CONFIGURATION.md`) : l'étirer sur toute
+   la sortie. Un client qui n'affiche rien (fenêtre masquée) peut garder ses buffers au lieu de les
+   rendre : le compositeur cesse alors de capturer, et reprend au premier `release`. `BlurScene`
+   (module QML) rend les buffers seulement quand il dessine, ce qui suspend le flux d'une fenêtre masquée.
    Avec un import GPU, relâcher après avoir soumis la commande qui lit la texture suffit : la
    synchronisation implicite protège la lecture.
 7. **`reset`** : fermer images, textures et descripteurs, puis attendre la nouvelle annonce.

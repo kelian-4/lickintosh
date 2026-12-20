@@ -6,11 +6,15 @@ Définition : `protocol/lickintosh-blur-v1.xml`. Protocole propre au plugin, ré
 
 1. Le client lie `lickintosh_blur_manager_v1` et appelle `get_scene(output, level)`.
 2. Le compositeur crée trois buffers dmabuf (index 0 à 2 ; un client doit accepter 2 à 4), les annonce avec `buffer`
-   (descripteur, taille, stride, format DRM, modificateur, drapeaux).
-3. À chaque image rendue, le compositeur copie la scène dans un buffer libre et envoie
-   `frame(index, serial, horodatage)`. Le contenu est prêt à lire à ce moment-là.
+   (descripteur, taille, stride, format DRM, modificateur, drapeaux). La taille est celle de la sortie
+   divisée par `scale` (4 par défaut) : la scène est destinée à être floutée, le client l'étire.
+3. À chaque image rendue, au plus `max_fps` fois par seconde (60 par défaut), le compositeur copie la
+   scène réduite dans un buffer libre et envoie `frame(index, serial, horodatage)`. Le contenu est prêt
+   à lire à ce moment-là. Une image sautée par la limite est rattrapée par une image demandée à
+   l'échéance, pour que la dernière image reçue ne soit jamais périmée.
 4. Le buffer appartient au client jusqu'à `release(index)`. Si tous sont retenus, le
-   compositeur saute des images (le client a du retard) ; la suivante est complète.
+   compositeur saute des images et n'ajoute plus sa capture au rendu jusqu'au prochain `release`,
+   qui redemande une image. Un client masqué garde donc ses buffers pour suspendre le flux sans coût.
 5. Changement de taille : `reset` puis nouvelle annonce `buffer`. Le client ferme ses imports.
 6. `failed(reason)` termine le flux. Le client peut envoyer `destroy` sans erreur, même après
    le déchargement du plugin.
@@ -41,11 +45,13 @@ de la copie avant `frame`, au prix d'un arrêt de son fil de rendu.
 
 ## Coût et effets sur le rendu
 
-Tant qu'au moins un flux existe pour un (moniteur, niveau), Hyprland :
-- redessine l'image **en entier** à chaque image rendue (`requiresFullDamage`) ;
+Pour chaque image où un (moniteur, niveau) est capturé, Hyprland :
+- redessine l'image **en entier** (`requiresFullDamage`) ;
 - ne saute plus les éléments masqués (`disableSimplification`) pour que la scène soit complète.
 
-Sans flux, aucun élément n'est ajouté et le plugin ne coûte rien.
+Aucun élément n'est ajouté, et le plugin ne coûte rien, pour les images entre deux captures
+(`max_fps`) et tant que chaque flux de ce (moniteur, niveau) retient tous ses buffers ou qu'il n'y a
+aucun flux. Sous un jeu plein écran à fréquence élevée, la capture reste ainsi limitée à `max_fps`.
 
 ## Sécurité
 

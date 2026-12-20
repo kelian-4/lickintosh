@@ -44,9 +44,12 @@
       Le compositeur annonce plusieurs buffers (2 à 4, index consécutifs depuis 0 ; trois actuellement)
       avec `buffer`, puis envoie
       `frame` quand un buffer contient une nouvelle image. Le buffer indiqué appartient au
-      client jusqu'à `release`. Si tous les buffers sont retenus, des images sont sautées. Un client doit rendre un buffer
-      dès qu'il a fini de le lire (au plus tard à la frame suivante).
-      Le contenu est complet (copie plein cadre) et prêt à lire à la réception de `frame`.
+      client jusqu'à `release`. Si tous les buffers sont retenus, des images sont sautées et le
+      compositeur cesse de capturer jusqu'au prochain `release`. Un client qui affiche les images rend
+      un buffer dès qu'il a fini de le lire (au plus tard à la frame suivante) ; un client qui
+      n'affiche rien (fenêtre masquée) peut les garder pour suspendre le flux sans le détruire.
+      Le contenu est complet (toute la sortie, réduite à la taille annoncée par `buffer`, plus petite
+      que la sortie) et prêt à lire à la réception de `frame`.
     </description>
 
     <enum name="flags" bitfield="true">
