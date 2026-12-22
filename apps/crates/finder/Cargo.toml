@@ -9,6 +9,7 @@ repository.workspace = true
 [dependencies]
 rust-glass.workspace = true
 lickintosh-ui = { path = "../lickintosh-ui" }
+strata-core = { path = "../strata-core" }
 trash = "5"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 png = "0.17"

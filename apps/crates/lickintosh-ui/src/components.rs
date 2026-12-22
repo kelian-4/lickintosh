@@ -107,7 +107,12 @@ pub fn segmented_capsule(ctx: &mut Context, id: &'static str, area: Rect, select
             if hover > 0.01 {
                 p.fill(seg.shrink(3.0), Corner::Capsule, Color::black(0.05 * hover));
             }
-            p.text_centered(seg, &layout, text.alpha(0.55 + 0.45 * strength), 1.0);
+            let ink = text.alpha(0.55 + 0.45 * strength);
+            if label.starts_with('@') {
+                view_glyph(&mut p, seg.center(), label, ink);
+            } else {
+                p.text_centered(seg, &layout, ink, 1.0);
+            }
             if hits[i].clicked() && picked.is_none() {
                 picked = Some(i);
             }
@@ -453,4 +458,89 @@ pub fn animate_pos(ctx: &mut Context, id: Id, target: Vec2, tuning: Tuning) -> V
 
 pub fn fade(color: Color, amount: f32) -> Color {
     color.alpha(color.a * amount.clamp(0.0, 1.0))
+}
+
+fn view_glyph(p: &mut rust_glass::Painter, c: Vec2, name: &str, ink: Color) {
+    let bar = |p: &mut rust_glass::Painter, x: f32, y: f32, w: f32, h: f32| p.fill(rect(c.x + x, c.y + y, w, h), Corner::Radius(1.2), ink);
+    match name {
+        "@grid" => {
+            for (x, y) in [(-7.0, -7.0), (1.0, -7.0), (-7.0, 1.0), (1.0, 1.0)] {
+                bar(p, x, y, 6.0, 6.0);
+            }
+        }
+        "@list" => {
+            for y in [-6.0, -1.0, 4.0] {
+                bar(p, -8.0, y, 2.4, 2.0);
+                bar(p, -3.5, y, 11.5, 2.0);
+            }
+        }
+        "@columns" => {
+            for x in [-8.0, -2.0, 4.0] {
+                bar(p, x, -7.0, 4.4, 14.0);
+            }
+        }
+        _ => {
+            bar(p, -8.0, -7.0, 16.0, 9.0);
+            for x in [-8.0, -2.0, 4.0] {
+                bar(p, x, 4.0, 4.4, 3.4);
+            }
+        }
+    }
+}
+
+pub fn icon_capsule(ctx: &mut Context, id: &'static str, area: Rect, icon: Icon) -> bool {
+    let mut clicked = false;
+    chrome::toolbar_group(ctx, id, area, |ui| {
+        let res = ui.interact(Id::new((id, "button")), area, Sense::Click);
+        let color = ui.surface.text_color();
+        let mut p = ui.painter();
+        if res.hovered {
+            p.fill(area.shrink(3.0), Corner::Capsule, Color::black(0.06));
+        }
+        p.icon(area.center(), 17.0, icon, color);
+        clicked = res.clicked();
+    });
+    clicked
+}
+
+pub fn breadcrumb_capsule(ctx: &mut Context, id: &'static str, area: Rect, segments: &[String]) -> Option<usize> {
+    let mut clicked = None;
+    chrome::toolbar_group(ctx, id, area, |ui| {
+        let text = ui.surface.text_color();
+        let layouts: Vec<_> = segments
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let weight = if i + 1 == segments.len() { Weight::Semibold } else { Weight::Regular };
+                ui.layout_text(&truncate(s, 24), &TextStyle::new(13.0).weight(weight))
+            })
+            .collect();
+        let mut first = layouts.len().saturating_sub(1);
+        let mut used = layouts.last().map(|l| l.size.x).unwrap_or(0.0);
+        while first > 0 && used + layouts[first - 1].size.x + 26.0 < area.width() - 32.0 {
+            first -= 1;
+            used += layouts[first].size.x + 26.0;
+        }
+        let mut x = area.min.x + 16.0;
+        for i in first..layouts.len() {
+            let w = layouts[i].size.x;
+            let r = rect(x - 6.0, area.min.y + 6.0, w + 12.0, area.height() - 12.0);
+            let res = ui.interact(Id::new((id, i)), r, Sense::Click);
+            let mut p = ui.painter();
+            if res.hovered {
+                p.fill(r, Corner::Radius(8.0), Color::black(0.06));
+            }
+            let color = if i + 1 == layouts.len() { text } else { text.alpha(0.55) };
+            p.text(vec2(x, area.center().y - layouts[i].size.y * 0.5), &layouts[i], color);
+            x += w;
+            if i + 1 < layouts.len() {
+                p.icon(vec2(x + 13.0, area.center().y), 9.0, Icon::ChevronRight, text.alpha(0.4));
+                x += 26.0;
+            }
+            if res.clicked() {
+                clicked = Some(i);
+            }
+        }
+    });
+    clicked
 }

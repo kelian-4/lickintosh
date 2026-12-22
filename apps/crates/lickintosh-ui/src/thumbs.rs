@@ -233,3 +233,7 @@ impl Thumbs {
         self.preview.as_ref().and_then(|(_, t)| *t)
     }
 }
+
+pub fn dimensions(path: &Path) -> Option<(u32, u32)> {
+    image::image_dimensions(path).ok()
+}

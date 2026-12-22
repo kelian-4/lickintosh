@@ -28,6 +28,9 @@ pub fn read_dir(path: &Path, show_hidden: bool) -> Result<Vec<Entry>, String> {
     if path == Path::new(RECENT) {
         return Ok(recents());
     }
+    if is_virtual(path) {
+        return Ok(Vec::new());
+    }
     let rd = std::fs::read_dir(path).map_err(|e| e.to_string())?;
     let mut out = Vec::new();
     for item in rd.flatten() {
@@ -109,11 +112,30 @@ pub fn volumes() -> Vec<Place> {
 
 pub fn all_places() -> Vec<Place> {
     let mut places = places();
+    for (label, path, icon, symbolic) in [
+        ("Gros fichiers", LARGE, Icon::Layers, &["drive-harddisk"][..]),
+        ("Doublons", DUPLICATES, Icon::Copy, &["edit-copy"][..]),
+    ] {
+        places.push(Place { label: label.to_string(), translate: true, ejectable: false, symbolic, path: PathBuf::from(path), icon });
+    }
     places.extend(volumes());
     places
 }
 
 pub const RECENT: &str = "recent:";
+pub const LARGE: &str = "large:";
+pub const DUPLICATES: &str = "dupes:";
+
+pub fn is_virtual(path: &Path) -> bool {
+    [RECENT, LARGE, DUPLICATES].iter().any(|v| path == Path::new(v))
+}
+
+pub fn entry_from(path: PathBuf) -> Option<Entry> {
+    let meta = std::fs::metadata(&path).ok()?;
+    let name = path.file_name()?.to_string_lossy().to_string();
+    let is_dir = meta.is_dir();
+    Some(Entry { kind: kind_of(&name, is_dir), name, path, is_dir, size: if is_dir { 0 } else { meta.len() }, modified: meta.modified().ok() })
+}
 
 fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();

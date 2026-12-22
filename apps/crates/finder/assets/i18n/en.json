@@ -74,5 +74,9 @@
   "Compresser": "Compress",
   "Extraire": "Extract",
   "Ouvrir avec": "Open with",
-  "Galerie": "Gallery"
+  "Galerie": "Gallery",
+  "Gros fichiers": "Large Files",
+  "Doublons": "Duplicates",
+  "Analyses": "Insights",
+  "Analyse en cours…": "Scanning…"
 }

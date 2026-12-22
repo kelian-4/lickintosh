@@ -1,6 +1,7 @@
 mod app;
 mod capture;
 mod fs;
+mod scan;
 
 use rust_glass::prelude::*;
 use std::path::PathBuf;

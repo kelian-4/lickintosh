@@ -69,7 +69,7 @@ impl Palette {
 pub fn palette(dark: bool) -> Palette {
     if dark {
         Palette {
-            window: Color::hex(0x1E1E20),
+            window: Color::hex(0x1E1E1E),
             accent: Color::hex(0x0A84FF),
             folder: Color::hex(0x4BA3F5),
             selection: Color::hex(0x0A84FF).alpha(0.35),
@@ -77,7 +77,7 @@ pub fn palette(dark: bool) -> Palette {
         }
     } else {
         Palette {
-            window: Color::hex(0xF4F4F6),
+            window: Color::hex(0xFFFFFF),
             accent: Color::hex(0x007AFF),
             folder: Color::hex(0x5AB0F7),
             selection: Color::hex(0x007AFF).alpha(0.22),
