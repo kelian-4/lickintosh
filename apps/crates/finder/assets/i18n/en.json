@@ -78,5 +78,7 @@
   "Gros fichiers": "Large Files",
   "Doublons": "Duplicates",
   "Analyses": "Insights",
-  "Analyse en cours…": "Scanning…"
+  "Analyse en cours…": "Scanning…",
+  "Afficher l'inspecteur": "Show Inspector",
+  "Aucune sélection": "No Selection"
 }

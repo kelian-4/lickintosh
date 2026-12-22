@@ -20,6 +20,7 @@ use std::rc::Rc;
 const CELL: Vec2 = Vec2 { x: 148.0, y: 172.0 };
 const ROW_HEIGHT: f32 = 30.0;
 const HEADER_HEIGHT: f32 = 24.0;
+const INSPECTOR_WIDTH: f32 = 264.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Cmd {
@@ -164,6 +165,7 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
 
 
 pub struct Finder {
+    inspector: bool,
     scanner: Scanner,
     searched: String,
     search_open: bool,
@@ -238,6 +240,7 @@ impl Finder {
         let places = fs::all_places();
         let cwd = places[0].path.clone();
         let mut f = Self {
+            inspector: false,
             scanner: Scanner::default(),
             searched: String::new(),
             search_open: false,
@@ -906,6 +909,9 @@ impl Finder {
             if ctx.input.take_key(Key::Char('l')) {
                 self.apply(ctx, Cmd::Alias);
             }
+            if mods.shift && ctx.input.take_key(Key::Char('i')) {
+                self.inspector = !self.inspector;
+            }
             if ctx.input.take_key(Key::Char('i')) {
                 self.apply(ctx, Cmd::Info);
             }
@@ -1489,6 +1495,56 @@ impl Finder {
         }
     }
 
+    fn inspector_panel(&mut self, ctx: &mut Context, f: chrome::Frame, pal: &Palette) {
+        if !self.inspector {
+            return;
+        }
+        let tr = self.i18n.clone();
+        let area = rect(f.content.max.x, TOOLBAR_HEIGHT + 2.0 * INSET, INSPECTOR_WIDTH - INSET, f.screen.height() - TOOLBAR_HEIGHT - 3.0 * INSET);
+        let entry = self.current_entry();
+        let tex = entry.as_ref().filter(|e| e.kind == Kind::Image).and_then(|e| self.thumbs.as_mut().and_then(|t| t.get(&e.path)));
+        let glyph = match &entry {
+            Some(e) if tex.is_none() => entry_icon(self.icons.as_mut(), ctx, e, &self.places, 120.0),
+            _ => None,
+        };
+        let mut rows: Vec<(String, String)> = Vec::new();
+        if let Some(e) = &entry {
+            rows.push((tr.tr("Type").to_string(), tr.tr(fs::kind_label(e.kind)).to_string()));
+            if !e.is_dir {
+                rows.push((tr.tr("Taille").to_string(), fs::format_size(e.size, tr.tr("o"))));
+            }
+            rows.push((tr.tr("Date de modification").to_string(), fs::format_date(e.modified)));
+            let parent = e.path.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+            rows.push((tr.tr("Emplacement").to_string(), truncate(&parent, 30)));
+        }
+        let selected_count = self.selected.len();
+        region(ctx, "inspector", area, |ui| {
+            ui.painter().line(vec2(area.min.x, area.min.y), vec2(area.min.x, area.max.y), 1.0, Color::black(0.1));
+            let Some(e) = &entry else {
+                let empty = ui.layout_text(tr.tr("Aucune sélection"), &TextStyle::new(13.0));
+                ui.painter().text_centered(area, &empty, pal.text_secondary, 1.0);
+                return;
+            };
+            let title = if selected_count > 1 { format!("{selected_count} {}", tr.tr("éléments")) } else { truncate(&e.name, 30) };
+            let title_l = ui.layout_text(&title, &TextStyle::new(14.0).weight(Weight::Semibold));
+            let layouts: Vec<_> = rows.iter().map(|(k, v)| (ui.layout_text(k, &TextStyle::new(11.0)), ui.layout_text(v, &TextStyle::new(12.0)))).collect();
+            let mut p = ui.painter();
+            let center = vec2(area.center().x, area.min.y + 84.0);
+            match (tex, glyph) {
+                (Some(t), _) => draw_thumb(&mut p, center, 140.0, t, 1.0),
+                (None, Some(g)) => draw_texture(&mut p, center, 120.0, g),
+                _ => draw_glyph(&mut p, center, 110.0, e.kind, pal),
+            }
+            p.text_centered(rect(area.min.x, area.min.y + 170.0, area.width(), 22.0), &title_l, pal.text(), 1.0);
+            let mut y = area.min.y + 208.0;
+            for (k, v) in &layouts {
+                p.text(vec2(area.min.x + 16.0, y), k, pal.text_secondary);
+                p.text(vec2(area.min.x + 16.0, y + 16.0), v, pal.text());
+                y += 44.0;
+            }
+        });
+    }
+
     fn drag_badge(&mut self, ctx: &mut Context) {
         let Some(paths) = &self.drag else { return };
         let Some(p) = ctx.input.pointer else { return };
@@ -1750,6 +1806,9 @@ impl Finder {
             if ui.add(MenuItem::new(tr.tr("Nouvel onglet")).icon(Icon::Plus).shortcut("Ctrl T")).clicked() {
                 action = 1;
             }
+            if ui.add(MenuItem::new(tr.tr("Afficher l'inspecteur")).shortcut("Ctrl Maj I")).clicked() {
+                action = 6;
+            }
             ui.separator();
             for (i, key) in ["Nom", "Date de modification", "Taille", "Type"].iter().enumerate() {
                 if ui.add(MenuItem::new(tr.tr(key)).checked(sort_col == i)).clicked() {
@@ -1774,6 +1833,7 @@ impl Finder {
         match action {
             1 => self.new_tab(),
             3 => self.show_path_bar = !self.show_path_bar,
+            6 => self.inspector = !self.inspector,
             4 => self.show_status_bar = !self.show_status_bar,
             5 => self.goto = Some(TextPrompt::new(self.cwd.to_string_lossy().to_string())),
             10..=13 => {
@@ -1841,7 +1901,10 @@ impl App for Finder {
         }
         let pal = palette(self.dark);
         chrome::background(ctx, &pal);
-        let f = chrome::frame(ctx.screen);
+        let mut f = chrome::frame(ctx.screen);
+        if self.inspector {
+            f.content.max.x -= INSPECTOR_WIDTH;
+        }
         self.shortcuts(ctx);
         if self.view != self.last_view {
             self.last_view = self.view;
@@ -1856,6 +1919,7 @@ impl App for Finder {
         }
         let fade = Rect { min: vec2(f.content.min.x, 0.0), max: vec2(f.screen.max.x, TOOLBAR_HEIGHT + 2.0 * INSET + 4.0) };
         chrome::edge_fade(ctx, "edge-fade", fade, pal.window);
+        self.inspector_panel(ctx, f, &pal);
         self.bottom_bars(ctx, f, &pal);
         self.tab_bar(ctx, f, &pal);
         self.header(ctx, f, &pal);
