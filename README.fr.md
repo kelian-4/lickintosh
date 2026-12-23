@@ -2,6 +2,8 @@
 
 **🇬🇧 [English](README.md)** · **🇫🇷 Français**
 
+<img src="website/assets/img/lickintosh-logo.png" width="110" alt="Lickintosh" />
+
 # 【 lickintosh 】
 
 **Une interface de bureau inspirée de macOS Tahoe pour Hyprland, écrite avec [Quickshell](https://quickshell.org).**
@@ -268,6 +270,12 @@ lickintosh est un logiciel libre, publié sous [licence publique générale GNU 
     <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=kelian-4/lickintosh&type=Date" />
     <img alt="Historique des étoiles" src="https://api.star-history.com/svg?repos=kelian-4/lickintosh&type=Date" width="600" />
   </picture>
+</a>
+
+### 👥 Contributeurs
+
+<a href="https://github.com/kelian-4/lickintosh/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=kelian-4/lickintosh" alt="Contributeurs" />
 </a>
 
 </div>

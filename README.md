@@ -2,6 +2,8 @@
 
 **🇬🇧 English** · **🇫🇷 [Français](README.fr.md)**
 
+<img src="website/assets/img/lickintosh-logo.png" width="110" alt="Lickintosh" />
+
 # 【 lickintosh 】
 
 **A macOS Tahoe-inspired desktop shell for Hyprland, built with [Quickshell](https://quickshell.org).**
@@ -263,6 +265,12 @@ lickintosh is free software, released under the [GNU General Public License v3.0
     <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=kelian-4/lickintosh&type=Date" />
     <img alt="Star history" src="https://api.star-history.com/svg?repos=kelian-4/lickintosh&type=Date" width="600" />
   </picture>
+</a>
+
+### 👥 Contributors
+
+<a href="https://github.com/kelian-4/lickintosh/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=kelian-4/lickintosh" alt="Contributors" />
 </a>
 
 </div>
