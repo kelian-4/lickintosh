@@ -1,6 +1,7 @@
 mod app;
 mod capture;
 mod fs;
+mod jobs;
 mod scan;
 
 use rust_glass::prelude::*;

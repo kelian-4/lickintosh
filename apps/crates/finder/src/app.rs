@@ -1,10 +1,13 @@
 use crate::fs::{self, Entry, Kind, Place};
+use crate::jobs::{self, RepoState, Transfer};
 use crate::scan::{Job, Scanner};
+use std::sync::mpsc::Receiver;
 use lickintosh_ui::chrome::{self, INSET, TOOLBAR_HEIGHT};
 use lickintosh_ui::components::{self, HeaderColumn, PromptLabels, PromptResult, SidebarIcon, SidebarItem, TabEvent, TextPrompt};
 use lickintosh_ui::files::{draw_glyph, draw_texture, draw_thumb};
 use lickintosh_ui::icons::{IconTheme, mime_icon_names};
 use lickintosh_ui::thumbs::Tex;
+use lickintosh_ui::highlight::Token;
 use lickintosh_ui::format::truncate;
 use lickintosh_ui::thumbs::Thumbs;
 use lickintosh_ui::theme::{self, Palette};
@@ -24,6 +27,8 @@ const INSPECTOR_WIDTH: f32 = 264.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Cmd {
+    Terminal,
+    Connect,
     Tag(usize),
     NewTab,
     Compress,
@@ -168,11 +173,25 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
     if can_paste && ui.add(MenuItem::new(tr.tr("Coller")).shortcut("Ctrl V")).clicked() {
         out = Some(Cmd::Paste);
     }
+    ui.separator();
+    if ui.add(MenuItem::new(tr.tr("Ouvrir un terminal ici"))).clicked() {
+        out = Some(Cmd::Terminal);
+    }
+    if ui.add(MenuItem::new(tr.tr("Se connecter au serveur")).shortcut("Ctrl K")).clicked() {
+        out = Some(Cmd::Connect);
+    }
     out
 }
 
 
 pub struct Finder {
+    transfers: Vec<Transfer>,
+    repo: Option<RepoState>,
+    repo_job: Option<Receiver<RepoState>>,
+    server: Option<TextPrompt>,
+    mounting: Option<Receiver<Result<(), String>>>,
+    unpacking: Option<Receiver<Option<PathBuf>>>,
+    notice: Option<String>,
     saved: serde_json::Map<String, serde_json::Value>,
     tags: std::collections::HashMap<PathBuf, Vec<String>>,
     inspector: bool,
@@ -288,6 +307,13 @@ impl Finder {
         let places = fs::all_places();
         let cwd = places[0].path.clone();
         let mut f = Self {
+            transfers: Vec::new(),
+            repo: None,
+            repo_job: None,
+            server: None,
+            mounting: None,
+            unpacking: None,
+            notice: None,
             saved: serde_json::Map::new(),
             tags: std::collections::HashMap::new(),
             inspector: false,
@@ -439,6 +465,9 @@ impl Finder {
             };
             if let Some(free) = self.free {
                 text.push_str(&format!(", {} {}", fs::format_size(free, tr.tr("o")), tr.tr("disponibles")));
+            }
+            if let Some(branch) = self.repo.as_ref().and_then(|r| r.branch.as_ref()) {
+                text.push_str(&format!("  ·  git : {branch}"));
             }
             components::status_bar(ctx, "status-bar", rect(x, y, w, 24.0), &text, pal);
         }
@@ -592,6 +621,11 @@ impl Finder {
         self.cursor = None;
         self.rebuild_columns();
         self.free = fs::free_space(&self.cwd);
+        self.repo = None;
+        self.repo_job = (!fs::is_virtual(&self.cwd)).then(|| {
+            let dir = self.cwd.clone();
+            jobs::spawn(self.waker.clone(), move || jobs::repo_state(dir))
+        });
         let job = if self.cwd == std::path::Path::new(fs::LARGE) {
             Some(Job::Large)
         } else if self.cwd == std::path::Path::new(fs::DUPLICATES) {
@@ -692,6 +726,9 @@ impl Finder {
         let Some(e) = self.entries.get(index).cloned() else { return };
         if e.is_dir {
             self.navigate(e.path);
+        } else if e.kind == Kind::Archive {
+            let path = e.path.clone();
+            self.unpacking = Some(jobs::spawn(self.waker.clone(), move || fs::unpack_to_cache(&path)));
         } else {
             fs::open(&e.path);
         }
@@ -780,6 +817,12 @@ impl Finder {
                 }
             }
             Cmd::NewTab => self.new_tab(),
+            Cmd::Terminal => {
+                if !fs::is_virtual(&self.cwd) {
+                    fs::open_terminal(&self.cwd);
+                }
+            }
+            Cmd::Connect => self.server = Some(TextPrompt::new("sftp://".to_string())),
             Cmd::Compress => {
                 let paths: Vec<PathBuf> = self.selected.iter().cloned().collect();
                 if let Some(d) = fs::compress(&paths, &self.cwd, tr.tr("Archive")) {
@@ -828,18 +871,13 @@ impl Finder {
             }
             Cmd::Paste => {
                 if let Some((paths, cut)) = self.clipboard.clone() {
-                    let mut made = Vec::new();
-                    for p in &paths {
-                        let r = if cut { fs::move_into(p, &self.cwd, &suffix) } else { fs::copy_into(p, &self.cwd, &suffix) };
-                        if let Ok(d) = r {
-                            made.push(d);
+                    let cwd = self.cwd.clone();
+                    if !fs::is_virtual(&cwd) {
+                        self.transfer(paths, cwd, cut);
+                        if cut {
+                            self.clipboard = None;
                         }
                     }
-                    if cut {
-                        self.clipboard = None;
-                    }
-                    self.reload();
-                    self.select_paths(made);
                 }
             }
             Cmd::Trash => self.trash_selected(),
@@ -947,6 +985,9 @@ impl Finder {
             if mods.shift && ctx.input.take_key(Key::Char('.')) {
                 self.show_hidden = !self.show_hidden;
                 self.reload();
+            }
+            if ctx.input.take_key(Key::Char('k')) {
+                self.apply(ctx, Cmd::Connect);
             }
             if ctx.input.take_key(Key::Char('t')) {
                 self.apply(ctx, Cmd::NewTab);
@@ -1063,6 +1104,7 @@ impl Finder {
         let selected = &self.selected;
         let mut thumbs = self.thumbs.as_mut();
         let details = &mut self.details;
+        let changes = self.repo.as_ref().map(|r| &r.changes);
         let tags = &mut self.tags;
         let mut icons = self.icons.as_mut();
         let places = &self.places;
@@ -1220,6 +1262,10 @@ impl Finder {
                                     p.fill(dot, Corner::Radius(5.0), Color::hex(*color));
                                 }
                                 p.text_centered(rect(res.rect.min.x, res.rect.min.y + 150.0, res.rect.width(), 16.0), &detail_l, pal.text_secondary, 1.0);
+                                if let Some(code) = changes.and_then(|c| c.get(&e.name)) {
+                                    let color = if *code == '?' { Color::hex(0x32D74B) } else { Color::hex(0xFF9F0A) };
+                                    p.fill(rect(res.rect.max.x - 30.0, res.rect.min.y + 8.0, 12.0, 12.0), Corner::Radius(6.0), color);
+                                }
                                 handle(ui, &res, idx, e, &mut events);
                             }
                         });
@@ -1338,27 +1384,17 @@ impl Finder {
                         for p in &paths {
                             let _ = trash::delete(p);
                         }
-                    } else if place.path != std::path::Path::new(fs::RECENT) {
+                    } else if !fs::is_virtual(&place.path) {
                         let dest = place.path.clone();
-                        let suffix = tr.tr("copie").to_string();
                         let copy = ctx.input.modifiers.command;
-                        for p in &paths {
-                            let _ = if copy { fs::copy_into(p, &dest, &suffix) } else { fs::move_into(p, &dest, &suffix) };
-                        }
+                        self.transfer(paths.clone(), dest, !copy);
                     }
                     self.reload();
                 }
                 if let Some(t) = self.drop_hover {
                     let dest = self.entries[t].path.clone();
-                    let suffix = tr.tr("copie").to_string();
                     let copy = ctx.input.modifiers.command;
-                    for p in &paths {
-                        if *p == dest {
-                            continue;
-                        }
-                        let _ = if copy { fs::copy_into(p, &dest, &suffix) } else { fs::move_into(p, &dest, &suffix) };
-                    }
-                    self.reload();
+                    self.transfer(paths, dest, !copy);
                 }
             }
         } else if ctx.input.released {
@@ -1610,6 +1646,97 @@ impl Finder {
         });
     }
 
+    fn transfer(&mut self, sources: Vec<PathBuf>, target: PathBuf, moving: bool) {
+        let suffix = self.i18n.tr("copie").to_string();
+        self.transfers.push(Transfer::start(sources, target, moving, suffix, self.waker.clone()));
+    }
+
+    fn pump_jobs(&mut self) {
+        let mut finished = Vec::new();
+        self.transfers.retain(|t| match t.done.try_recv() {
+            Ok(outcome) => {
+                finished.push((t.target.clone(), outcome));
+                false
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => false,
+            Err(std::sync::mpsc::TryRecvError::Empty) => true,
+        });
+        for (target, outcome) in finished {
+            if !outcome.errors.is_empty() {
+                self.notice = Some(format!("{} : {}", self.i18n.tr("Échec du transfert"), outcome.errors.join(", ")));
+            }
+            self.reload();
+            if target == self.cwd {
+                self.select_paths(outcome.created);
+            }
+        }
+        if let Some(state) = self.repo_job.as_ref().and_then(|r| r.try_recv().ok()) {
+            self.repo_job = None;
+            if state.dir == self.cwd {
+                self.repo = Some(state);
+            }
+        }
+        if let Some(result) = self.mounting.as_ref().and_then(|r| r.try_recv().ok()) {
+            self.mounting = None;
+            match result {
+                Ok(()) => self.refresh_places(),
+                Err(e) => self.notice = Some(e),
+            }
+        }
+        if let Some(result) = self.unpacking.as_ref().and_then(|r| r.try_recv().ok()) {
+            self.unpacking = None;
+            match result {
+                Some(dir) => self.navigate(dir),
+                None => self.notice = Some(self.i18n.tr("Impossible d'ouvrir cette archive").to_string()),
+            }
+        }
+    }
+
+    fn job_panels(&mut self, ctx: &mut Context, f: chrome::Frame) {
+        let mut y = f.screen.max.y - 76.0 - self.bars_height();
+        let x = f.screen.max.x - 292.0;
+        for (i, t) in self.transfers.iter().enumerate().take(4) {
+            let id = ["transfer-0", "transfer-1", "transfer-2", "transfer-3"][i];
+            if components::progress_panel(ctx, id, rect(x, y, 280.0, 52.0), &t.label, t.progress.fraction()) {
+                t.progress.cancelled.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            y -= 60.0;
+        }
+        if !self.transfers.is_empty() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(120));
+        }
+        if let Some(text) = self.notice.clone() {
+            let mut open = true;
+            alert(ctx, Id::new("notice"), &mut open, self.i18n.tr("Finder"), &text, &["OK"]);
+            if !open {
+                self.notice = None;
+            }
+        }
+        if let Some(mut st) = self.server.take() {
+            let tr = self.i18n.clone();
+            let labels = PromptLabels {
+                title: tr.tr("Se connecter au serveur"),
+                hint: "sftp://user@host/path",
+                error: tr.tr("Adresse invalide"),
+                ok: tr.tr("Se connecter"),
+                cancel: tr.tr("Annuler"),
+            };
+            match components::text_prompt(ctx, "server", &mut st, &labels) {
+                PromptResult::Cancel => {}
+                PromptResult::Open => self.server = Some(st),
+                PromptResult::Commit => {
+                    let uri = st.value.trim().to_string();
+                    if uri.contains("://") {
+                        self.mounting = Some(jobs::spawn(self.waker.clone(), move || fs::mount_server(&uri)));
+                    } else {
+                        st.error = true;
+                        self.server = Some(st);
+                    }
+                }
+            }
+        }
+    }
+
     fn drag_badge(&mut self, ctx: &mut Context) {
         let Some(paths) = &self.drag else { return };
         let Some(p) = ctx.input.pointer else { return };
@@ -1684,8 +1811,18 @@ impl Finder {
             ui.secondary(&meta);
             ui.space(10.0);
             let area = ui.allocate(vec2(ui.available_width(), 380.0));
-            let layouts: Vec<_> = match (&text, preview) {
-                (Some(t), None) => t.lines().take(22).map(|l| ui.layout_text(&truncate(l, 78), &TextStyle::new(12.0).mono())).collect(),
+            let extension = entry.path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+            let code = lickintosh_ui::highlight::is_code(&extension);
+            let layouts: Vec<Vec<_>> = match (&text, preview) {
+                (Some(t), None) => t
+                    .lines()
+                    .take(22)
+                    .map(|l| {
+                        let line = truncate(&l.replace('\t', "    "), 78);
+                        let spans = if code { lickintosh_ui::highlight::spans(&line, &extension) } else { vec![(Token::Plain, line)] };
+                        spans.into_iter().map(|(k, s)| (k, ui.layout_text(&s, &TextStyle::new(12.0).mono()))).collect()
+                    })
+                    .collect(),
                 _ => Vec::new(),
             };
             let mut p = ui.painter();
@@ -1697,8 +1834,19 @@ impl Finder {
                 }
                 (None, Some(_)) => {
                     p.fill(area, Corner::Radius(10.0), Color::black(0.04));
-                    for (i, l) in layouts.iter().enumerate() {
-                        p.text(vec2(area.min.x + 14.0, area.min.y + 10.0 + i as f32 * 16.0), l, pal.text());
+                    for (i, line) in layouts.iter().enumerate() {
+                        let mut x = area.min.x + 14.0;
+                        for (kind, l) in line {
+                            let color = match kind {
+                                Token::Plain => pal.text(),
+                                Token::Keyword => Color::hex(0xD1378E),
+                                Token::Text => Color::hex(0xD9534F),
+                                Token::Comment => pal.text_secondary,
+                                Token::Number => Color::hex(0x2F7BD9),
+                            };
+                            p.text(vec2(x, area.min.y + 10.0 + i as f32 * 16.0), l, color);
+                            x += l.size.x;
+                        }
                     }
                 }
                 _ => draw_glyph(&mut p, area.center(), 150.0, entry.kind, pal),
@@ -1945,10 +2093,9 @@ impl App for Finder {
     }
 
     fn file_dropped(&mut self, ctx: &mut Context, path: &std::path::Path) {
-        let suffix = self.i18n.tr("copie").to_string();
-        if let Ok(dst) = fs::copy_into(path, &self.cwd, &suffix) {
-            self.reload();
-            self.select_paths(vec![dst]);
+        if !fs::is_virtual(&self.cwd) {
+            let cwd = self.cwd.clone();
+            self.transfer(vec![path.to_path_buf()], cwd, false);
             ctx.request_repaint();
         }
     }
@@ -1960,6 +2107,7 @@ impl App for Finder {
             t.pump(ctx);
         }
         self.pump_scan();
+        self.pump_jobs();
         if let Some(w) = &self.watcher {
             let d = w.dark();
             if d != self.dark {
@@ -2003,6 +2151,7 @@ impl App for Finder {
         self.goto_dialog(ctx);
         self.info_dialog(ctx);
         self.drag_badge(ctx);
+        self.job_panels(ctx, f);
         self.persist_settings();
     }
 }

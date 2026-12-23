@@ -89,5 +89,11 @@
   "Vert": "Green",
   "Bleu": "Blue",
   "Violet": "Purple",
-  "Gris": "Gray"
+  "Gris": "Gray",
+  "Échec du transfert": "Transfer failed",
+  "Impossible d'ouvrir cette archive": "Cannot open this archive",
+  "Se connecter au serveur": "Connect to Server",
+  "Adresse invalide": "Invalid address",
+  "Se connecter": "Connect",
+  "Ouvrir un terminal ici": "Open Terminal Here"
 }

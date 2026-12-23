@@ -546,3 +546,22 @@ pub fn breadcrumb_capsule(ctx: &mut Context, id: &'static str, area: Rect, segme
     });
     clicked
 }
+
+pub fn progress_panel(ctx: &mut Context, id: &'static str, area: Rect, label: &str, fraction: f32) -> bool {
+    let mut cancel = false;
+    Panel::new(id, area).corner(Corner::Radius(16.0)).padding(0.0).order(Order::Popup).show(ctx, |ui| {
+        let text = ui.surface.text_color();
+        let accent = ui.ctx.theme.accent;
+        let layout = ui.layout_text(&truncate(label, 34), &TextStyle::new(12.0));
+        let close = rect(area.max.x - 34.0, area.center().y - 12.0, 24.0, 24.0);
+        let res = ui.interact(Id::new((id, "cancel")), close, Sense::Click);
+        let mut p = ui.painter();
+        p.text(vec2(area.min.x + 14.0, area.min.y + 10.0), &layout, text);
+        let track = rect(area.min.x + 14.0, area.max.y - 16.0, area.width() - 60.0, 6.0);
+        p.fill(track, Corner::Radius(3.0), Color::black(0.12));
+        p.fill(rect(track.min.x, track.min.y, track.width() * fraction.clamp(0.0, 1.0), 6.0), Corner::Radius(3.0), accent);
+        p.icon(close.center(), 11.0, Icon::Close, text.alpha(0.6));
+        cancel = res.clicked();
+    });
+    cancel
+}

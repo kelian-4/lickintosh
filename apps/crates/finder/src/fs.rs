@@ -110,6 +110,49 @@ pub fn volumes() -> Vec<Place> {
     out
 }
 
+fn gvfs_mounts() -> Vec<Place> {
+    let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") else { return Vec::new() };
+    let Ok(rd) = std::fs::read_dir(PathBuf::from(runtime).join("gvfs")) else { return Vec::new() };
+    rd.flatten()
+        .map(|e| {
+            let label = e.file_name().to_string_lossy().to_string();
+            Place { label, translate: false, ejectable: true, symbolic: &["folder-remote", "network-server"], path: e.path(), icon: Icon::Layers }
+        })
+        .collect()
+}
+
+pub fn mount_server(uri: &str) -> Result<(), String> {
+    let out = Command::new("gio").arg("mount").arg(uri).stdin(std::process::Stdio::null()).output().map_err(|e| e.to_string())?;
+    if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_string()) }
+}
+
+pub fn open_terminal(dir: &Path) {
+    let custom = std::env::var("TERMINAL").ok();
+    for name in custom.iter().map(String::as_str).chain(["kitty", "foot", "ghostty", "alacritty", "konsole", "gnome-terminal"]) {
+        if Command::new(name).current_dir(dir).spawn().is_ok() {
+            return;
+        }
+    }
+}
+
+pub fn unpack_to_cache(archive: &Path) -> Option<PathBuf> {
+    let meta = std::fs::metadata(archive).ok()?;
+    let stamp = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
+    let base = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".cache"));
+    let name = archive.file_name()?.to_string_lossy().to_string();
+    let dir = base.join("lickintosh/archives").join(format!("{stamp}-{}", meta.len())).join(&name);
+    if dir.is_dir() {
+        return Some(dir);
+    }
+    std::fs::create_dir_all(&dir).ok()?;
+    if extract(archive, &dir) {
+        Some(dir)
+    } else {
+        let _ = std::fs::remove_dir_all(&dir);
+        None
+    }
+}
+
 pub fn all_places() -> Vec<Place> {
     let mut places = places();
     for (label, path, icon, symbolic) in [
@@ -122,6 +165,7 @@ pub fn all_places() -> Vec<Place> {
         places.push(Place { label: name.to_string(), translate: true, ejectable: false, symbolic: &[], path: PathBuf::from(format!("{TAG}{name}")), icon: Icon::Star });
     }
     places.extend(volumes());
+    places.extend(gvfs_mounts());
     places
 }
 
@@ -293,20 +337,6 @@ pub fn copy_into(src: &Path, dir: &Path, suffix: &str) -> std::io::Result<PathBu
     Ok(dst)
 }
 
-pub fn move_into(src: &Path, dir: &Path, suffix: &str) -> std::io::Result<PathBuf> {
-    let name = src.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    if src.parent() == Some(dir) {
-        return Ok(src.to_path_buf());
-    }
-    let dst = unique_path(dir, &name, suffix);
-    if std::fs::rename(src, &dst).is_ok() {
-        return Ok(dst);
-    }
-    copy_recursive(src, &dst)?;
-    if src.is_dir() { std::fs::remove_dir_all(src)? } else { std::fs::remove_file(src)? }
-    Ok(dst)
-}
-
 pub fn create_folder(dir: &Path, name: &str) -> std::io::Result<PathBuf> {
     let p = unique_path(dir, name, "");
     std::fs::create_dir(&p)?;
@@ -399,24 +429,6 @@ mod tests {
         let visible = read_dir(&dir, false).unwrap();
         assert_eq!(visible.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), vec!["dossier", "z.txt"]);
         assert_eq!(read_dir(&dir, true).unwrap().len(), 3);
-    }
-
-    #[test]
-    fn copy_and_move_keep_content_and_never_overwrite() {
-        let dir = scratch("copymove");
-        let sub = dir.join("sub");
-        std::fs::create_dir(&sub).unwrap();
-        std::fs::write(dir.join("f.txt"), "hello").unwrap();
-        let copy = copy_into(&dir.join("f.txt"), &dir, "copie").unwrap();
-        assert_eq!(copy, dir.join("f copie.txt"));
-        assert_eq!(std::fs::read_to_string(&copy).unwrap(), "hello");
-        let moved = move_into(&dir.join("f.txt"), &sub, "copie").unwrap();
-        assert_eq!(moved, sub.join("f.txt"));
-        assert!(!dir.join("f.txt").exists());
-        std::fs::write(dir.join("f.txt"), "other").unwrap();
-        let again = move_into(&dir.join("f.txt"), &sub, "copie").unwrap();
-        assert_eq!(again, sub.join("f copie.txt"));
-        assert_eq!(std::fs::read_to_string(sub.join("f.txt")).unwrap(), "hello");
     }
 
     #[test]
