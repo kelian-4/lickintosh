@@ -4,7 +4,7 @@
 
 <img src="website/assets/img/lickintosh-logo.png" width="110" alt="Lickintosh" />
 
-# 【 lickintosh 】
+#  lickintosh 
 
 **A macOS Tahoe-inspired desktop shell for Hyprland, built with [Quickshell](https://quickshell.org).**
 
