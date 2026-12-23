@@ -80,5 +80,14 @@
   "Analyses": "Insights",
   "Analyse en cours…": "Scanning…",
   "Afficher l'inspecteur": "Show Inspector",
-  "Aucune sélection": "No Selection"
+  "Aucune sélection": "No Selection",
+  "Étiquette": "Tag",
+  "Étiquettes": "Tags",
+  "Rouge": "Red",
+  "Orange": "Orange",
+  "Jaune": "Yellow",
+  "Vert": "Green",
+  "Bleu": "Blue",
+  "Violet": "Purple",
+  "Gris": "Gray"
 }

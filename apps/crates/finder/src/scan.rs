@@ -7,6 +7,7 @@ pub enum Job {
     Large,
     Duplicates,
     Search(String),
+    Tag(String),
 }
 
 #[derive(Default)]
@@ -24,6 +25,7 @@ impl Scanner {
             let paths = match job {
                 Job::Large => strata_core::search::largest(&root, 200, &flag),
                 Job::Search(q) => strata_core::search::by_name(&root, &q, 500, &flag),
+                Job::Tag(t) => strata_core::tags::tagged(&root, &t, 500, &flag),
                 Job::Duplicates => {
                     let found = strata_core::duplicates::candidates(&root, 4096, &flag);
                     strata_core::duplicates::find(&found, |_, _| {}, &flag).into_iter().flat_map(|g| g.paths).collect()

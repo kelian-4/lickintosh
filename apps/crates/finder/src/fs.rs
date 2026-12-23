@@ -118,6 +118,9 @@ pub fn all_places() -> Vec<Place> {
     ] {
         places.push(Place { label: label.to_string(), translate: true, ejectable: false, symbolic, path: PathBuf::from(path), icon });
     }
+    for (name, _) in strata_core::tags::COLORS {
+        places.push(Place { label: name.to_string(), translate: true, ejectable: false, symbolic: &[], path: PathBuf::from(format!("{TAG}{name}")), icon: Icon::Star });
+    }
     places.extend(volumes());
     places
 }
@@ -125,9 +128,10 @@ pub fn all_places() -> Vec<Place> {
 pub const RECENT: &str = "recent:";
 pub const LARGE: &str = "large:";
 pub const DUPLICATES: &str = "dupes:";
+pub const TAG: &str = "tag:";
 
 pub fn is_virtual(path: &Path) -> bool {
-    [RECENT, LARGE, DUPLICATES].iter().any(|v| path == Path::new(v))
+    [RECENT, LARGE, DUPLICATES].iter().any(|v| path == Path::new(v)) || path.to_string_lossy().starts_with(TAG)
 }
 
 pub fn entry_from(path: PathBuf) -> Option<Entry> {

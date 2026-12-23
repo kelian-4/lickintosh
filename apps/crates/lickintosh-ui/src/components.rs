@@ -360,6 +360,7 @@ pub fn info_dialog(ctx: &mut Context, id: &'static str, open: &mut bool, title: 
 pub enum SidebarIcon {
     Builtin(Icon),
     Texture(crate::thumbs::Tex),
+    Dot(Color),
 }
 
 pub enum SidebarItem<'a> {
@@ -421,6 +422,7 @@ pub fn sidebar_list(ui: &mut Ui, selected: Option<usize>, items: &[SidebarItem],
                     p.fill(*r, Corner::Capsule, fade(soft, hover));
                 }
                 match icon {
+                    SidebarIcon::Dot(c) => p.fill(Rect::from_center_size(vec2(r.min.x + 22.0, r.center().y), vec2(11.0, 11.0)), Corner::Radius(5.5), *c),
                     SidebarIcon::Builtin(i) => p.icon(vec2(r.min.x + 22.0, r.center().y), 17.0, *i, icon_color),
                     SidebarIcon::Texture(t) => p.image(Rect::from_center_size(vec2(r.min.x + 22.0, r.center().y), vec2(18.0, 18.0)), 0.0, t.id, rect(0.0, 0.0, 1.0, 1.0), icon_color),
                 }

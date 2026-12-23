@@ -9,3 +9,4 @@ repository.workspace = true
 [dependencies]
 sha2 = "0.10"
 libc = "0.2"
+xattr = "1"

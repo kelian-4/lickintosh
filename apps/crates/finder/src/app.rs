@@ -24,6 +24,7 @@ const INSPECTOR_WIDTH: f32 = 264.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Cmd {
+    Tag(usize),
     NewTab,
     Compress,
     Extract,
@@ -137,6 +138,13 @@ fn item_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool, apps: &[(S
     if ui.add(MenuItem::new(tr.tr("Lire les informations")).icon(Icon::Info).shortcut("Ctrl I")).clicked() {
         out = Some(Cmd::Info);
     }
+    for (i, (name, _)) in strata_core::tags::COLORS.iter().enumerate() {
+        let label = format!("{} : {}", tr.tr("Étiquette"), tr.tr(name));
+        if !in_trash && ui.add(MenuItem::new(&label)).clicked() {
+            out = Some(Cmd::Tag(i));
+        }
+    }
+    ui.separator();
     if ui.add(MenuItem::new(tr.tr("Copier le chemin")).icon(Icon::Link)).clicked() {
         out = Some(Cmd::CopyPath);
     }
@@ -165,6 +173,7 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
 
 
 pub struct Finder {
+    tags: std::collections::HashMap<PathBuf, Vec<String>>,
     inspector: bool,
     scanner: Scanner,
     searched: String,
@@ -240,6 +249,7 @@ impl Finder {
         let places = fs::all_places();
         let cwd = places[0].path.clone();
         let mut f = Self {
+            tags: std::collections::HashMap::new(),
             inspector: false,
             scanner: Scanner::default(),
             searched: String::new(),
@@ -523,6 +533,7 @@ impl Finder {
         self.scanner.cancel();
         self.searched.clear();
         self.details.clear();
+        self.tags.clear();
         match fs::read_dir(&self.cwd, self.show_hidden) {
             Ok(mut e) => {
                 if !fs::is_virtual(&self.cwd) {
@@ -546,7 +557,7 @@ impl Finder {
         } else if self.cwd == std::path::Path::new(fs::DUPLICATES) {
             Some(Job::Duplicates)
         } else {
-            None
+            self.cwd.to_str().and_then(|s| s.strip_prefix(fs::TAG)).map(|t| Job::Tag(t.to_string()))
         };
         if let Some(job) = job {
             self.scanner.start(job, self.places[0].path.clone(), self.waker.clone());
@@ -720,6 +731,14 @@ impl Finder {
         let tr = self.i18n.clone();
         let suffix = tr.tr("copie").to_string();
         match cmd {
+            Cmd::Tag(i) => {
+                if let Some((name, _)) = strata_core::tags::COLORS.get(i) {
+                    for p in &self.selected {
+                        let _ = strata_core::tags::toggle(p, name);
+                    }
+                    self.tags.clear();
+                }
+            }
             Cmd::NewTab => self.new_tab(),
             Cmd::Compress => {
                 let paths: Vec<PathBuf> = self.selected.iter().cloned().collect();
@@ -1004,6 +1023,7 @@ impl Finder {
         let selected = &self.selected;
         let mut thumbs = self.thumbs.as_mut();
         let details = &mut self.details;
+        let tags = &mut self.tags;
         let mut icons = self.icons.as_mut();
         let places = &self.places;
         let message = if let Some(e) = &self.error {
@@ -1122,6 +1142,7 @@ impl Finder {
                                     }
                                 });
                                 let detail_l = ui.layout_text(detail, &TextStyle::new(11.0));
+                                let marks = tags.entry(e.path.clone()).or_insert_with(|| strata_core::tags::read(&e.path));
                                 let name = truncate(&e.name, 34);
                                 let layout = ui.layout_text(&name, &TextStyle::new(12.0).wrap(CELL.x - 12.0));
                                 let res = ui.allocate_response(CELL, Sense::Drag);
@@ -1154,6 +1175,10 @@ impl Finder {
                                 }
                                 let label_color = pal.text().lerp(Color::white(1.0), sel_a);
                                 p.text_centered(label, &layout, label_color, 1.0);
+                                for (k, (_, color)) in strata_core::tags::COLORS.iter().filter(|(n, _)| marks.iter().any(|m| m == n)).enumerate() {
+                                    let dot = rect(label.center().x - layout.size.x * 0.5 - 16.0 - 7.0 * k as f32, label.center().y - 5.0, 10.0, 10.0);
+                                    p.fill(dot, Corner::Radius(5.0), Color::hex(*color));
+                                }
                                 p.text_centered(rect(res.rect.min.x, res.rect.min.y + 150.0, res.rect.width(), 16.0), &detail_l, pal.text_secondary, 1.0);
                                 handle(ui, &res, idx, e, &mut events);
                             }
@@ -1697,7 +1722,7 @@ impl Finder {
         let mut map: Vec<Option<usize>> = Vec::new();
         items.push(SidebarItem::Header(tr.tr("Favoris")));
         map.push(None);
-        for (i, p) in self.places.iter().enumerate().filter(|(_, p)| !p.ejectable && p.path != std::path::Path::new(fs::LARGE) && p.path != std::path::Path::new(fs::DUPLICATES)) {
+        for (i, p) in self.places.iter().enumerate().filter(|(_, p)| !p.ejectable && !p.path.to_string_lossy().starts_with(fs::TAG) && p.path != std::path::Path::new(fs::LARGE) && p.path != std::path::Path::new(fs::DUPLICATES)) {
             let label = if p.translate { tr.tr(&p.label) } else { p.label.as_str() };
             let icon = match self.icons.as_mut().and_then(|t| t.symbolic(ctx, p.symbolic, 18.0)) {
                 Some(t) => SidebarIcon::Texture(t),
@@ -1710,6 +1735,13 @@ impl Finder {
         map.push(None);
         for (i, p) in self.places.iter().enumerate().filter(|(_, p)| p.path == std::path::Path::new(fs::LARGE) || p.path == std::path::Path::new(fs::DUPLICATES)) {
             items.push(SidebarItem::Row { icon: SidebarIcon::Builtin(p.icon), label: tr.tr(&p.label), ejectable: false });
+            map.push(Some(i));
+        }
+        items.push(SidebarItem::Header(tr.tr("Étiquettes")));
+        map.push(None);
+        let tag_places = self.places.iter().enumerate().filter(|(_, p)| p.path.to_string_lossy().starts_with(fs::TAG));
+        for ((i, p), (_, color)) in tag_places.zip(strata_core::tags::COLORS) {
+            items.push(SidebarItem::Row { icon: SidebarIcon::Dot(Color::hex(color)), label: tr.tr(&p.label), ejectable: false });
             map.push(Some(i));
         }
         if self.places.iter().any(|p| p.ejectable) {
