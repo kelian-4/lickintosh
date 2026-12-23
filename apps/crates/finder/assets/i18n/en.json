@@ -95,5 +95,8 @@
   "Se connecter au serveur": "Connect to Server",
   "Adresse invalide": "Invalid address",
   "Se connecter": "Connect",
-  "Ouvrir un terminal ici": "Open Terminal Here"
+  "Ouvrir un terminal ici": "Open Terminal Here",
+  "Double vue": "Dual Pane",
+  "← Copier": "← Copy",
+  "← Déplacer": "← Move"
 }

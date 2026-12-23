@@ -1,4 +1,5 @@
 use crate::fs::{self, Entry, Kind, Place};
+use crate::pane::{Pane, PaneEvent};
 use crate::jobs::{self, RepoState, Transfer};
 use crate::scan::{Job, Scanner};
 use std::sync::mpsc::Receiver;
@@ -27,6 +28,9 @@ const INSPECTOR_WIDTH: f32 = 264.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Cmd {
+    Split,
+    SendOther,
+    MoveOther,
     Terminal,
     Connect,
     Tag(usize),
@@ -185,6 +189,7 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
 
 
 pub struct Finder {
+    pane: Option<Pane>,
     transfers: Vec<Transfer>,
     repo: Option<RepoState>,
     repo_job: Option<Receiver<RepoState>>,
@@ -307,6 +312,7 @@ impl Finder {
         let places = fs::all_places();
         let cwd = places[0].path.clone();
         let mut f = Self {
+            pane: None,
             transfers: Vec::new(),
             repo: None,
             repo_job: None,
@@ -817,6 +823,20 @@ impl Finder {
                 }
             }
             Cmd::NewTab => self.new_tab(),
+            Cmd::Split => {
+                self.pane = match self.pane {
+                    Some(_) => None,
+                    None => Some(Pane::new(if fs::is_virtual(&self.cwd) { self.places[0].path.clone() } else { self.cwd.clone() }, self.show_hidden)),
+                };
+            }
+            Cmd::SendOther | Cmd::MoveOther => {
+                if let Some(target) = self.pane.as_ref().map(|p| p.cwd.clone())
+                    && !self.selected.is_empty()
+                {
+                    let paths = self.selected.iter().cloned().collect();
+                    self.transfer(paths, target, cmd == Cmd::MoveOther);
+                }
+            }
             Cmd::Terminal => {
                 if !fs::is_virtual(&self.cwd) {
                     fs::open_terminal(&self.cwd);
@@ -985,6 +1005,12 @@ impl Finder {
             if mods.shift && ctx.input.take_key(Key::Char('.')) {
                 self.show_hidden = !self.show_hidden;
                 self.reload();
+            }
+            if ctx.input.take_key(Key::Right) {
+                self.apply(ctx, if mods.shift { Cmd::MoveOther } else { Cmd::SendOther });
+            }
+            if mods.shift && ctx.input.take_key(Key::Char('d')) {
+                self.apply(ctx, Cmd::Split);
             }
             if ctx.input.take_key(Key::Char('k')) {
                 self.apply(ctx, Cmd::Connect);
@@ -1373,7 +1399,8 @@ impl Finder {
         }
         if self.drag.is_some() {
             ctx.request_repaint();
-            if ctx.input.released {
+            let over_pane = ctx.input.pointer.map(|p| self.pane.is_some() && p.x > f.content.max.x).unwrap_or(false);
+            if ctx.input.released && !over_pane {
                 let paths = self.drag.take().unwrap_or_default();
                 self.press = None;
                 if self.drop_hover.is_none()
@@ -1666,6 +1693,9 @@ impl Finder {
                 self.notice = Some(format!("{} : {}", self.i18n.tr("Échec du transfert"), outcome.errors.join(", ")));
             }
             self.reload();
+            if let Some(p) = self.pane.as_mut() {
+                p.reload(self.show_hidden);
+            }
             if target == self.cwd {
                 self.select_paths(outcome.created);
             }
@@ -1734,6 +1764,48 @@ impl Finder {
                     }
                 }
             }
+        }
+    }
+
+    fn second_pane(&mut self, ctx: &mut Context, area: Rect, pal: &Palette) {
+        let tr = self.i18n.clone();
+        let Some(pane) = self.pane.as_mut() else { return };
+        let top = TOOLBAR_HEIGHT + 2.0 * INSET;
+        let dropping = self.drag.is_some() && ctx.input.released && ctx.input.pointer.map(|p| area.contains(p)).unwrap_or(false);
+        let event = pane.show(ctx, area, top, pal, [tr.tr("← Copier"), tr.tr("← Déplacer")]);
+        let target = pane.cwd.clone();
+        match event {
+            PaneEvent::None => {}
+            PaneEvent::Up => {
+                if let Some(parent) = pane.cwd.parent() {
+                    pane.cwd = parent.to_path_buf();
+                    pane.reload(self.show_hidden);
+                }
+            }
+            PaneEvent::Select(i) => pane.selected = Some(i),
+            PaneEvent::Open(i) => {
+                if let Some(e) = pane.entries.get(i).cloned() {
+                    if e.is_dir {
+                        pane.cwd = e.path;
+                        pane.reload(self.show_hidden);
+                    } else {
+                        fs::open(&e.path);
+                    }
+                }
+            }
+            PaneEvent::Transfer { moving } => {
+                if let Some(source) = pane.selection()
+                    && !fs::is_virtual(&self.cwd)
+                {
+                    let cwd = self.cwd.clone();
+                    self.transfer(vec![source], cwd, moving);
+                }
+            }
+        }
+        if dropping && let Some(paths) = self.drag.take() {
+            let copy = ctx.input.modifiers.command;
+            self.press = None;
+            self.transfer(paths, target, !copy);
         }
     }
 
@@ -2029,6 +2101,9 @@ impl Finder {
             if ui.add(MenuItem::new(tr.tr("Afficher l'inspecteur")).shortcut("Ctrl Maj I")).clicked() {
                 action = 6;
             }
+            if ui.add(MenuItem::new(tr.tr("Double vue")).shortcut("Ctrl Maj D")).clicked() {
+                action = 7;
+            }
             ui.separator();
             for (i, key) in ["Nom", "Date de modification", "Taille", "Type"].iter().enumerate() {
                 if ui.add(MenuItem::new(tr.tr(key)).checked(sort_col == i)).clicked() {
@@ -2054,6 +2129,12 @@ impl Finder {
             1 => self.new_tab(),
             3 => self.show_path_bar = !self.show_path_bar,
             6 => self.inspector = !self.inspector,
+            7 => {
+                self.pane = match self.pane {
+                    Some(_) => None,
+                    None => Some(Pane::new(if fs::is_virtual(&self.cwd) { self.places[0].path.clone() } else { self.cwd.clone() }, self.show_hidden)),
+                };
+            }
             4 => self.show_status_bar = !self.show_status_bar,
             5 => self.goto = Some(TextPrompt::new(self.cwd.to_string_lossy().to_string())),
             10..=13 => {
@@ -2125,6 +2206,12 @@ impl App for Finder {
         if self.inspector {
             f.content.max.x -= INSPECTOR_WIDTH;
         }
+        let pane_area = self.pane.is_some().then(|| {
+            let half = (f.content.width() * 0.45).round();
+            let area = Rect { min: vec2(f.content.max.x - half, 0.0), max: vec2(f.content.max.x, f.screen.max.y) };
+            f.content.max.x -= half;
+            area
+        });
         self.shortcuts(ctx);
         if self.view != self.last_view {
             self.last_view = self.view;
@@ -2150,6 +2237,9 @@ impl App for Finder {
         self.confirm_dialog(ctx);
         self.goto_dialog(ctx);
         self.info_dialog(ctx);
+        if let Some(area) = pane_area {
+            self.second_pane(ctx, area, &pal);
+        }
         self.drag_badge(ctx);
         self.job_panels(ctx, f);
         self.persist_settings();

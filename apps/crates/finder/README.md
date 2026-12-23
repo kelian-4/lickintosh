@@ -11,3 +11,7 @@ Raccourcis : Ctrl+T / Ctrl+W onglets, Ctrl+Maj+G aller au dossier, Ctrl+I inform
 Installation : `fish apps/install.fish`
 
 Limites connues : l'identifiant de fenêtre Wayland n'est pas configurable dans rust-glass 0.4.0.
+
+Autres fonctions : recherche dans les sous-dossiers, gros fichiers, doublons, étiquettes, inspecteur (Ctrl+Maj+I), double vue (Ctrl+Maj+D, Ctrl+Droite copie et Ctrl+Maj+Droite déplace vers l'autre volet), transferts en arrière-plan, état Git, terminal, connexion à un serveur (Ctrl+K), archives.
+
+Paquets utiles sur Arch : `glib2 gvfs gvfs-smb poppler ffmpeg git unzip xdg-utils udisks2`
