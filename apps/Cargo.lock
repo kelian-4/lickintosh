@@ -891,6 +891,7 @@ dependencies = [
  "lickintosh-ui",
  "png 0.17.16",
  "rust-glass",
+ "serde_json",
  "strata-core",
  "trash",
 ]

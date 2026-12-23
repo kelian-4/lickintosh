@@ -4,6 +4,7 @@ pub mod files;
 pub mod format;
 pub mod i18n;
 pub mod icons;
+pub mod prefs;
 pub mod theme;
 pub mod thumbs;
 

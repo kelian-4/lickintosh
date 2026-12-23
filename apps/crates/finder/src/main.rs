@@ -9,7 +9,7 @@ use std::path::PathBuf;
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut capture_path = None;
-    let mut view = 0;
+    let mut view = None;
     let mut script = String::new();
     let mut start = None;
     let mut i = 0;
@@ -25,12 +25,12 @@ fn main() -> Result<(), String> {
             }
             "--view" => {
                 i += 1;
-                view = match args.get(i).map(String::as_str) {
+                view = Some(match args.get(i).map(String::as_str) {
                     Some("list") => 1,
                     Some("columns") => 2,
                     Some("gallery") => 3,
                     _ => 0,
-                };
+                });
             }
             other => start = Some(PathBuf::from(other)),
         }

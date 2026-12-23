@@ -173,6 +173,7 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
 
 
 pub struct Finder {
+    saved: serde_json::Map<String, serde_json::Value>,
     tags: std::collections::HashMap<PathBuf, Vec<String>>,
     inspector: bool,
     scanner: Scanner,
@@ -235,9 +236,47 @@ fn entry_icon(icons: Option<&mut IconTheme>, ctx: &mut Context, e: &Entry, place
 }
 
 impl Finder {
-    pub fn with_options(start: Option<PathBuf>, view: usize) -> Self {
+    fn settings(&self) -> serde_json::Map<String, serde_json::Value> {
+        let mut m = serde_json::Map::new();
+        m.insert("view".into(), self.view.into());
+        m.insert("sort_column".into(), self.sort_col.into());
+        m.insert("sort_ascending".into(), self.sort_asc.into());
+        m.insert("hidden".into(), self.show_hidden.into());
+        m.insert("path_bar".into(), self.show_path_bar.into());
+        m.insert("status_bar".into(), self.show_status_bar.into());
+        m.insert("inspector".into(), self.inspector.into());
+        m
+    }
+
+    fn restore_settings(&mut self) {
+        let m = lickintosh_ui::prefs::load("finder");
+        let flag = |k: &str, d: bool| m.get(k).and_then(|v| v.as_bool()).unwrap_or(d);
+        let number = |k: &str, max: u64| m.get(k).and_then(|v| v.as_u64()).unwrap_or(0).min(max) as usize;
+        self.view = number("view", 3);
+        self.sort_col = number("sort_column", 3);
+        self.sort_asc = flag("sort_ascending", true);
+        self.show_hidden = flag("hidden", false);
+        self.show_path_bar = flag("path_bar", false);
+        self.show_status_bar = flag("status_bar", true);
+        self.inspector = flag("inspector", false);
+        self.saved = self.settings();
+        self.reload();
+    }
+
+    fn persist_settings(&mut self) {
+        let now = self.settings();
+        if now != self.saved {
+            let _ = lickintosh_ui::prefs::save("finder", &now);
+            self.saved = now;
+        }
+    }
+
+    pub fn with_options(start: Option<PathBuf>, view: Option<usize>) -> Self {
         let mut f = Self::new();
-        f.view = view;
+        f.restore_settings();
+        if let Some(v) = view {
+            f.view = v;
+        }
         if let Some(p) = start {
             f.navigate(p);
         }
@@ -249,6 +288,7 @@ impl Finder {
         let places = fs::all_places();
         let cwd = places[0].path.clone();
         let mut f = Self {
+            saved: serde_json::Map::new(),
             tags: std::collections::HashMap::new(),
             inspector: false,
             scanner: Scanner::default(),
@@ -1147,7 +1187,7 @@ impl Finder {
                                 let layout = ui.layout_text(&name, &TextStyle::new(12.0).wrap(CELL.x - 12.0));
                                 let res = ui.allocate_response(CELL, Sense::Drag);
                                 let is_sel = selected.contains(&e.path);
-                                let tex = if e.kind == Kind::Image { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                                let tex = if lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
                                 let thumb_a = if tex.is_some() { ui.ctx.animate_bool(Id::new(("fth", &e.path)), true, Tuning::SNAP) } else { 0.0 };
                                 let sel_a = ui.ctx.animate_bool(Id::new(("fsel", &e.path)), is_sel, Tuning::SNAP);
                                 let hov_a = ui.ctx.animate_bool(Id::new(("fhov", &e.path)), res.hovered && !is_sel, Tuning::SNAP);
@@ -1200,7 +1240,7 @@ impl Finder {
                         let kind_l = ui.layout_text(tr.tr(fs::kind_label(e.kind)), &TextStyle::new(12.0));
                         let res = ui.allocate_response(vec2(w, ROW_HEIGHT), Sense::Drag);
                         let is_sel = selected.contains(&e.path);
-                        let tex = if e.kind == Kind::Image { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                        let tex = if lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
                         let thumb_a = if tex.is_some() { ui.ctx.animate_bool(Id::new(("fth", &e.path)), true, Tuning::SNAP) } else { 0.0 };
                         let sel_a = ui.ctx.animate_bool(Id::new(("fsel", &e.path)), is_sel, Tuning::SNAP);
                         let hov_a = ui.ctx.animate_bool(Id::new(("fhov", &e.path)), res.hovered && !is_sel, Tuning::SNAP);
@@ -1405,7 +1445,7 @@ impl Finder {
             if let Some(e) = &preview_entry {
                 let x = f.content.min.x - shift + n as f32 * col_w;
                 let cx = x + col_w * 0.5;
-                let tex = if e.kind == Kind::Image { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                let tex = if lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
                 let name_l = ui.layout_text(&truncate(&e.name, 26), &TextStyle::new(14.0).weight(Weight::Semibold));
                 let meta_l = ui.layout_text(&format!("{} · {}", tr.tr(fs::kind_label(e.kind)), fs::format_size(e.size, tr.tr("o"))), &TextStyle::new(12.0));
                 let date_l = ui.layout_text(&fs::format_date(e.modified), &TextStyle::new(12.0));
@@ -1444,12 +1484,12 @@ impl Finder {
             self.select_only(cur);
         }
         let entry = self.entries[cur].clone();
-        if entry.kind == Kind::Image
+        if !entry.is_dir && lickintosh_ui::thumbs::supported(&entry.path)
             && let Some(t) = self.thumbs.as_mut()
         {
             t.open_preview(ctx, &entry.path);
         }
-        let preview = if entry.kind == Kind::Image { self.thumbs.as_ref().and_then(|t| t.preview()) } else { None };
+        let preview = if !entry.is_dir && lickintosh_ui::thumbs::supported(&entry.path) { self.thumbs.as_ref().and_then(|t| t.preview()) } else { None };
         let strip_h = 104.0;
         let area = rect(f.content.min.x + INSET, top, f.content.width() - 2.0 * INSET, f.screen.height() - top - strip_h - bars - 40.0);
         let strip_y = f.screen.height() - bars - strip_h;
@@ -1491,7 +1531,7 @@ impl Finder {
                 let e = &entries[idx];
                 let r = rect(x0 + k as f32 * cell, strip_y + 12.0, cell - 6.0, 78.0);
                 let res = ui.interact(Id::new(("gal", k)), r, Sense::Click);
-                let tex = if e.kind == Kind::Image { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
+                let tex = if lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
                 let small = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 60.0) } else { None };
                 let mut p = ui.painter();
                 if idx == cur {
@@ -1527,7 +1567,7 @@ impl Finder {
         let tr = self.i18n.clone();
         let area = rect(f.content.max.x, TOOLBAR_HEIGHT + 2.0 * INSET, INSPECTOR_WIDTH - INSET, f.screen.height() - TOOLBAR_HEIGHT - 3.0 * INSET);
         let entry = self.current_entry();
-        let tex = entry.as_ref().filter(|e| e.kind == Kind::Image).and_then(|e| self.thumbs.as_mut().and_then(|t| t.get(&e.path)));
+        let tex = entry.as_ref().filter(|e| !e.is_dir && lickintosh_ui::thumbs::supported(&e.path)).and_then(|e| self.thumbs.as_mut().and_then(|t| t.get(&e.path)));
         let glyph = match &entry {
             Some(e) if tex.is_none() => entry_icon(self.icons.as_mut(), ctx, e, &self.places, 120.0),
             _ => None,
@@ -1621,7 +1661,7 @@ impl Finder {
         if self.quick && self.quick_path.as_ref() != Some(&entry.path) {
             self.quick_path = Some(entry.path.clone());
             self.quick_text = None;
-            if entry.kind == Kind::Image {
+            if !entry.is_dir && lickintosh_ui::thumbs::supported(&entry.path) {
                 if let Some(t) = self.thumbs.as_mut() {
                     t.open_preview(ctx, &entry.path);
                 }
@@ -1963,5 +2003,6 @@ impl App for Finder {
         self.goto_dialog(ctx);
         self.info_dialog(ctx);
         self.drag_badge(ctx);
+        self.persist_settings();
     }
 }

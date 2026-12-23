@@ -118,24 +118,52 @@ fn cached_valid(path: &Path) -> Option<Pixels> {
     Some(to_pixels(img))
 }
 
+fn extension(path: &Path) -> String {
+    path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
+}
+
+pub fn supported(path: &Path) -> bool {
+    matches!(extension(path).as_str(), "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "pdf" | "mp4" | "mkv" | "webm" | "mov" | "avi")
+}
+
+fn decode(path: &Path, size: u32) -> Option<image::DynamicImage> {
+    let ext = extension(path);
+    let video = matches!(ext.as_str(), "mp4" | "mkv" | "webm" | "mov" | "avi");
+    if ext != "pdf" && !video {
+        if std::fs::metadata(path).ok()?.len() > MAX_FILE {
+            return None;
+        }
+        return image::open(path).ok();
+    }
+    let stem = std::env::temp_dir().join(format!("lickintosh-thumb-{:x}-{size}-{}", md5::compute(encode_uri(path).as_bytes()), std::process::id()));
+    let output = stem.with_extension("png");
+    let mut command = if video {
+        let mut c = std::process::Command::new("ffmpeg");
+        c.args(["-v", "quiet", "-y", "-i"]).arg(path).args(["-frames:v", "1", "-vf", &format!("thumbnail,scale={size}:-2")]).arg(&output);
+        c
+    } else {
+        let mut c = std::process::Command::new("pdftoppm");
+        c.args(["-png", "-f", "1", "-l", "1", "-singlefile", "-scale-to", &size.to_string()]).arg(path).arg(&stem);
+        c
+    };
+    let ok = command.stdin(std::process::Stdio::null()).status().map(|s| s.success()).unwrap_or(false);
+    let img = if ok { image::open(&output).ok() } else { None };
+    let _ = std::fs::remove_file(&output);
+    img
+}
+
 fn make_thumb(path: &Path) -> Option<Pixels> {
     if let Some(p) = cached_valid(path) {
         return Some(p);
     }
-    if std::fs::metadata(path).ok()?.len() > MAX_FILE {
-        return None;
-    }
-    let img = image::open(path).ok()?;
+    let img = decode(path, 512)?;
     let thumb = img.thumbnail(THUMB_SIZE, THUMB_SIZE).to_rgba8();
     save_cache(path, &thumb);
     Some(to_pixels(image::DynamicImage::ImageRgba8(thumb)))
 }
 
 fn make_preview(path: &Path) -> Option<Pixels> {
-    if std::fs::metadata(path).ok()?.len() > MAX_FILE {
-        return None;
-    }
-    let img = image::open(path).ok()?;
+    let img = decode(path, PREVIEW_SIZE)?;
     Some(to_pixels(img.thumbnail(PREVIEW_SIZE, PREVIEW_SIZE)))
 }
 

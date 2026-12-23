@@ -10,6 +10,7 @@ repository.workspace = true
 rust-glass.workspace = true
 lickintosh-ui = { path = "../lickintosh-ui" }
 strata-core = { path = "../strata-core" }
+serde_json = { workspace = true }
 trash = "5"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 png = "0.17"
