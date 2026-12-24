@@ -8,6 +8,7 @@ pub struct Progress {
     pub total: AtomicU64,
     pub done: AtomicU64,
     pub cancelled: AtomicBool,
+    pub paused: AtomicBool,
     pub finished: AtomicBool,
 }
 
@@ -48,6 +49,29 @@ fn size_of(path: &Path) -> u64 {
     }
 }
 
+fn wait_while_paused(progress: &Progress) {
+    while progress.paused.load(Ordering::Relaxed) && !progress.cancelled.load(Ordering::Relaxed) {
+        std::thread::sleep(std::time::Duration::from_millis(80));
+    }
+}
+
+fn copy_attributes(src: &Path, dst: &Path) {
+    let Ok(names) = xattr::list(src) else { return };
+    for name in names {
+        if let Ok(Some(value)) = xattr::get(src, &name) {
+            let _ = xattr::set(dst, &name, &value);
+        }
+    }
+}
+
+fn copy_times(meta: &std::fs::Metadata, dst: &Path) {
+    let Ok(modified) = meta.modified() else { return };
+    let times = std::fs::FileTimes::new().set_modified(modified);
+    if let Ok(file) = std::fs::File::open(dst) {
+        let _ = file.set_times(times);
+    }
+}
+
 fn copy_tree(src: &Path, dst: &Path, progress: &Progress) -> std::io::Result<()> {
     if progress.cancelled.load(Ordering::Relaxed) {
         return Err(std::io::Error::other("cancelled"));
@@ -62,12 +86,15 @@ fn copy_tree(src: &Path, dst: &Path, progress: &Progress) -> std::io::Result<()>
             let item = item?;
             copy_tree(&item.path(), &dst.join(item.file_name()), progress)?;
         }
+        copy_attributes(src, dst);
         std::fs::set_permissions(dst, meta.permissions())?;
+        copy_times(&meta, dst);
     } else if meta.is_file() {
         let mut input = std::fs::File::open(src)?;
         let mut output = std::fs::OpenOptions::new().write(true).create_new(true).open(dst)?;
         let mut buffer = vec![0u8; 1 << 20];
         loop {
+            wait_while_paused(progress);
             if progress.cancelled.load(Ordering::Relaxed) {
                 return Err(std::io::Error::other("cancelled"));
             }
@@ -78,7 +105,10 @@ fn copy_tree(src: &Path, dst: &Path, progress: &Progress) -> std::io::Result<()>
             output.write_all(&buffer[..n])?;
             progress.done.fetch_add(n as u64, Ordering::Relaxed);
         }
-        output.set_permissions(meta.permissions())?;
+        drop(output);
+        copy_attributes(src, dst);
+        copy_times(&meta, dst);
+        std::fs::set_permissions(dst, meta.permissions())?;
     } else {
         return Err(std::io::Error::other("unsupported file type"));
     }
@@ -162,6 +192,19 @@ mod tests {
         let out = run(&[d.join("src")], &d.join("src/inner"), false, "copie", &Arc::new(Progress::default()));
         assert!(out.created.is_empty());
         assert_eq!(out.errors, vec!["src"]);
+    }
+
+    #[test]
+    fn keeps_modification_time_and_tags() {
+        let d = scratch("meta");
+        let file = d.join("src/inner/f");
+        crate::tags::toggle(&file, "Rouge").unwrap();
+        let old = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
+        std::fs::File::open(&file).unwrap().set_times(std::fs::FileTimes::new().set_modified(old)).unwrap();
+        run(std::slice::from_ref(&file), &d.join("dst"), false, "copie", &Arc::new(Progress::default()));
+        let copy = d.join("dst/f");
+        assert_eq!(std::fs::metadata(&copy).unwrap().modified().unwrap(), old);
+        assert_eq!(crate::tags::read(&copy), vec!["Rouge"]);
     }
 
     #[test]

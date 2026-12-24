@@ -69,22 +69,18 @@ pub fn window_action(ctx: &mut Context, index: usize) {
     }
 }
 
-pub fn sidebar(ctx: &mut Context, id: &'static str, rect: Rect, f: impl FnOnce(&mut Ui)) {
-    Panel::new(id, rect).corner(Corner::Radius(SIDEBAR_RADIUS)).padding(10.0).show(ctx, f);
+pub fn sidebar(ctx: &mut Context, id: &'static str, area: Rect, f: impl FnOnce(&mut Ui)) {
+    let dark = ctx.theme.dark;
+    let fill = crate::theme::palette(dark).sidebar;
+    region(ctx, id, area, |ui| {
+        let edge = if dark { Color::white(0.08) } else { Color::black(0.08) };
+        let mut p = ui.painter();
+        p.fill(area, Corner::Radius(SIDEBAR_RADIUS), fill);
+        p.stroke(area, Corner::Radius(SIDEBAR_RADIUS), 1.0, edge);
+        ui.in_rect(Id::new((id, "inner")), area.shrink(10.0), f);
+    });
 }
 
 pub fn toolbar_group(ctx: &mut Context, id: &'static str, rect: Rect, f: impl FnOnce(&mut Ui)) {
     Panel::new(id, rect).corner(Corner::Capsule).padding(0.0).show(ctx, f);
-}
-
-pub fn edge_fade(ctx: &mut Context, id: &'static str, area: Rect, color: Color) {
-    region(ctx, id, area, |ui| {
-        let steps = 14;
-        let h = area.height() / steps as f32;
-        for i in 0..steps {
-            let t = i as f32 / steps as f32;
-            let r = rect(area.min.x, area.min.y + h * i as f32, area.width(), h + 1.0);
-            ui.painter().fill(r, 0.0, color.alpha(0.97 * (1.0 - t).powf(1.6)));
-        }
-    });
 }

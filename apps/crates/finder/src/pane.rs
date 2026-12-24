@@ -66,6 +66,7 @@ impl Pane {
             }
             let list = Rect { min: vec2(area.min.x + 4.0, top + 34.0), max: area.max };
             ui.in_rect(Id::new("pane-list"), list, |ui| {
+                ui.spacing = 0.0;
                 ScrollArea::new().id("pane-scroll").show_rows(ui, 28.0, self.entries.len(), |ui, range| {
                     ui.spacing = 0.0;
                     for i in range {

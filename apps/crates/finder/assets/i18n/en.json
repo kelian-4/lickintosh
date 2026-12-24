@@ -98,5 +98,11 @@
   "Ouvrir un terminal ici": "Open Terminal Here",
   "Double vue": "Dual Pane",
   "← Copier": "← Copy",
-  "← Déplacer": "← Move"
+  "← Déplacer": "← Move",
+  "élément(s) portent déjà le même nom dans la destination.": "item(s) already exist in the destination.",
+  "Ignorer": "Skip",
+  "Remplacer": "Replace",
+  "Garder les deux": "Keep Both",
+  "Conflit": "Conflict",
+  "Impossible de mettre l'ancien fichier à la corbeille": "Could not move the old file to the trash"
 }

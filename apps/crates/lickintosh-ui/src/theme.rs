@@ -54,6 +54,7 @@ impl ThemeWatcher {
 
 pub struct Palette {
     pub window: Color,
+    pub sidebar: Color,
     pub accent: Color,
     pub folder: Color,
     pub selection: Color,
@@ -70,6 +71,7 @@ pub fn palette(dark: bool) -> Palette {
     if dark {
         Palette {
             window: Color::hex(0x1E1E1E),
+            sidebar: Color::hex(0x262626),
             accent: Color::hex(0x0A84FF),
             folder: Color::hex(0x4BA3F5),
             selection: Color::hex(0x0A84FF).alpha(0.35),
@@ -78,6 +80,7 @@ pub fn palette(dark: bool) -> Palette {
     } else {
         Palette {
             window: Color::hex(0xFFFFFF),
+            sidebar: Color::hex(0xF6F6F6),
             accent: Color::hex(0x007AFF),
             folder: Color::hex(0x5AB0F7),
             selection: Color::hex(0x007AFF).alpha(0.22),

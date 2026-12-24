@@ -379,7 +379,7 @@ pub fn sidebar_list(ui: &mut Ui, selected: Option<usize>, items: &[SidebarItem],
     let mut out = SidebarOut::default();
     let w = ui.available_width();
     let old = ui.spacing;
-    ui.spacing = 2.0;
+    ui.spacing = 0.0;
     let mut rects: Vec<Rect> = Vec::with_capacity(items.len());
     for item in items {
         match item {
@@ -387,7 +387,7 @@ pub fn sidebar_list(ui: &mut Ui, selected: Option<usize>, items: &[SidebarItem],
                 ui.space(8.0);
                 rects.push(ui.allocate(vec2(w, 22.0)));
             }
-            SidebarItem::Row { .. } => rects.push(ui.allocate(vec2(w, 36.0))),
+            SidebarItem::Row { .. } => rects.push(ui.allocate(vec2(w, 28.0))),
         }
     }
     let accent = ui.ctx.theme.accent;
@@ -399,34 +399,34 @@ pub fn sidebar_list(ui: &mut Ui, selected: Option<usize>, items: &[SidebarItem],
         let hl_id = Id::new("sidebar-highlight");
         let y = animate_pos(ui.ctx, hl_id, vec2(sel.min.y, sel.height()), Tuning::PRESS);
         let hl = rect(sel.min.x, y.x, sel.width(), y.y);
-        ui.painter().fill(hl, Corner::Capsule, strong);
+        ui.painter().fill(hl, Corner::Radius(8.0), strong);
     }
     for (i, (item, r)) in items.iter().zip(rects.iter()).enumerate() {
         match item {
             SidebarItem::Header(text) => {
-                let layout = ui.layout_text(text, &TextStyle::new(12.0).weight(Weight::Semibold));
+                let layout = ui.layout_text(text, &TextStyle::new(11.0).weight(Weight::Semibold));
                 ui.painter().text(vec2(r.min.x + 10.0, r.center().y - layout.size.y * 0.5), &layout, hint_color);
             }
             SidebarItem::Row { icon, label, ejectable } => {
                 let res = ui.interact(Id::new(("sidebar-row", i)), *r, Sense::Press);
-                let eject_rect = rect(r.max.x - 32.0, r.min.y + 6.0, 24.0, 24.0);
+                let eject_rect = rect(r.max.x - 28.0, r.min.y + 4.0, 20.0, 20.0);
                 let eject = if *ejectable { Some(ui.interact(Id::new(("eject", i)), eject_rect, Sense::Click)) } else { None };
                 let on = selected == Some(i);
                 let hover = ui.ctx.animate_bool(Id::new(("sidebar-hover", i)), res.hovered && !on, Tuning::SNAP);
                 let tint = ui.ctx.animate_bool(Id::new(("sidebar-tint", i)), on, Tuning::SNAP);
-                let layout = ui.layout_text(label, &TextStyle::new(body).weight(if on { Weight::Semibold } else { Weight::Medium }));
+                let layout = ui.layout_text(label, &TextStyle::new(body));
                 let pointer_in = ui.ctx.input.pointer.map(|p| r.contains(p)).unwrap_or(false);
                 let icon_color = text_color.lerp(accent, tint);
                 let mut p = ui.painter();
                 if hover > 0.01 {
-                    p.fill(*r, Corner::Capsule, fade(soft, hover));
+                    p.fill(*r, Corner::Radius(8.0), fade(soft, hover));
                 }
                 match icon {
-                    SidebarIcon::Dot(c) => p.fill(Rect::from_center_size(vec2(r.min.x + 22.0, r.center().y), vec2(11.0, 11.0)), Corner::Radius(5.5), *c),
-                    SidebarIcon::Builtin(i) => p.icon(vec2(r.min.x + 22.0, r.center().y), 17.0, *i, icon_color),
-                    SidebarIcon::Texture(t) => p.image(Rect::from_center_size(vec2(r.min.x + 22.0, r.center().y), vec2(18.0, 18.0)), 0.0, t.id, rect(0.0, 0.0, 1.0, 1.0), icon_color),
+                    SidebarIcon::Dot(c) => p.fill(Rect::from_center_size(vec2(r.min.x + 17.0, r.center().y), vec2(10.0, 10.0)), Corner::Radius(5.0), *c),
+                    SidebarIcon::Builtin(i) => p.icon(vec2(r.min.x + 17.0, r.center().y), 14.0, *i, icon_color),
+                    SidebarIcon::Texture(t) => p.image(Rect::from_center_size(vec2(r.min.x + 17.0, r.center().y), vec2(16.0, 16.0)), 0.0, t.id, rect(0.0, 0.0, 1.0, 1.0), icon_color),
                 }
-                p.text(vec2(r.min.x + 42.0, r.center().y - layout.size.y * 0.5), &layout, text_color);
+                p.text(vec2(r.min.x + 32.0, r.center().y - layout.size.y * 0.5), &layout, text_color);
                 if let Some(e) = &eject {
                     let c = eject_rect.center();
                     p.icon(vec2(c.x, c.y - 2.0), 11.0, Icon::ChevronUp, hint_color);
@@ -547,21 +547,40 @@ pub fn breadcrumb_capsule(ctx: &mut Context, id: &'static str, area: Rect, segme
     clicked
 }
 
-pub fn progress_panel(ctx: &mut Context, id: &'static str, area: Rect, label: &str, fraction: f32) -> bool {
-    let mut cancel = false;
+pub enum ProgressAction {
+    None,
+    Toggle,
+    Cancel,
+}
+
+pub fn progress_panel(ctx: &mut Context, id: &'static str, area: Rect, label: &str, fraction: f32, paused: bool) -> ProgressAction {
+    let mut action = ProgressAction::None;
     Panel::new(id, area).corner(Corner::Radius(16.0)).padding(0.0).order(Order::Popup).show(ctx, |ui| {
         let text = ui.surface.text_color();
         let accent = ui.ctx.theme.accent;
-        let layout = ui.layout_text(&truncate(label, 34), &TextStyle::new(12.0));
+        let layout = ui.layout_text(&truncate(label, 28), &TextStyle::new(12.0));
         let close = rect(area.max.x - 34.0, area.center().y - 12.0, 24.0, 24.0);
-        let res = ui.interact(Id::new((id, "cancel")), close, Sense::Click);
+        let toggle = rect(area.max.x - 62.0, area.center().y - 12.0, 24.0, 24.0);
+        let cancel = ui.interact(Id::new((id, "cancel")), close, Sense::Click);
+        let pause = ui.interact(Id::new((id, "pause")), toggle, Sense::Click);
         let mut p = ui.painter();
         p.text(vec2(area.min.x + 14.0, area.min.y + 10.0), &layout, text);
-        let track = rect(area.min.x + 14.0, area.max.y - 16.0, area.width() - 60.0, 6.0);
+        let track = rect(area.min.x + 14.0, area.max.y - 16.0, area.width() - 88.0, 6.0);
         p.fill(track, Corner::Radius(3.0), Color::black(0.12));
         p.fill(rect(track.min.x, track.min.y, track.width() * fraction.clamp(0.0, 1.0), 6.0), Corner::Radius(3.0), accent);
+        let c = toggle.center();
+        if paused {
+            p.icon(c, 12.0, Icon::Play, text.alpha(0.7));
+        } else {
+            p.fill(rect(c.x - 4.5, c.y - 5.0, 3.0, 10.0), Corner::Radius(1.0), text.alpha(0.6));
+            p.fill(rect(c.x + 1.5, c.y - 5.0, 3.0, 10.0), Corner::Radius(1.0), text.alpha(0.6));
+        }
         p.icon(close.center(), 11.0, Icon::Close, text.alpha(0.6));
-        cancel = res.clicked();
+        if cancel.clicked() {
+            action = ProgressAction::Cancel;
+        } else if pause.clicked() {
+            action = ProgressAction::Toggle;
+        }
     });
-    cancel
+    action
 }

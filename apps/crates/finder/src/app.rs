@@ -21,8 +21,8 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-const CELL: Vec2 = Vec2 { x: 148.0, y: 172.0 };
-const ROW_HEIGHT: f32 = 30.0;
+const CELL: Vec2 = Vec2 { x: 124.0, y: 134.0 };
+const ROW_HEIGHT: f32 = 26.0;
 const HEADER_HEIGHT: f32 = 24.0;
 const INSPECTOR_WIDTH: f32 = 264.0;
 
@@ -189,6 +189,7 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
 
 
 pub struct Finder {
+    conflict: Option<(Vec<PathBuf>, PathBuf, bool, usize)>,
     pane: Option<Pane>,
     transfers: Vec<Transfer>,
     repo: Option<RepoState>,
@@ -312,6 +313,7 @@ impl Finder {
         let places = fs::all_places();
         let cwd = places[0].path.clone();
         let mut f = Self {
+            conflict: None,
             pane: None,
             transfers: Vec::new(),
             repo: None,
@@ -1123,7 +1125,7 @@ impl Finder {
         let open_with = &self.open_with.1;
         self.drop_hover = None;
         let bars = self.bars_height();
-        let bottom = 12.0;
+        let bottom = 0.0;
         let tab_h = self.tab_height();
         let dragging = self.drag.clone();
         let entries = &self.entries;
@@ -1148,10 +1150,10 @@ impl Finder {
         let gap = 4.0;
         let width = f.content.width() - 2.0 * INSET - 16.0;
         let cols = (((width + gap) / (CELL.x + gap)) as usize).max(1);
-        let base_top = TOOLBAR_HEIGHT + 2.0 * INSET + tab_h;
-        let top = if view == 0 { base_top } else { base_top + HEADER_HEIGHT };
+        let top = 0.0;
         let mut page_rect = f.content.shrink2(vec2(INSET, 0.0));
         page_rect.max.y -= bars;
+        page_rect.min.y = TOOLBAR_HEIGHT + 2.0 * INSET + tab_h + if view == 1 { HEADER_HEIGHT } else { 0.0 };
         region(ctx, "page", page_rect, |ui| {
             let bg = ui.interact(Id::new("page-bg"), page_rect, Sense::Click);
             if bg.clicked() {
@@ -1175,7 +1177,7 @@ impl Finder {
                 });
                 return;
             }
-            let area_h = f.screen.height() - top - bottom;
+            let area_h = page_rect.height() - top - bottom;
             if let Some(pos) = reveal {
                 let (row, rh) = if view == 0 { (pos / cols, CELL.y) } else { (pos, ROW_HEIGHT) };
                 let id = if view == 0 { "files" } else { "list" };
@@ -1232,6 +1234,7 @@ impl Finder {
             };
             if view == 0 {
                 let rows = visible.len().div_ceil(cols);
+                ui.spacing = 0.0;
                 ScrollArea::new().id("files").insets(top, bottom).show_rows(ui, CELL.y, rows, |ui, range| {
                     ui.spacing = 0.0;
                     for r in range {
@@ -1251,7 +1254,7 @@ impl Finder {
                                 });
                                 let detail_l = ui.layout_text(detail, &TextStyle::new(11.0));
                                 let marks = tags.entry(e.path.clone()).or_insert_with(|| strata_core::tags::read(&e.path));
-                                let name = truncate(&e.name, 34);
+                                let name = truncate(&e.name, 18);
                                 let layout = ui.layout_text(&name, &TextStyle::new(12.0).wrap(CELL.x - 12.0));
                                 let res = ui.allocate_response(CELL, Sense::Drag);
                                 let is_sel = selected.contains(&e.path);
@@ -1259,27 +1262,27 @@ impl Finder {
                                 let thumb_a = if tex.is_some() { ui.ctx.animate_bool(Id::new(("fth", &e.path)), true, Tuning::SNAP) } else { 0.0 };
                                 let sel_a = ui.ctx.animate_bool(Id::new(("fsel", &e.path)), is_sel, Tuning::SNAP);
                                 let hov_a = ui.ctx.animate_bool(Id::new(("fhov", &e.path)), res.hovered && !is_sel, Tuning::SNAP);
-                                let glyph = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 100.0) } else { None };
+                                let glyph = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 72.0) } else { None };
                                 let mut p = ui.painter();
                                 let body = res.rect.shrink(2.0);
-                                let icon_center = vec2(res.rect.center().x, res.rect.min.y + 60.0);
-                                let label = Rect { min: vec2(res.rect.min.x + 6.0, res.rect.min.y + 118.0), max: vec2(res.rect.max.x - 6.0, res.rect.min.y + 150.0) };
+                                let icon_center = vec2(res.rect.center().x, res.rect.min.y + 47.0);
+                                let label = Rect { min: vec2(res.rect.min.x + 4.0, res.rect.min.y + 92.0), max: vec2(res.rect.max.x - 4.0, res.rect.min.y + 110.0) };
                                 if Some(idx) == hover_prev {
                                     p.fill(body, Corner::Radius(12.0), pal.accent.alpha(0.3));
                                     p.stroke(body, Corner::Radius(12.0), 2.0, pal.accent);
                                 }
                                 if hov_a > 0.01 {
-                                    p.fill(Rect::from_center_size(icon_center, vec2(112.0, 112.0)), Corner::Radius(12.0), Color::black(0.05 * hov_a));
+                                    p.fill(Rect::from_center_size(icon_center, vec2(82.0, 82.0)), Corner::Radius(12.0), Color::black(0.05 * hov_a));
                                 }
                                 if sel_a > 0.01 {
-                                    p.fill(Rect::from_center_size(icon_center, vec2(112.0, 112.0)), Corner::Radius(12.0), components::fade(Color::black(0.12), sel_a));
+                                    p.fill(Rect::from_center_size(icon_center, vec2(82.0, 82.0)), Corner::Radius(12.0), components::fade(Color::black(0.12), sel_a));
                                     let pill = Rect::from_center_size(label.center(), layout.size + vec2(12.0, 4.0));
                                     p.fill(pill, Corner::Radius(8.0), components::fade(pal.accent, sel_a));
                                 }
                                 match (tex, glyph) {
-                                    (Some(t), _) => draw_thumb(&mut p, icon_center, 100.0, t, thumb_a),
-                                    (None, Some(g)) => draw_texture(&mut p, icon_center, 100.0, g),
-                                    _ => draw_glyph(&mut p, icon_center, 88.0, e.kind, pal),
+                                    (Some(t), _) => draw_thumb(&mut p, icon_center, 72.0, t, thumb_a),
+                                    (None, Some(g)) => draw_texture(&mut p, icon_center, 72.0, g),
+                                    _ => draw_glyph(&mut p, icon_center, 64.0, e.kind, pal),
                                 }
                                 let label_color = pal.text().lerp(Color::white(1.0), sel_a);
                                 p.text_centered(label, &layout, label_color, 1.0);
@@ -1287,7 +1290,7 @@ impl Finder {
                                     let dot = rect(label.center().x - layout.size.x * 0.5 - 16.0 - 7.0 * k as f32, label.center().y - 5.0, 10.0, 10.0);
                                     p.fill(dot, Corner::Radius(5.0), Color::hex(*color));
                                 }
-                                p.text_centered(rect(res.rect.min.x, res.rect.min.y + 150.0, res.rect.width(), 16.0), &detail_l, pal.text_secondary, 1.0);
+                                p.text_centered(rect(res.rect.min.x, res.rect.min.y + 111.0, res.rect.width(), 16.0), &detail_l, pal.text_secondary, 1.0);
                                 if let Some(code) = changes.and_then(|c| c.get(&e.name)) {
                                     let color = if *code == '?' { Color::hex(0x32D74B) } else { Color::hex(0xFF9F0A) };
                                     p.fill(rect(res.rect.max.x - 30.0, res.rect.min.y + 8.0, 12.0, 12.0), Corner::Radius(6.0), color);
@@ -1298,6 +1301,7 @@ impl Finder {
                     }
                 });
             } else {
+                ui.spacing = 0.0;
                 ScrollArea::new().id("list").insets(top, bottom).show_rows(ui, ROW_HEIGHT, visible.len(), |ui, range| {
                     ui.spacing = 0.0;
                     for i in range {
@@ -1319,9 +1323,6 @@ impl Finder {
                         let glyph = if tex.is_none() { entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 22.0) } else { None };
                         let mut p = ui.painter();
                         let body = res.rect.shrink2(vec2(0.0, 1.0));
-                        if i % 2 == 1 {
-                            p.fill(body, Corner::Radius(8.0), Color::black(0.025));
-                        }
                         if hov_a > 0.01 {
                             p.fill(body, Corner::Radius(8.0), Color::black(0.05 * hov_a));
                         }
@@ -1461,19 +1462,20 @@ impl Finder {
         let mut icons = self.icons.as_mut();
         let places = &self.places;
         let col_h = f.screen.height() - bars;
-        let col_area = Rect { min: f.content.min, max: vec2(f.content.max.x, f.content.max.y - bars) };
+        let col_area = Rect { min: vec2(f.content.min.x, top), max: vec2(f.content.max.x, f.content.max.y - bars) };
         region(ctx, "columns", col_area, |ui| {
             for (ci, col) in columns.iter().enumerate() {
                 let x = f.content.min.x - shift + ci as f32 * col_w;
-                let area = rect(x, 0.0, col_w, col_h);
+                let area = rect(x, top, col_w, col_h - top);
                 ui.in_rect(Id::new(("col", ci)), area, |ui| {
-                    ScrollArea::new().id("col-scroll").insets(top, 10.0).show_rows(ui, 28.0, col.entries.len(), |ui, range| {
+                    ui.spacing = 0.0;
+                    ScrollArea::new().id("col-scroll").insets(0.0, 10.0).show_rows(ui, 24.0, col.entries.len(), |ui, range| {
                         ui.spacing = 0.0;
                         for i in range {
                             let e = &col.entries[i];
                             let name = truncate(&e.name, 24);
                             let layout = ui.layout_text(&name, &TextStyle::new(13.0));
-                            let res = ui.allocate_response(vec2(col_w - 12.0, 28.0), Sense::Click);
+                            let res = ui.allocate_response(vec2(col_w - 12.0, 24.0), Sense::Click);
                             let glyph = entry_icon(icons.as_deref_mut(), ui.ctx, e, places, 20.0);
                             let selected = col.sel == Some(i);
                             let hot = selected && ci == active;
@@ -1503,7 +1505,7 @@ impl Finder {
                         }
                     });
                 });
-                ui.painter().line(vec2(x + col_w, 0.0), vec2(x + col_w, col_h), 1.0, Color::black(0.08));
+                ui.painter().line(vec2(x + col_w, top), vec2(x + col_w, col_h), 1.0, Color::black(0.08));
             }
             if let Some(e) = &preview_entry {
                 let x = f.content.min.x - shift + n as f32 * col_w;
@@ -1674,6 +1676,47 @@ impl Finder {
     }
 
     fn transfer(&mut self, sources: Vec<PathBuf>, target: PathBuf, moving: bool) {
+        let clashes = sources
+            .iter()
+            .filter(|s| s.parent() != Some(target.as_path()))
+            .filter(|s| s.file_name().map(|n| target.join(n).symlink_metadata().is_ok()).unwrap_or(false))
+            .count();
+        if clashes > 0 {
+            self.conflict = Some((sources, target, moving, clashes));
+            return;
+        }
+        self.start_transfer(sources, target, moving);
+    }
+
+    fn conflict_dialog(&mut self, ctx: &mut Context) {
+        let Some((sources, target, moving, clashes)) = self.conflict.take() else { return };
+        let tr = self.i18n.clone();
+        let mut open = true;
+        let message = format!("{clashes} {}", tr.tr("élément(s) portent déjà le même nom dans la destination."));
+        let buttons = [tr.tr("Annuler"), tr.tr("Ignorer"), tr.tr("Remplacer"), tr.tr("Garder les deux")];
+        let picked = alert(ctx, Id::new("conflict"), &mut open, tr.tr("Conflit"), &message, &buttons);
+        let exists = |s: &PathBuf| s.parent() != Some(target.as_path()) && s.file_name().map(|n| target.join(n).symlink_metadata().is_ok()).unwrap_or(false);
+        match picked {
+            Some(1) => {
+                let rest = sources.iter().filter(|s| !exists(s)).cloned().collect();
+                self.start_transfer(rest, target, moving);
+            }
+            Some(2) => {
+                let failed = sources.iter().filter(|s| exists(s)).filter_map(|s| s.file_name()).any(|n| trash::delete(target.join(n)).is_err());
+                if failed {
+                    self.notice = Some(tr.tr("Impossible de mettre l'ancien fichier à la corbeille").to_string());
+                } else {
+                    self.start_transfer(sources, target, moving);
+                }
+            }
+            Some(3) => self.start_transfer(sources, target, moving),
+            Some(_) => {}
+            None if open => self.conflict = Some((sources, target, moving, clashes)),
+            None => {}
+        }
+    }
+
+    fn start_transfer(&mut self, sources: Vec<PathBuf>, target: PathBuf, moving: bool) {
         let suffix = self.i18n.tr("copie").to_string();
         self.transfers.push(Transfer::start(sources, target, moving, suffix, self.waker.clone()));
     }
@@ -1727,8 +1770,11 @@ impl Finder {
         let x = f.screen.max.x - 292.0;
         for (i, t) in self.transfers.iter().enumerate().take(4) {
             let id = ["transfer-0", "transfer-1", "transfer-2", "transfer-3"][i];
-            if components::progress_panel(ctx, id, rect(x, y, 280.0, 52.0), &t.label, t.progress.fraction()) {
-                t.progress.cancelled.store(true, std::sync::atomic::Ordering::Relaxed);
+            let paused = t.progress.paused.load(std::sync::atomic::Ordering::Relaxed);
+            match components::progress_panel(ctx, id, rect(x, y, 280.0, 52.0), &t.label, t.progress.fraction(), paused) {
+                components::ProgressAction::Cancel => t.progress.cancelled.store(true, std::sync::atomic::Ordering::Relaxed),
+                components::ProgressAction::Toggle => t.progress.paused.store(!paused, std::sync::atomic::Ordering::Relaxed),
+                components::ProgressAction::None => {}
             }
             y -= 60.0;
         }
@@ -2224,8 +2270,6 @@ impl App for Finder {
         } else {
             self.page(ctx, f, &pal);
         }
-        let fade = Rect { min: vec2(f.content.min.x, 0.0), max: vec2(f.screen.max.x, TOOLBAR_HEIGHT + 2.0 * INSET + 4.0) };
-        chrome::edge_fade(ctx, "edge-fade", fade, pal.window);
         self.inspector_panel(ctx, f, &pal);
         self.bottom_bars(ctx, f, &pal);
         self.tab_bar(ctx, f, &pal);
@@ -2240,6 +2284,7 @@ impl App for Finder {
         if let Some(area) = pane_area {
             self.second_pane(ctx, area, &pal);
         }
+        self.conflict_dialog(ctx);
         self.drag_badge(ctx);
         self.job_panels(ctx, f);
         self.persist_settings();
