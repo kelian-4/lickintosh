@@ -19,6 +19,7 @@ pub struct Place {
     pub label: String,
     pub translate: bool,
     pub ejectable: bool,
+    pub section: u8,
     pub symbolic: &'static [&'static str],
     pub path: PathBuf,
     pub icon: Icon,
@@ -54,7 +55,7 @@ pub fn read_dir(path: &Path, show_hidden: bool) -> Result<Vec<Entry>, String> {
     Ok(out)
 }
 
-fn home() -> PathBuf {
+pub fn home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/"))
 }
 
@@ -87,15 +88,15 @@ pub fn trash_files_dir() -> PathBuf {
 
 pub fn places() -> Vec<Place> {
     vec![
-        Place { label: "Dossier personnel".to_string(), translate: true, ejectable: false, symbolic: &["user-home"], path: home(), icon: Icon::Home },
-        Place { label: "Bureau".to_string(), translate: true, ejectable: false, symbolic: &["user-desktop", "folder-desktop"], path: user_dir("XDG_DESKTOP_DIR", "Desktop"), icon: Icon::Window },
-        Place { label: "Documents".to_string(), translate: true, ejectable: false, symbolic: &["folder-documents"], path: user_dir("XDG_DOCUMENTS_DIR", "Documents"), icon: Icon::Folder },
-        Place { label: "Téléchargements".to_string(), translate: true, ejectable: false, symbolic: &["folder-download", "folder-downloads"], path: user_dir("XDG_DOWNLOAD_DIR", "Downloads"), icon: Icon::Download },
-        Place { label: "Images".to_string(), translate: true, ejectable: false, symbolic: &["folder-pictures", "folder-images"], path: user_dir("XDG_PICTURES_DIR", "Pictures"), icon: Icon::Photo },
-        Place { label: "Musique".to_string(), translate: true, ejectable: false, symbolic: &["folder-music"], path: user_dir("XDG_MUSIC_DIR", "Music"), icon: Icon::Music },
-        Place { label: "Vidéos".to_string(), translate: true, ejectable: false, symbolic: &["folder-videos"], path: user_dir("XDG_VIDEOS_DIR", "Videos"), icon: Icon::Play },
-        Place { label: "Récents".to_string(), translate: true, ejectable: false, symbolic: &["document-open-recent", "folder-open-recent"], path: PathBuf::from(RECENT), icon: Icon::Calendar },
-        Place { label: "Corbeille".to_string(), translate: true, ejectable: false, symbolic: &["user-trash"], path: trash_files_dir(), icon: Icon::Trash },
+        Place { label: "Dossier personnel".to_string(), translate: true, ejectable: false, section: 0, symbolic: &["user-home"], path: home(), icon: Icon::Home },
+        Place { label: "Bureau".to_string(), translate: true, ejectable: false, section: 0, symbolic: &["user-desktop", "folder-desktop"], path: user_dir("XDG_DESKTOP_DIR", "Desktop"), icon: Icon::Window },
+        Place { label: "Documents".to_string(), translate: true, ejectable: false, section: 0, symbolic: &["folder-documents"], path: user_dir("XDG_DOCUMENTS_DIR", "Documents"), icon: Icon::Folder },
+        Place { label: "Téléchargements".to_string(), translate: true, ejectable: false, section: 0, symbolic: &["folder-download", "folder-downloads"], path: user_dir("XDG_DOWNLOAD_DIR", "Downloads"), icon: Icon::Download },
+        Place { label: "Images".to_string(), translate: true, ejectable: false, section: 0, symbolic: &["folder-pictures", "folder-images"], path: user_dir("XDG_PICTURES_DIR", "Pictures"), icon: Icon::Photo },
+        Place { label: "Musique".to_string(), translate: true, ejectable: false, section: 0, symbolic: &["folder-music"], path: user_dir("XDG_MUSIC_DIR", "Music"), icon: Icon::Music },
+        Place { label: "Vidéos".to_string(), translate: true, ejectable: false, section: 0, symbolic: &["folder-videos"], path: user_dir("XDG_VIDEOS_DIR", "Videos"), icon: Icon::Play },
+        Place { label: "Récents".to_string(), translate: true, ejectable: false, section: 0, symbolic: &["document-open-recent", "folder-open-recent"], path: PathBuf::from(RECENT), icon: Icon::Calendar },
+        Place { label: "Corbeille".to_string(), translate: true, ejectable: false, section: 0, symbolic: &["user-trash"], path: trash_files_dir(), icon: Icon::Trash },
     ]
 }
 
@@ -109,7 +110,7 @@ pub fn volumes() -> Vec<Place> {
             let path = PathBuf::from(&mount);
             let label = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| mount.clone());
             if !out.iter().any(|p| p.path == path) {
-                out.push(Place { label, translate: false, ejectable: true, symbolic: &["drive-removable-media", "drive-harddisk"], path, icon: Icon::Layers });
+                out.push(Place { label, translate: false, ejectable: true, section: 3, symbolic: &["drive-removable-media", "drive-harddisk"], path, icon: Icon::Layers });
             }
         }
     }
@@ -122,7 +123,7 @@ fn gvfs_mounts() -> Vec<Place> {
     rd.flatten()
         .map(|e| {
             let label = e.file_name().to_string_lossy().to_string();
-            Place { label, translate: false, ejectable: true, symbolic: &["folder-remote", "network-server"], path: e.path(), icon: Icon::Layers }
+            Place { label, translate: false, ejectable: true, section: 3, symbolic: &["folder-remote", "network-server"], path: e.path(), icon: Icon::Layers }
         })
         .collect()
 }
@@ -167,20 +168,35 @@ pub fn unpack_to_cache(archive: &Path) -> Option<PathBuf> {
     }
 }
 
+pub const FAVORITES: u8 = 0;
+pub const FREQUENT: u8 = 1;
+pub const INSIGHTS: u8 = 2;
+pub const LOCATIONS: u8 = 3;
+pub const TAGS: u8 = 4;
+pub const SERVERS: u8 = 5;
+
+fn place(label: &str, translate: bool, section: u8, symbolic: &'static [&'static str], path: PathBuf, icon: Icon) -> Place {
+    Place { label: label.to_string(), translate, ejectable: false, section, symbolic, path, icon }
+}
+
 pub fn all_places() -> Vec<Place> {
-    let mut places = places();
-    for (label, path, icon, symbolic) in [
-        ("Gros fichiers", LARGE, Icon::Layers, &["drive-harddisk"][..]),
-        ("Doublons", DUPLICATES, Icon::Copy, &["edit-copy"][..]),
-    ] {
-        places.push(Place { label: label.to_string(), translate: true, ejectable: false, symbolic, path: PathBuf::from(path), icon });
-    }
+    let mut all = places();
+    let trash = trash_files_dir();
+    all.retain(|p| p.path != trash && p.path != Path::new(RECENT));
+    all.insert(0, place("Récents", true, FAVORITES, &["document-open-recent", "folder-open-recent"], PathBuf::from(RECENT), Icon::Calendar));
+    all.push(place("Gros fichiers", true, INSIGHTS, &["drive-harddisk"], PathBuf::from(LARGE), Icon::Layers));
+    all.push(place("Doublons", true, INSIGHTS, &["edit-copy"], PathBuf::from(DUPLICATES), Icon::Copy));
+    all.push(place("Système de fichiers", true, LOCATIONS, &["drive-harddisk"], PathBuf::from("/"), Icon::Layers));
+    all.extend(volumes());
+    all.push(place("Corbeille", true, LOCATIONS, &["user-trash"], trash, Icon::Trash));
+    all.extend(gvfs_mounts().into_iter().map(|mut p| {
+        p.section = SERVERS;
+        p
+    }));
     for (name, _) in strata_core::tags::COLORS {
-        places.push(Place { label: name.to_string(), translate: true, ejectable: false, symbolic: &[], path: PathBuf::from(format!("{TAG}{name}")), icon: Icon::Star });
+        all.push(place(name, true, TAGS, &[], PathBuf::from(format!("{TAG}{name}")), Icon::Star));
     }
-    places.extend(volumes());
-    places.extend(gvfs_mounts());
-    places
+    all
 }
 
 pub const RECENT: &str = "recent:";

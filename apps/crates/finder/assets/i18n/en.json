@@ -114,5 +114,8 @@
   "Nouveau fichier": "New File",
   "Fichier sans titre.txt": "untitled.txt",
   "Supprimer": "Delete",
-  "élément(s) seront supprimés définitivement.": "item(s) will be permanently deleted."
+  "élément(s) seront supprimés définitivement.": "item(s) will be permanently deleted.",
+  "Fréquents": "Frequent",
+  "Serveurs": "Servers",
+  "Système de fichiers": "File System"
 }

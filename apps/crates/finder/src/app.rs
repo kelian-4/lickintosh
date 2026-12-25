@@ -21,7 +21,8 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-const CELL: Vec2 = Vec2 { x: 124.0, y: 134.0 };
+const CELL_MIN_WIDTH: f32 = 122.0;
+const CELL_HEIGHT: f32 = 152.0;
 const ROW_HEIGHT: f32 = 26.0;
 const HEADER_HEIGHT: f32 = 24.0;
 const INSPECTOR_WIDTH: f32 = 264.0;
@@ -218,6 +219,7 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
 
 
 pub struct Finder {
+    visits: std::collections::HashMap<PathBuf, u64>,
     favorites: Vec<PathBuf>,
     confirm_delete: bool,
     sidebar_visible: bool,
@@ -306,6 +308,7 @@ impl Finder {
         m.insert("path_bar".into(), self.show_path_bar.into());
         m.insert("status_bar".into(), self.show_status_bar.into());
         m.insert("inspector".into(), self.inspector.into());
+        m.insert("visits".into(), serde_json::Value::Object(self.visits.iter().map(|(p, n)| (p.to_string_lossy().to_string(), serde_json::Value::from(*n))).collect()));
         m.insert("favorites".into(), self.favorites.iter().map(|p| serde_json::Value::from(p.to_string_lossy().to_string())).collect());
         m
     }
@@ -321,6 +324,7 @@ impl Finder {
         self.show_path_bar = flag("path_bar", false);
         self.show_status_bar = flag("status_bar", true);
         self.inspector = flag("inspector", false);
+        self.visits = m.get("visits").and_then(|v| v.as_object()).map(|o| o.iter().filter_map(|(k, v)| Some((PathBuf::from(k), v.as_u64()?))).collect()).unwrap_or_default();
         self.favorites = m.get("favorites").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|v| v.as_str()).map(PathBuf::from).collect()).unwrap_or_default();
         self.refresh_places();
         self.saved = self.settings();
@@ -350,8 +354,9 @@ impl Finder {
     pub fn new() -> Self {
         let i18n = I18n::new().with(include_str!("../assets/i18n/fr.json"), include_str!("../assets/i18n/en.json"));
         let places = fs::all_places();
-        let cwd = places[0].path.clone();
+        let cwd = fs::home();
         let mut f = Self {
+            visits: std::collections::HashMap::new(),
             favorites: Vec::new(),
             confirm_delete: false,
             sidebar_visible: true,
@@ -381,7 +386,7 @@ impl Finder {
             watcher: None,
             dark: false,
             places,
-            place: 0,
+            place: 1,
             cwd: cwd.clone(),
             history: vec![cwd],
             position: 0,
@@ -689,7 +694,7 @@ impl Finder {
             self.cwd.to_str().and_then(|s| s.strip_prefix(fs::TAG)).map(|t| Job::Tag(t.to_string()))
         };
         if let Some(job) = job {
-            self.scanner.start(job, self.places[0].path.clone(), self.waker.clone());
+            self.scanner.start(job, fs::home(), self.waker.clone());
         }
     }
 
@@ -722,6 +727,9 @@ impl Finder {
             self.error = Some(self.i18n.tr("Impossible d'ouvrir ce dossier").to_string());
             return;
         }
+        if !fs::is_virtual(&path) {
+            *self.visits.entry(path.clone()).or_insert(0) += 1;
+        }
         self.history.truncate(self.position + 1);
         self.history.push(path.clone());
         self.position = self.history.len() - 1;
@@ -741,10 +749,32 @@ impl Finder {
     fn refresh_places(&mut self) {
         let current = self.places.get(self.place).map(|p| p.path.clone());
         let mut fresh = fs::all_places();
-        for p in self.favorites.iter().filter(|p| p.is_dir()) {
-            let label = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-            let at = fresh.iter().position(|x| x.ejectable || fs::is_virtual(&x.path)).unwrap_or(fresh.len());
-            fresh.insert(at, Place { label, translate: false, ejectable: false, symbolic: &["folder"], path: p.clone(), icon: Icon::Folder });
+        let folder_place = |path: &std::path::Path, section: u8| Place {
+            label: path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
+            translate: false,
+            ejectable: false,
+            section,
+            symbolic: &["folder"],
+            path: path.to_path_buf(),
+            icon: Icon::Folder,
+        };
+        let after_favorites = fresh.iter().position(|p| p.section != fs::FAVORITES).unwrap_or(fresh.len());
+        let pinned: Vec<PathBuf> = self.favorites.iter().filter(|p| p.is_dir()).cloned().collect();
+        for (k, p) in pinned.iter().enumerate() {
+            fresh.insert(after_favorites + k, folder_place(p, fs::FAVORITES));
+        }
+        let mut ranked: Vec<(&PathBuf, u64)> = self.visits.iter().map(|(p, n)| (p, *n)).collect();
+        ranked.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+        let home = fs::home();
+        let frequent: Vec<PathBuf> = ranked
+            .into_iter()
+            .filter(|(p, n)| *n >= 3 && **p != home && p.as_path() != std::path::Path::new("/") && !p.starts_with(fs::trash_files_dir()) && !fresh.iter().any(|x| &x.path == *p) && p.is_dir())
+            .take(5)
+            .map(|(p, _)| p.clone())
+            .collect();
+        let after_favorites = fresh.iter().position(|p| p.section != fs::FAVORITES).unwrap_or(fresh.len());
+        for (k, p) in frequent.iter().enumerate() {
+            fresh.insert(after_favorites + k, folder_place(p, fs::FREQUENT));
         }
         if fresh.len() == self.places.len() && fresh.iter().zip(self.places.iter()).all(|(a, b)| a.path == b.path) {
             return;
@@ -926,7 +956,7 @@ impl Finder {
             Cmd::Split => {
                 self.pane = match self.pane {
                     Some(_) => None,
-                    None => Some(Pane::new(if fs::is_virtual(&self.cwd) { self.places[0].path.clone() } else { self.cwd.clone() }, self.show_hidden)),
+                    None => Some(Pane::new(if fs::is_virtual(&self.cwd) { fs::home() } else { self.cwd.clone() }, self.show_hidden)),
                 };
             }
             Cmd::SendOther | Cmd::MoveOther => {
@@ -1238,12 +1268,16 @@ impl Finder {
         } else {
             None
         };
-        let gap = 4.0;
-        let width = f.content.width() - 2.0 * INSET - 16.0;
-        let cols = (((width + gap) / (CELL.x + gap)) as usize).max(1);
-        let top = 0.0;
+        let width = (f.content.width() - 28.0).max(CELL_MIN_WIDTH);
+        let cols = ((width / CELL_MIN_WIDTH) as usize).max(1);
+        let cell = vec2((width / cols as f32).floor(), CELL_HEIGHT);
+        let top = if view == 0 { 10.0 } else { 0.0 };
         let mut page_rect = f.content.shrink2(vec2(INSET, 0.0));
         page_rect.max.y -= bars;
+        if view == 0 {
+            page_rect.min.x = f.content.min.x + 14.0;
+            page_rect.max.x = f.content.max.x - 14.0;
+        }
         page_rect.min.y = TOOLBAR_HEIGHT + 2.0 * INSET + tab_h + if view == 1 { HEADER_HEIGHT } else { 0.0 };
         region(ctx, "page", page_rect, |ui| {
             let bg = ui.interact(Id::new("page-bg"), page_rect, Sense::Click);
@@ -1270,7 +1304,7 @@ impl Finder {
             }
             let area_h = page_rect.height() - top - bottom;
             if let Some(pos) = reveal {
-                let (row, rh) = if view == 0 { (pos / cols, CELL.y) } else { (pos, ROW_HEIGHT) };
+                let (row, rh) = if view == 0 { (pos / cols, cell.y) } else { (pos, ROW_HEIGHT) };
                 let id = if view == 0 { "files" } else { "list" };
                 let off = scroll_offset(ui, id);
                 let item_top = row as f32 * rh;
@@ -1327,7 +1361,7 @@ impl Finder {
             if view == 0 {
                 let rows = visible.len().div_ceil(cols);
                 ui.spacing = 0.0;
-                ScrollArea::new().id("files").insets(top, bottom).show_rows(ui, CELL.y, rows, |ui, range| {
+                ScrollArea::new().id("files").insets(top, bottom).show_rows(ui, cell.y, rows, |ui, range| {
                     ui.spacing = 0.0;
                     for r in range {
                         ui.horizontal(|ui| {
@@ -1346,9 +1380,9 @@ impl Finder {
                                 });
                                 let detail_l = ui.layout_text(detail, &TextStyle::new(11.0));
                                 let marks = tags.entry(e.path.clone()).or_insert_with(|| strata_core::tags::read(&e.path));
-                                let name = truncate(&e.name, 18);
-                                let layout = ui.layout_text(&name, &TextStyle::new(12.0).wrap(CELL.x - 12.0));
-                                let res = ui.allocate_response(CELL, Sense::Drag);
+                                let name = lickintosh_ui::format::truncate_middle(&e.name, 24);
+                                let layout = ui.layout_text(&name, &TextStyle::new(13.0).wrap(106.0));
+                                let res = ui.allocate_response(cell, Sense::Drag);
                                 let is_sel = selected.contains(&e.path);
                                 let tex = if lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
                                 let thumb_a = if tex.is_some() { ui.ctx.animate_bool(Id::new(("fth", &e.path)), true, Tuning::SNAP) } else { 0.0 };
@@ -1358,18 +1392,18 @@ impl Finder {
                                 let mut p = ui.painter();
                                 let body = res.rect.shrink(2.0);
                                 let icon_center = vec2(res.rect.center().x, res.rect.min.y + 47.0);
-                                let label = Rect { min: vec2(res.rect.min.x + 4.0, res.rect.min.y + 92.0), max: vec2(res.rect.max.x - 4.0, res.rect.min.y + 110.0) };
+                                let label = Rect { min: vec2(res.rect.min.x + 4.0, res.rect.min.y + 92.0), max: vec2(res.rect.max.x - 4.0, res.rect.min.y + 92.0 + layout.size.y) };
                                 if Some(idx) == hover_prev {
                                     p.fill(body, Corner::Radius(12.0), pal.accent.alpha(0.3));
                                     p.stroke(body, Corner::Radius(12.0), 2.0, pal.accent);
                                 }
                                 if hov_a > 0.01 {
-                                    p.fill(Rect::from_center_size(icon_center, vec2(82.0, 82.0)), Corner::Radius(12.0), Color::black(0.05 * hov_a));
+                                    p.fill(Rect::from_center_size(icon_center, vec2(82.0, 82.0)), Corner::Radius(7.4), Color::black(0.05 * hov_a));
                                 }
                                 if sel_a > 0.01 {
-                                    p.fill(Rect::from_center_size(icon_center, vec2(82.0, 82.0)), Corner::Radius(12.0), components::fade(Color::black(0.12), sel_a));
+                                    p.fill(Rect::from_center_size(icon_center, vec2(82.0, 82.0)), Corner::Radius(7.4), components::fade(Color::black(0.12), sel_a));
                                     let pill = Rect::from_center_size(label.center(), layout.size + vec2(12.0, 4.0));
-                                    p.fill(pill, Corner::Radius(8.0), components::fade(pal.accent, sel_a));
+                                    p.fill(pill, Corner::Radius(6.0), components::fade(pal.accent, sel_a));
                                 }
                                 match (tex, glyph) {
                                     (Some(t), _) => draw_thumb(&mut p, icon_center, 72.0, t, thumb_a),
@@ -1382,7 +1416,7 @@ impl Finder {
                                     let dot = rect(label.center().x - layout.size.x * 0.5 - 16.0 - 7.0 * k as f32, label.center().y - 5.0, 10.0, 10.0);
                                     p.fill(dot, Corner::Radius(5.0), Color::hex(*color));
                                 }
-                                p.text_centered(rect(res.rect.min.x, res.rect.min.y + 111.0, res.rect.width(), 16.0), &detail_l, pal.text_secondary, 1.0);
+                                p.text_centered(rect(res.rect.min.x, res.rect.min.y + 94.0 + layout.size.y, res.rect.width(), 16.0), &detail_l, pal.text_secondary, 1.0);
                                 if let Some(code) = changes.and_then(|c| c.get(&e.name)) {
                                     let color = if *code == '?' { Color::hex(0x32D74B) } else { Color::hex(0xFF9F0A) };
                                     p.fill(rect(res.rect.max.x - 30.0, res.rect.min.y + 8.0, 12.0, 12.0), Corner::Radius(6.0), color);
@@ -2132,45 +2166,28 @@ impl Finder {
         let mut tree_rows = Vec::new();
         let mut tree_paths = Vec::new();
         if tree {
-            let root = self.places[0].path.clone();
+            let root = fs::home();
             self.collect_tree(&root, 0, &mut tree_rows, &mut tree_paths);
         }
         let pal = palette(self.dark);
         let mut items: Vec<SidebarItem> = Vec::new();
         let mut map: Vec<Option<usize>> = Vec::new();
-        items.push(SidebarItem::Header(tr.tr("Favoris")));
-        map.push(None);
-        for (i, p) in self.places.iter().enumerate().filter(|(_, p)| !p.ejectable && !p.path.to_string_lossy().starts_with(fs::TAG) && p.path != std::path::Path::new(fs::LARGE) && p.path != std::path::Path::new(fs::DUPLICATES)) {
-            let label = if p.translate { tr.tr(&p.label) } else { p.label.as_str() };
-            let icon = match self.icons.as_mut().and_then(|t| t.symbolic(ctx, p.symbolic, 18.0)) {
-                Some(t) => SidebarIcon::Texture(t),
-                None => SidebarIcon::Builtin(p.icon),
-            };
-            items.push(SidebarItem::Row { icon, label, ejectable: false });
-            map.push(Some(i));
-        }
-        items.push(SidebarItem::Header(tr.tr("Analyses")));
-        map.push(None);
-        for (i, p) in self.places.iter().enumerate().filter(|(_, p)| p.path == std::path::Path::new(fs::LARGE) || p.path == std::path::Path::new(fs::DUPLICATES)) {
-            items.push(SidebarItem::Row { icon: SidebarIcon::Builtin(p.icon), label: tr.tr(&p.label), ejectable: false });
-            map.push(Some(i));
-        }
-        items.push(SidebarItem::Header(tr.tr("Étiquettes")));
-        map.push(None);
-        let tag_places = self.places.iter().enumerate().filter(|(_, p)| p.path.to_string_lossy().starts_with(fs::TAG));
-        for ((i, p), (_, color)) in tag_places.zip(strata_core::tags::COLORS) {
-            items.push(SidebarItem::Row { icon: SidebarIcon::Dot(Color::hex(color)), label: tr.tr(&p.label), ejectable: false });
-            map.push(Some(i));
-        }
-        if self.places.iter().any(|p| p.ejectable) {
-            items.push(SidebarItem::Header(tr.tr("Emplacements")));
+        let sections = [(fs::FAVORITES, "Favoris"), (fs::FREQUENT, "Fréquents"), (fs::INSIGHTS, "Analyses"), (fs::LOCATIONS, "Emplacements"), (fs::SERVERS, "Serveurs"), (fs::TAGS, "Étiquettes")];
+        for (section, title) in sections {
+            if !self.places.iter().any(|p| p.section == section) {
+                continue;
+            }
+            items.push(SidebarItem::Header(tr.tr(title)));
             map.push(None);
-            for (i, p) in self.places.iter().enumerate().filter(|(_, p)| p.ejectable) {
-                let icon = match self.icons.as_mut().and_then(|t| t.symbolic(ctx, p.symbolic, 18.0)) {
-                    Some(t) => SidebarIcon::Texture(t),
-                    None => SidebarIcon::Builtin(p.icon),
+            for (i, p) in self.places.iter().enumerate().filter(|(_, p)| p.section == section) {
+                let color = strata_core::tags::COLORS.iter().find(|(n, _)| section == fs::TAGS && *n == p.label).map(|(_, c)| Color::hex(*c));
+                let icon = match (color, self.icons.as_mut().and_then(|t| t.symbolic(ctx, p.symbolic, 18.0))) {
+                    (Some(c), _) => SidebarIcon::Dot(c),
+                    (None, Some(t)) => SidebarIcon::Texture(t),
+                    (None, None) => SidebarIcon::Builtin(p.icon),
                 };
-                items.push(SidebarItem::Row { icon, label: p.label.as_str(), ejectable: true });
+                let label = if p.translate { tr.tr(&p.label) } else { p.label.as_str() };
+                items.push(SidebarItem::Row { icon, label, ejectable: p.ejectable });
                 map.push(Some(i));
             }
         }
@@ -2385,7 +2402,7 @@ impl Finder {
             paths.push(self.cwd.clone());
             segments.push(label);
         } else {
-            let home = self.places[0].path.clone();
+            let home = fs::home();
             let (mut acc, rest) = match self.cwd.strip_prefix(&home) {
                 Ok(rest) => (home.clone(), rest.to_path_buf()),
                 Err(_) => (PathBuf::from("/"), self.cwd.strip_prefix("/").unwrap_or(&self.cwd).to_path_buf()),

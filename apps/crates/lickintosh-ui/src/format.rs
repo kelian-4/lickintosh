@@ -8,6 +8,18 @@ pub fn truncate(text: &str, max: usize) -> String {
     format!("{head}…")
 }
 
+pub fn truncate_middle(text: &str, max: usize) -> String {
+    let count = text.chars().count();
+    if count <= max || max < 3 {
+        return truncate(text, max);
+    }
+    let tail = (max - 1) / 2;
+    let head = max - 1 - tail;
+    let start: String = text.chars().take(head).collect();
+    let end: String = text.chars().skip(count - tail).collect();
+    format!("{start}…{end}")
+}
+
 pub fn format_size(bytes: u64, unit: &str) -> String {
     const STEP: f64 = 1000.0;
     let prefixes = ["", "K", "M", "G", "T"];
@@ -30,6 +42,12 @@ pub fn format_date(t: Option<SystemTime>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn middle_truncation_keeps_both_ends() {
+        assert_eq!(truncate_middle("abcdefghij.txt", 9), "abcd….txt");
+        assert_eq!(truncate_middle("court", 9), "court");
+    }
 
     #[test]
     fn size_uses_decimal_prefixes() {
