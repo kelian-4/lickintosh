@@ -74,6 +74,12 @@ fn user_dir(key: &str, fallback: &str) -> PathBuf {
     home.join(fallback)
 }
 
+pub fn trashed_as(info: &std::ffi::OsStr, file: &Path) -> bool {
+    let info = Path::new(info);
+    let Some(trash) = info.parent().and_then(Path::parent) else { return false };
+    info.file_stem().is_some_and(|stem| trash.join("files").join(stem) == file)
+}
+
 pub fn trash_files_dir() -> PathBuf {
     let data = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|| home().join(".local/share"));
     data.join("Trash/files")
@@ -437,6 +443,14 @@ mod tests {
         let visible = read_dir(&dir, false).unwrap();
         assert_eq!(visible.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), vec!["dossier", "z.txt"]);
         assert_eq!(read_dir(&dir, true).unwrap().len(), 3);
+    }
+
+    #[test]
+    fn trash_entry_matches_only_its_own_file() {
+        let info = std::ffi::OsStr::new("/t/info/a.txt.2.trashinfo");
+        assert!(trashed_as(info, Path::new("/t/files/a.txt.2")));
+        assert!(!trashed_as(info, Path::new("/t/files/a.txt")));
+        assert!(!trashed_as(info, Path::new("/other/files/a.txt.2")));
     }
 
     #[test]

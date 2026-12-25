@@ -104,5 +104,15 @@
   "Remplacer": "Replace",
   "Garder les deux": "Keep Both",
   "Conflit": "Conflict",
-  "Impossible de mettre l'ancien fichier à la corbeille": "Could not move the old file to the trash"
+  "Impossible de mettre l'ancien fichier à la corbeille": "Could not move the old file to the trash",
+  "Supprimer immédiatement…": "Delete Immediately…",
+  "Calculer la taille": "Calculate Size",
+  "Partager": "Share",
+  "Nouveau dossier avec la sélection": "New Folder with Selection",
+  "Nouveau dossier à l'intérieur…": "New Folder Inside…",
+  "Ajouter à la barre latérale": "Add to Sidebar",
+  "Nouveau fichier": "New File",
+  "Fichier sans titre.txt": "untitled.txt",
+  "Supprimer": "Delete",
+  "élément(s) seront supprimés définitivement.": "item(s) will be permanently deleted."
 }

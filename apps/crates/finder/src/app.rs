@@ -28,6 +28,14 @@ const INSPECTOR_WIDTH: f32 = 264.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Cmd {
+    Share,
+    DeleteNow,
+    FolderFromSelection,
+    FolderInside,
+    AddSidebar,
+    NewFile,
+    CopyFolderPath,
+    ToggleHidden,
     Split,
     SendOther,
     MoveOther,
@@ -98,97 +106,120 @@ struct RenameState {
     prompt: TextPrompt,
 }
 
-fn item_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool, apps: &[(String, String)], archive: bool) -> Option<Cmd> {
+fn entry(ui: &mut Ui, label: &str, icon: Option<Icon>, shortcut: &str, cmd: Cmd, out: &mut Option<Cmd>) {
+    let mut item = MenuItem::new(label);
+    if let Some(icon) = icon {
+        item = item.icon(icon);
+    }
+    if !shortcut.is_empty() {
+        item = item.shortcut(shortcut);
+    }
+    if ui.add(item).clicked() {
+        *out = Some(cmd);
+    }
+}
+
+fn tag_row(ui: &mut Ui, out: &mut Option<Cmd>) {
+    let row = ui.allocate(vec2(ui.available_width(), 24.0));
+    for (i, (_, color)) in strata_core::tags::COLORS.iter().enumerate() {
+        let dot = rect(row.min.x + 12.0 + 24.0 * i as f32, row.min.y + 5.0, 14.0, 14.0);
+        let res = ui.interact(Id::new(("menu-tag", i)), dot.expand(4.0), Sense::Click);
+        let grow = if res.hovered { 2.0 } else { 0.0 };
+        ui.painter().fill(dot.expand(grow), Corner::Radius(7.0 + grow), Color::hex(*color));
+        if res.clicked() {
+            *out = Some(Cmd::Tag(i));
+        }
+    }
+}
+
+struct MenuFacts {
+    in_trash: bool,
+    can_paste: bool,
+    archive: bool,
+    folder: bool,
+    count: usize,
+}
+
+fn item_menu(ui: &mut Ui, tr: &I18n, apps: &[(String, String)], facts: &MenuFacts) -> Option<Cmd> {
     let mut out = None;
-    if ui.add(MenuItem::new(tr.tr("Ouvrir")).icon(Icon::Folder)).clicked() {
-        out = Some(Cmd::Open);
+    ui.spacing = 0.0;
+    if facts.in_trash {
+        entry(ui, tr.tr("Remettre"), None, "", Cmd::Restore, &mut out);
+        entry(ui, tr.tr("Supprimer immédiatement…"), None, "", Cmd::DeleteNow, &mut out);
+        ui.separator();
     }
-    for (i, (name, _)) in apps.iter().enumerate() {
-        let label = format!("{} {}", tr.tr("Ouvrir avec"), name);
-        if ui.add(MenuItem::new(&label)).clicked() {
-            out = Some(Cmd::OpenWith(i));
-        }
+    entry(ui, tr.tr("Ouvrir"), Some(Icon::Folder), "", Cmd::Open, &mut out);
+    for (i, (name, _)) in apps.iter().take(3).enumerate() {
+        entry(ui, &format!("{} {}", tr.tr("Ouvrir avec"), name), None, "", Cmd::OpenWith(i), &mut out);
     }
-    if ui.add(MenuItem::new(tr.tr("Aperçu rapide")).icon(Icon::Eye).shortcut("Espace")).clicked() {
-        out = Some(Cmd::QuickLook);
-    }
-    ui.separator();
-    if in_trash {
-        if ui.add(MenuItem::new(tr.tr("Remettre")).icon(Icon::Backward)).clicked() {
-            out = Some(Cmd::Restore);
-        }
+    entry(ui, tr.tr("Aperçu rapide"), Some(Icon::Eye), "Espace", Cmd::QuickLook, &mut out);
+    entry(ui, tr.tr("Lire les informations"), Some(Icon::Info), "Ctrl I", Cmd::Info, &mut out);
+    if facts.folder {
+        entry(ui, tr.tr("Calculer la taille"), None, "", Cmd::Info, &mut out);
     } else {
-        if ui.add(MenuItem::new(tr.tr("Renommer")).icon(Icon::Pencil)).clicked() {
-            out = Some(Cmd::Rename);
-        }
-        if ui.add(MenuItem::new(tr.tr("Copier")).icon(Icon::Copy).shortcut("Ctrl C")).clicked() {
-            out = Some(Cmd::Copy);
-        }
-        if ui.add(MenuItem::new(tr.tr("Couper")).shortcut("Ctrl X")).clicked() {
-            out = Some(Cmd::Cut);
-        }
-        if can_paste && ui.add(MenuItem::new(tr.tr("Coller")).shortcut("Ctrl V")).clicked() {
-            out = Some(Cmd::Paste);
-        }
-        if ui.add(MenuItem::new(tr.tr("Dupliquer")).shortcut("Ctrl D")).clicked() {
-            out = Some(Cmd::Duplicate);
-        }
-        if ui.add(MenuItem::new(tr.tr("Créer un alias")).shortcut("Ctrl L")).clicked() {
-            out = Some(Cmd::Alias);
-        }
-        if ui.add(MenuItem::new(tr.tr("Compresser"))).clicked() {
-            out = Some(Cmd::Compress);
-        }
-        if archive && ui.add(MenuItem::new(tr.tr("Extraire"))).clicked() {
-            out = Some(Cmd::Extract);
-        }
+        entry(ui, tr.tr("Partager"), Some(Icon::Share), "", Cmd::Share, &mut out);
     }
     ui.separator();
-    if ui.add(MenuItem::new(tr.tr("Lire les informations")).icon(Icon::Info).shortcut("Ctrl I")).clicked() {
-        out = Some(Cmd::Info);
-    }
-    for (i, (name, _)) in strata_core::tags::COLORS.iter().enumerate() {
-        let label = format!("{} : {}", tr.tr("Étiquette"), tr.tr(name));
-        if !in_trash && ui.add(MenuItem::new(&label)).clicked() {
-            out = Some(Cmd::Tag(i));
+    if !facts.in_trash {
+        entry(ui, tr.tr("Renommer"), Some(Icon::Pencil), "", Cmd::Rename, &mut out);
+        if facts.count > 1 {
+            entry(ui, tr.tr("Nouveau dossier avec la sélection"), None, "", Cmd::FolderFromSelection, &mut out);
         }
+        if facts.folder && facts.count == 1 {
+            entry(ui, tr.tr("Nouveau dossier à l'intérieur…"), None, "", Cmd::FolderInside, &mut out);
+        }
+        entry(ui, tr.tr("Compresser"), None, "", Cmd::Compress, &mut out);
+        if facts.archive {
+            entry(ui, tr.tr("Extraire"), None, "", Cmd::Extract, &mut out);
+        }
+        entry(ui, tr.tr("Dupliquer"), None, "Ctrl D", Cmd::Duplicate, &mut out);
+        entry(ui, tr.tr("Mettre à la corbeille"), Some(Icon::Trash), "", Cmd::Trash, &mut out);
+        ui.separator();
     }
-    ui.separator();
-    if ui.add(MenuItem::new(tr.tr("Copier le chemin")).icon(Icon::Link)).clicked() {
-        out = Some(Cmd::CopyPath);
+    entry(ui, tr.tr("Copier"), Some(Icon::Copy), "Ctrl C", Cmd::Copy, &mut out);
+    entry(ui, tr.tr("Couper"), None, "Ctrl X", Cmd::Cut, &mut out);
+    if facts.can_paste {
+        entry(ui, tr.tr("Coller"), None, "Ctrl V", Cmd::Paste, &mut out);
     }
-    if !in_trash && ui.add(MenuItem::new(tr.tr("Mettre à la corbeille")).icon(Icon::Trash).destructive()).clicked() {
-        out = Some(Cmd::Trash);
+    entry(ui, tr.tr("Copier le chemin"), Some(Icon::Link), "", Cmd::CopyPath, &mut out);
+    if !facts.in_trash {
+        tag_row(ui, &mut out);
+        if facts.folder {
+            entry(ui, tr.tr("Ajouter à la barre latérale"), None, "", Cmd::AddSidebar, &mut out);
+        }
+        ui.separator();
+        entry(ui, tr.tr("Ouvrir un terminal ici"), None, "", Cmd::Terminal, &mut out);
     }
     out
 }
 
 fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> Option<Cmd> {
     let mut out = None;
-    if in_trash {
-        if ui.add(MenuItem::new(tr.tr("Vider la corbeille")).icon(Icon::Trash).destructive()).clicked() {
-            out = Some(Cmd::EmptyTrash);
+    ui.spacing = 0.0;
+    if !in_trash {
+        entry(ui, tr.tr("Nouveau dossier"), Some(Icon::Plus), "Ctrl Maj N", Cmd::NewFolder, &mut out);
+        entry(ui, tr.tr("Nouveau fichier"), None, "", Cmd::NewFile, &mut out);
+        if can_paste {
+            entry(ui, tr.tr("Coller"), None, "Ctrl V", Cmd::Paste, &mut out);
         }
-        return out;
+        ui.separator();
+        entry(ui, tr.tr("Ouvrir un terminal ici"), None, "", Cmd::Terminal, &mut out);
+        entry(ui, tr.tr("Copier le chemin"), Some(Icon::Link), "", Cmd::CopyFolderPath, &mut out);
+        entry(ui, tr.tr("Se connecter au serveur"), None, "Ctrl K", Cmd::Connect, &mut out);
+        ui.separator();
     }
-    if ui.add(MenuItem::new(tr.tr("Nouveau dossier")).icon(Icon::Plus)).clicked() {
-        out = Some(Cmd::NewFolder);
-    }
-    if can_paste && ui.add(MenuItem::new(tr.tr("Coller")).shortcut("Ctrl V")).clicked() {
-        out = Some(Cmd::Paste);
-    }
-    ui.separator();
-    if ui.add(MenuItem::new(tr.tr("Ouvrir un terminal ici"))).clicked() {
-        out = Some(Cmd::Terminal);
-    }
-    if ui.add(MenuItem::new(tr.tr("Se connecter au serveur")).shortcut("Ctrl K")).clicked() {
-        out = Some(Cmd::Connect);
+    entry(ui, tr.tr("Afficher les fichiers cachés"), None, "", Cmd::ToggleHidden, &mut out);
+    if in_trash {
+        ui.separator();
+        entry(ui, tr.tr("Vider la corbeille"), Some(Icon::Trash), "", Cmd::EmptyTrash, &mut out);
     }
     out
 }
 
 
 pub struct Finder {
+    favorites: Vec<PathBuf>,
+    confirm_delete: bool,
     sidebar_visible: bool,
     sidebar_tree: bool,
     tree_open: HashSet<PathBuf>,
@@ -275,6 +306,7 @@ impl Finder {
         m.insert("path_bar".into(), self.show_path_bar.into());
         m.insert("status_bar".into(), self.show_status_bar.into());
         m.insert("inspector".into(), self.inspector.into());
+        m.insert("favorites".into(), self.favorites.iter().map(|p| serde_json::Value::from(p.to_string_lossy().to_string())).collect());
         m
     }
 
@@ -289,6 +321,8 @@ impl Finder {
         self.show_path_bar = flag("path_bar", false);
         self.show_status_bar = flag("status_bar", true);
         self.inspector = flag("inspector", false);
+        self.favorites = m.get("favorites").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|v| v.as_str()).map(PathBuf::from).collect()).unwrap_or_default();
+        self.refresh_places();
         self.saved = self.settings();
         self.reload();
     }
@@ -318,6 +352,8 @@ impl Finder {
         let places = fs::all_places();
         let cwd = places[0].path.clone();
         let mut f = Self {
+            favorites: Vec::new(),
+            confirm_delete: false,
             sidebar_visible: true,
             sidebar_tree: false,
             tree_open: HashSet::new(),
@@ -704,7 +740,12 @@ impl Finder {
 
     fn refresh_places(&mut self) {
         let current = self.places.get(self.place).map(|p| p.path.clone());
-        let fresh = fs::all_places();
+        let mut fresh = fs::all_places();
+        for p in self.favorites.iter().filter(|p| p.is_dir()) {
+            let label = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let at = fresh.iter().position(|x| x.ejectable || fs::is_virtual(&x.path)).unwrap_or(fresh.len());
+            fresh.insert(at, Place { label, translate: false, ejectable: false, symbolic: &["folder"], path: p.clone(), icon: Icon::Folder });
+        }
         if fresh.len() == self.places.len() && fresh.iter().zip(self.places.iter()).all(|(a, b)| a.path == b.path) {
             return;
         }
@@ -836,6 +877,52 @@ impl Finder {
                 }
             }
             Cmd::NewTab => self.new_tab(),
+            Cmd::Share => {
+                let files: Vec<PathBuf> = self.selected.iter().filter(|p| p.is_file()).cloned().collect();
+                if !files.is_empty() {
+                    fs::share(&files);
+                }
+            }
+            Cmd::DeleteNow => self.confirm_delete = !self.selected.is_empty(),
+            Cmd::FolderFromSelection => {
+                let paths: Vec<PathBuf> = self.selected.iter().cloned().collect();
+                if let Ok(dir) = fs::create_folder(&self.cwd, tr.tr("Dossier sans titre")) {
+                    self.start_transfer(paths, dir.clone(), true);
+                    self.reload();
+                    self.select_paths(vec![dir.clone()]);
+                    self.start_rename(dir);
+                }
+            }
+            Cmd::FolderInside => {
+                if let Some(e) = self.current_entry().filter(|e| e.is_dir)
+                    && let Ok(dir) = fs::create_folder(&e.path, tr.tr("Dossier sans titre"))
+                {
+                    self.navigate(e.path);
+                    self.select_paths(vec![dir.clone()]);
+                    self.start_rename(dir);
+                }
+            }
+            Cmd::AddSidebar => {
+                for p in self.selected.iter().filter(|p| p.is_dir()) {
+                    if !self.favorites.contains(p) {
+                        self.favorites.push(p.clone());
+                    }
+                }
+                self.refresh_places();
+            }
+            Cmd::NewFile => {
+                let p = fs::unique_path(&self.cwd, tr.tr("Fichier sans titre.txt"), "2");
+                if !fs::is_virtual(&self.cwd) && std::fs::OpenOptions::new().write(true).create_new(true).open(&p).is_ok() {
+                    self.reload();
+                    self.select_paths(vec![p.clone()]);
+                    self.start_rename(p);
+                }
+            }
+            Cmd::CopyFolderPath => ctx.copy_text(self.cwd.to_string_lossy().to_string()),
+            Cmd::ToggleHidden => {
+                self.show_hidden = !self.show_hidden;
+                self.reload();
+            }
             Cmd::Split => {
                 self.pane = match self.pane {
                     Some(_) => None,
@@ -928,14 +1015,7 @@ impl Finder {
             }
             Cmd::Restore => {
                 if let Ok(items) = trash::os_limited::list() {
-                    let wanted: Vec<_> = items
-                        .into_iter()
-                        .filter(|it| {
-                            let id = PathBuf::from(&it.id);
-                            self.selected.contains(&id)
-                                || self.selected.iter().any(|p| p.file_name().map(|n| n.to_string_lossy() == it.name.to_string_lossy()).unwrap_or(false))
-                        })
-                        .collect();
+                    let wanted: Vec<_> = items.into_iter().filter(|it| self.selected.iter().any(|p| fs::trashed_as(&it.id, p))).collect();
                     let _ = trash::os_limited::restore_all(wanted);
                 }
                 self.reload();
@@ -1227,8 +1307,9 @@ impl Finder {
                     }
                 }
                 let mut cmd = None;
-                context_menu(ui.ctx, res, 230.0, |ui| {
-                    cmd = item_menu(ui, &tr, in_trash, can_paste, open_with, e.kind == Kind::Archive);
+                context_menu(ui.ctx, res, 250.0, |ui| {
+                    let facts = MenuFacts { in_trash, can_paste, archive: e.kind == Kind::Archive, folder: e.is_dir, count: if selected.contains(&e.path) { selected.len() } else { 1 } };
+                    cmd = item_menu(ui, &tr, open_with, &facts);
                     if cmd.is_some() {
                         ui.ctx.set_popup(pid, false);
                     }
@@ -1866,6 +1947,19 @@ impl Finder {
         }
     }
 
+    fn delete_dialog(&mut self, ctx: &mut Context) {
+        let tr = self.i18n.clone();
+        let buttons = [tr.tr("Annuler"), tr.tr("Supprimer")];
+        let message = format!("{} {}", self.selected.len(), tr.tr("élément(s) seront supprimés définitivement."));
+        if alert(ctx, Id::new("delete-now"), &mut self.confirm_delete, tr.tr("Supprimer immédiatement…"), &message, &buttons) == Some(1) {
+            let chosen: Vec<PathBuf> = self.selected.iter().cloned().collect();
+            if let Ok(items) = trash::os_limited::list() {
+                let _ = trash::os_limited::purge_all(items.into_iter().filter(|it| chosen.iter().any(|p| fs::trashed_as(&it.id, p))));
+            }
+            self.reload();
+        }
+    }
+
     fn drag_badge(&mut self, ctx: &mut Context) {
         let Some(paths) = &self.drag else { return };
         let Some(p) = ctx.input.pointer else { return };
@@ -2397,6 +2491,7 @@ impl App for Finder {
             self.second_pane(ctx, area, &pal);
         }
         self.conflict_dialog(ctx);
+        self.delete_dialog(ctx);
         self.drag_badge(ctx);
         self.job_panels(ctx, f);
         self.persist_settings();
