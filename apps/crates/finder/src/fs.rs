@@ -126,6 +126,14 @@ pub fn mount_server(uri: &str) -> Result<(), String> {
     if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_string()) }
 }
 
+pub fn share(files: &[PathBuf]) {
+    let mut command = Command::new("xdg-email");
+    for f in files {
+        command.arg("--attach").arg(f);
+    }
+    let _ = command.spawn();
+}
+
 pub fn open_terminal(dir: &Path) {
     let custom = std::env::var("TERMINAL").ok();
     for name in custom.iter().map(String::as_str).chain(["kitty", "foot", "ghostty", "alacritty", "konsole", "gnome-terminal"]) {

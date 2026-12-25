@@ -73,14 +73,24 @@ pub fn sidebar(ctx: &mut Context, id: &'static str, area: Rect, f: impl FnOnce(&
     let dark = ctx.theme.dark;
     let fill = crate::theme::palette(dark).sidebar;
     region(ctx, id, area, |ui| {
-        let edge = if dark { Color::white(0.08) } else { Color::black(0.08) };
         let mut p = ui.painter();
         p.fill(area, Corner::Radius(SIDEBAR_RADIUS), fill);
-        p.stroke(area, Corner::Radius(SIDEBAR_RADIUS), 1.0, edge);
         ui.in_rect(Id::new((id, "inner")), area.shrink(10.0), f);
     });
 }
 
-pub fn toolbar_group(ctx: &mut Context, id: &'static str, rect: Rect, f: impl FnOnce(&mut Ui)) {
-    Panel::new(id, rect).corner(Corner::Capsule).padding(0.0).show(ctx, f);
+pub fn toolbar_group(ctx: &mut Context, id: &'static str, area: Rect, f: impl FnOnce(&mut Ui)) {
+    let dark = ctx.theme.dark;
+    let radius = area.height() * 0.5;
+    if !dark {
+        for step in 1..=5 {
+            let grow = step as f32 * 1.6;
+            let halo = Rect { min: vec2(area.min.x - grow, area.min.y - grow + 2.0), max: vec2(area.max.x + grow, area.max.y + grow + 2.0) };
+            ctx.background().fill(halo, radius + grow, Color::black(0.012));
+        }
+    }
+    region(ctx, id, area, |ui| {
+        ui.painter().fill(area, Corner::Radius(radius), if dark { Color::hex(0x2C2C2E) } else { Color::WHITE });
+        f(ui);
+    });
 }

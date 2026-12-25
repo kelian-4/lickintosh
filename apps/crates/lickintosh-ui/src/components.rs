@@ -43,13 +43,17 @@ pub fn toolbar_title(ctx: &mut Context, id: &'static str, pos: Vec2, text: &str)
     });
 }
 
-pub fn search_capsule(ctx: &mut Context, id: &'static str, area: Rect, text: &mut String, hint: &str) -> bool {
+pub fn search_capsule(ctx: &mut Context, id: &'static str, area: Rect, text: &mut String, hint: &str, take_focus: bool) -> bool {
     let mut focused = false;
     let old = ctx.theme.control_height;
     ctx.theme.control_height = area.height();
     region(ctx, id, area, |ui| {
         ui.in_rect(Id::new((id, "field")), area, |ui| {
-            focused = ui.add(TextEdit::new(text).hint(hint).search().width(area.width())).focused;
+            let r = ui.add(TextEdit::new(text).hint(hint).search().width(area.width()));
+            if take_focus {
+                ui.ctx.set_focus(Some(r.id));
+            }
+            focused = r.focused || take_focus;
         });
     });
     ctx.theme.control_height = old;
@@ -91,7 +95,7 @@ pub fn segmented_capsule(ctx: &mut Context, id: &'static str, area: Rect, select
         if press > 0.35 {
             lens_rect = Some(big);
         } else {
-            ui.painter().fill(base, Corner::Capsule, if dark { Color::white(0.2) } else { Color::white(0.95) });
+            ui.painter().fill(base, Corner::Capsule, if dark { Color::white(0.2) } else { Color::black(0.08) });
         }
         if held_any && let Some(p) = ui.ctx.input.pointer {
             let idx = (((p.x - area.min.x) / w).floor().max(0.0) as usize).min(n - 1);
@@ -490,7 +494,8 @@ fn view_glyph(p: &mut rust_glass::Painter, c: Vec2, name: &str, ink: Color) {
     }
 }
 
-pub fn icon_capsule(ctx: &mut Context, id: &'static str, area: Rect, icon: Icon) -> bool {
+pub fn icon_capsule(ctx: &mut Context, id: &'static str, area: Rect, icon: impl Into<Glyph>) -> bool {
+    let glyph = icon.into();
     let mut clicked = false;
     chrome::toolbar_group(ctx, id, area, |ui| {
         let res = ui.interact(Id::new((id, "button")), area, Sense::Click);
@@ -499,7 +504,7 @@ pub fn icon_capsule(ctx: &mut Context, id: &'static str, area: Rect, icon: Icon)
         if res.hovered {
             p.fill(area.shrink(3.0), Corner::Capsule, Color::black(0.06));
         }
-        p.icon(area.center(), 17.0, icon, color);
+        draw_toolbar_glyph(&mut p, area.center(), 17.0, glyph, color);
         clicked = res.clicked();
     });
     clicked
@@ -583,4 +588,118 @@ pub fn progress_panel(ctx: &mut Context, id: &'static str, area: Rect, label: &s
         }
     });
     action
+}
+
+pub struct TreeRow {
+    pub depth: usize,
+    pub label: String,
+    pub expanded: bool,
+    pub selected: bool,
+}
+
+pub enum TreeEvent {
+    Toggle(usize),
+    Open(usize),
+}
+
+pub fn tree_list(ui: &mut Ui, rows: &[TreeRow]) -> Option<TreeEvent> {
+    let mut event = None;
+    ui.spacing = 0.0;
+    let w = ui.available_width();
+    for (i, row) in rows.iter().enumerate() {
+        let r = ui.allocate(vec2(w, 26.0));
+        let x = r.min.x + 6.0 + 14.0 * row.depth as f32;
+        let arrow = rect(x - 4.0, r.min.y + 4.0, 18.0, 18.0);
+        let body = ui.interact(Id::new(("tree-row", i)), r, Sense::Click);
+        let toggle = ui.interact(Id::new(("tree-arrow", i)), arrow, Sense::Click);
+        let layout = ui.layout_text(&truncate(&row.label, 24), &TextStyle::new(13.0));
+        let text = ui.surface.text_color();
+        let strong = ui.surface.strong_fill_color();
+        let mut p = ui.painter();
+        if row.selected {
+            p.fill(r, Corner::Radius(8.0), strong);
+        }
+        p.icon(arrow.center(), 9.0, if row.expanded { Icon::ChevronDown } else { Icon::ChevronRight }, text.alpha(0.55));
+        p.icon(vec2(x + 24.0, r.center().y), 13.0, Icon::Folder, text.alpha(0.8));
+        p.text(vec2(x + 36.0, r.center().y - layout.size.y * 0.5), &layout, text);
+        if toggle.clicked() {
+            event = Some(TreeEvent::Toggle(i));
+        } else if body.clicked() {
+            event = Some(TreeEvent::Open(i));
+        }
+    }
+    event
+}
+
+pub fn plain_button(ui: &mut Ui, id: &'static str, area: Rect, icon: impl Into<Glyph>, active: bool) -> bool {
+    let glyph = icon.into();
+    let res = ui.interact(Id::new(id), area, Sense::Click);
+    let text = ui.surface.text_color();
+    let soft = ui.surface.strong_fill_color();
+    let mut p = ui.painter();
+    if active || res.hovered {
+        p.fill(area, Corner::Radius(8.0), soft);
+    }
+    draw_toolbar_glyph(&mut p, area.center(), 14.0, glyph, text);
+    res.clicked()
+}
+
+pub fn popup_menu(ctx: &mut Context, id: &'static str, toggle: bool, anchor: Rect, items: impl FnOnce(&mut Ui) -> bool) {
+    let popup_id = Id::new((id, "popup"));
+    if toggle {
+        let open = ctx.popup_open(popup_id);
+        ctx.set_popup(popup_id, !open);
+    }
+    if ctx.popup_open(popup_id) {
+        let mut close = false;
+        rust_glass::widgets::popup::popup(ctx, popup_id, anchor, 250.0, |ui| {
+            close = items(ui);
+        });
+        if close {
+            ctx.set_popup(popup_id, false);
+        }
+    }
+}
+
+pub fn button_pair(ctx: &mut Context, id: &'static str, area: Rect, icons: [Glyph; 2]) -> (bool, bool) {
+    let mut clicked = [false; 2];
+    chrome::toolbar_group(ctx, id, area, |ui| {
+        let text = ui.surface.text_color();
+        let w = area.width() * 0.5;
+        for (i, icon) in icons.into_iter().enumerate() {
+            let half = rect(area.min.x + w * i as f32, area.min.y, w, area.height());
+            let res = ui.interact(Id::new((id, i)), half, Sense::Click);
+            let mut p = ui.painter();
+            if res.hovered {
+                p.fill(half.shrink(3.0), Corner::Capsule, Color::black(0.07));
+            }
+            draw_toolbar_glyph(&mut p, half.center(), 16.0, icon, text);
+            clicked[i] = res.clicked();
+        }
+    });
+    (clicked[0], clicked[1])
+}
+
+#[derive(Clone, Copy)]
+pub enum Glyph {
+    Icon(Icon),
+    Sidebar,
+    Split,
+}
+
+impl From<Icon> for Glyph {
+    fn from(icon: Icon) -> Self {
+        Self::Icon(icon)
+    }
+}
+
+pub fn draw_toolbar_glyph(p: &mut rust_glass::Painter, c: Vec2, size: f32, glyph: Glyph, ink: Color) {
+    match glyph {
+        Glyph::Icon(icon) => p.icon(c, size, icon, ink),
+        Glyph::Sidebar | Glyph::Split => {
+            p.stroke(rect(c.x - 8.0, c.y - 6.5, 16.0, 13.0), Corner::Radius(3.0), 1.4, ink);
+            let x = if matches!(glyph, Glyph::Sidebar) { c.x - 2.5 } else { c.x };
+            p.line(vec2(x, c.y - 6.5), vec2(x, c.y + 6.5), 1.4, ink);
+        }
+    }
 }

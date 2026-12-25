@@ -95,6 +95,17 @@ pub fn apply(ctx: &mut Context, dark: bool) {
     ctx.theme.accent = p.accent;
     ctx.theme.glass_tint = 0.35;
     ctx.theme.body_size = 13.0;
+    for m in [&mut ctx.theme.regular, &mut ctx.theme.clear] {
+        m.rim = 0.0;
+        m.dark_edge = 0.0;
+        m.inner_glow = 0.0;
+        m.inner_shadow = 0.0;
+        m.rim_base = 0.0;
+        m.rim_width = 0.0;
+        m.light_spill = 0.0;
+        m.dispersion = 0.0;
+        m.shadow *= 0.6;
+    }
     tune_glass(ctx);
 }
 

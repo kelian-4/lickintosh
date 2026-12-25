@@ -4,7 +4,7 @@ use crate::jobs::{self, RepoState, Transfer};
 use crate::scan::{Job, Scanner};
 use std::sync::mpsc::Receiver;
 use lickintosh_ui::chrome::{self, INSET, TOOLBAR_HEIGHT};
-use lickintosh_ui::components::{self, HeaderColumn, PromptLabels, PromptResult, SidebarIcon, SidebarItem, TabEvent, TextPrompt};
+use lickintosh_ui::components::{self, Glyph, HeaderColumn, PromptLabels, PromptResult, SidebarIcon, SidebarItem, TabEvent, TextPrompt, TreeEvent, TreeRow};
 use lickintosh_ui::files::{draw_glyph, draw_texture, draw_thumb};
 use lickintosh_ui::icons::{IconTheme, mime_icon_names};
 use lickintosh_ui::thumbs::Tex;
@@ -189,6 +189,11 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
 
 
 pub struct Finder {
+    sidebar_visible: bool,
+    sidebar_tree: bool,
+    tree_open: HashSet<PathBuf>,
+    tree_cache: std::collections::HashMap<PathBuf, Vec<PathBuf>>,
+    focus_search: bool,
     conflict: Option<(Vec<PathBuf>, PathBuf, bool, usize)>,
     pane: Option<Pane>,
     transfers: Vec<Transfer>,
@@ -313,6 +318,11 @@ impl Finder {
         let places = fs::all_places();
         let cwd = places[0].path.clone();
         let mut f = Self {
+            sidebar_visible: true,
+            sidebar_tree: false,
+            tree_open: HashSet::new(),
+            tree_cache: std::collections::HashMap::new(),
+            focus_search: false,
             conflict: None,
             pane: None,
             transfers: Vec::new(),
@@ -610,6 +620,7 @@ impl Finder {
         self.scanner.cancel();
         self.searched.clear();
         self.details.clear();
+        self.tree_cache.clear();
         self.tags.clear();
         match fs::read_dir(&self.cwd, self.show_hidden) {
             Ok(mut e) => {
@@ -2023,6 +2034,13 @@ impl Finder {
 
     fn sidebar(&mut self, ctx: &mut Context, f: chrome::Frame) {
         let tr = self.i18n.clone();
+        let tree = self.sidebar_tree;
+        let mut tree_rows = Vec::new();
+        let mut tree_paths = Vec::new();
+        if tree {
+            let root = self.places[0].path.clone();
+            self.collect_tree(&root, 0, &mut tree_rows, &mut tree_paths);
+        }
         let pal = palette(self.dark);
         let mut items: Vec<SidebarItem> = Vec::new();
         let mut map: Vec<Option<usize>> = Vec::new();
@@ -2067,13 +2085,65 @@ impl Finder {
         let mut light = None;
         let mut out = components::SidebarOut::default();
         let origin = vec2(f.sidebar.min.x + 20.0, f.sidebar.min.y + 20.0);
+        let mut tree_event = None;
+        let mut hide = false;
+        let mut set_tree = None;
+        let footer = tr.tr("Options").to_string();
+        let mut menu_clicked = false;
         chrome::sidebar(ctx, "sidebar", f.sidebar, |ui| {
             light = chrome::traffic_lights(ui, origin, labels);
-            ui.space(30.0);
-            ScrollArea::new().id("places").show(ui, |ui| {
-                out = components::sidebar_list(ui, selected, &items, pal.text_secondary);
+            let top = f.sidebar.min.y + 14.0;
+            hide = components::plain_button(ui, "hide-sidebar", rect(f.sidebar.min.x + 88.0, top, 28.0, 24.0), Glyph::Sidebar, false);
+            if components::plain_button(ui, "mode-places", rect(f.sidebar.min.x + 122.0, top, 28.0, 24.0), Icon::Star, !tree) {
+                set_tree = Some(false);
+            }
+            if components::plain_button(ui, "mode-tree", rect(f.sidebar.min.x + 152.0, top, 28.0, 24.0), Icon::Layers, tree) {
+                set_tree = Some(true);
+            }
+            let list = Rect { min: vec2(f.sidebar.min.x + 10.0, top + 34.0), max: vec2(f.sidebar.max.x - 10.0, f.sidebar.max.y - 42.0) };
+            ui.in_rect(Id::new("sidebar-scroll"), list, |ui| {
+                ui.spacing = 0.0;
+                ScrollArea::new().id("places").show(ui, |ui| {
+                    if tree {
+                        tree_event = components::tree_list(ui, &tree_rows);
+                    } else {
+                        out = components::sidebar_list(ui, selected, &items, pal.text_secondary);
+                    }
+                });
             });
+            let foot = rect(f.sidebar.min.x + 10.0, f.sidebar.max.y - 36.0, f.sidebar.width() - 20.0, 28.0);
+            let res = ui.interact(Id::new("sidebar-options"), foot, Sense::Click);
+            let layout = ui.layout_text(&footer, &TextStyle::new(12.0));
+            let soft = ui.surface.fill_color();
+            let mut p = ui.painter();
+            if res.hovered {
+                p.fill(foot, Corner::Radius(8.0), soft);
+            }
+            p.icon(vec2(foot.min.x + 16.0, foot.center().y), 13.0, Icon::Gear, pal.text_secondary);
+            p.text(vec2(foot.min.x + 30.0, foot.center().y - layout.size.y * 0.5), &layout, pal.text_secondary);
+            menu_clicked = res.clicked();
         });
+        if hide {
+            self.sidebar_visible = false;
+        }
+        if let Some(t) = set_tree {
+            self.sidebar_tree = t;
+        }
+        match tree_event {
+            Some(TreeEvent::Toggle(i)) => {
+                let p = tree_paths[i].clone();
+                if !self.tree_open.remove(&p) {
+                    self.tree_open.insert(p);
+                }
+            }
+            Some(TreeEvent::Open(i)) => {
+                let p = tree_paths[i].clone();
+                self.tree_open.insert(p.clone());
+                self.navigate(p);
+            }
+            None => {}
+        }
+        self.options_menu(ctx, menu_clicked, rect(f.sidebar.min.x + 10.0, f.sidebar.max.y - 36.0, f.sidebar.width() - 20.0, 28.0));
         self.sidebar_hover = out.hovered.and_then(|i| map[i]);
         if let Some(i) = light {
             chrome::window_action(ctx, i);
@@ -2087,68 +2157,35 @@ impl Finder {
         }
     }
 
-    fn toolbar(&mut self, ctx: &mut Context, f: chrome::Frame) {
+    fn collect_tree(&mut self, dir: &std::path::Path, depth: usize, rows: &mut Vec<TreeRow>, paths: &mut Vec<PathBuf>) {
+        let hidden = self.show_hidden;
+        let children = self
+            .tree_cache
+            .entry(dir.to_path_buf())
+            .or_insert_with(|| fs::read_dir(dir, hidden).map(|e| e.into_iter().filter(|e| e.is_dir).map(|e| e.path).collect()).unwrap_or_default())
+            .clone();
+        for child in children {
+            if rows.len() >= 400 {
+                return;
+            }
+            let expanded = self.tree_open.contains(&child);
+            let label = child.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            rows.push(TreeRow { depth, label, expanded, selected: child == self.cwd });
+            paths.push(child.clone());
+            if expanded && depth < 8 {
+                self.collect_tree(&child, depth + 1, rows, paths);
+            }
+        }
+    }
+
+    fn options_menu(&mut self, ctx: &mut Context, clicked: bool, anchor: Rect) {
         let tr = self.i18n.clone();
-        let y = f.toolbar_y;
-        let left = f.content.min.x + 12.0;
-        let (back, forward) = components::nav_buttons(ctx, "nav", vec2(left, y), self.position > 0, self.position + 1 < self.history.len());
-        if back {
-            self.step(true);
-        }
-        if forward {
-            self.step(false);
-        }
-        let right = f.screen.max.x - 12.0;
-        let search_w = if self.search_open || !self.search.is_empty() { 190.0 } else { 40.0 };
-        let seg_w = 168.0;
-        let seg_x = right - search_w - 10.0 - seg_w;
-        let options_x = seg_x - 54.0;
-        if search_w > 40.0 {
-            self.search_focused = components::search_capsule(ctx, "search", rect(right - search_w, y, search_w, 40.0), &mut self.search, tr.tr("Rechercher"));
-        } else {
-            self.search_focused = false;
-            if components::icon_capsule(ctx, "search-button", rect(right - search_w, y, 40.0, 40.0), Icon::Search) {
-                self.search_open = true;
-            }
-        }
-        let labels = ["@grid", "@list", "@columns", "@gallery"];
-        components::segmented_capsule(ctx, "view", rect(seg_x, y, seg_w, 40.0), &mut self.view, &labels);
-        let mut paths: Vec<PathBuf> = Vec::new();
-        let mut segments: Vec<String> = Vec::new();
-        if fs::is_virtual(&self.cwd) || self.cwd == fs::trash_files_dir() {
-            let label = self.places.iter().find(|p| p.path == self.cwd).map(|p| tr.tr(&p.label).to_string()).unwrap_or_default();
-            paths.push(self.cwd.clone());
-            segments.push(label);
-        } else {
-            let home = self.places[0].path.clone();
-            let (mut acc, rest) = match self.cwd.strip_prefix(&home) {
-                Ok(rest) => (home.clone(), rest.to_path_buf()),
-                Err(_) => (PathBuf::from("/"), self.cwd.strip_prefix("/").unwrap_or(&self.cwd).to_path_buf()),
-            };
-            paths.push(acc.clone());
-            segments.push(if acc == home { tr.tr("Dossier personnel").to_string() } else { "/".to_string() });
-            for part in rest.components() {
-                acc.push(part);
-                paths.push(acc.clone());
-                segments.push(part.as_os_str().to_string_lossy().to_string());
-            }
-        }
-        let crumb = rect(left + 102.0, y, (options_x - left - 112.0).max(80.0), 40.0);
-        if let Some(i) = components::breadcrumb_capsule(ctx, "crumbs", crumb, &segments) {
-            self.navigate(paths[i].clone());
-        }
         let hidden = self.show_hidden;
         let (sort_col, path_bar, status_bar) = (self.sort_col, self.show_path_bar, self.show_status_bar);
         let mut action = 0usize;
-        components::menu_capsule(ctx, "options", rect(options_x, y, 44.0, 40.0), Icon::Ellipsis, |ui| {
+        components::popup_menu(ctx, "options", clicked, anchor, |ui| {
             if ui.add(MenuItem::new(tr.tr("Nouvel onglet")).icon(Icon::Plus).shortcut("Ctrl T")).clicked() {
                 action = 1;
-            }
-            if ui.add(MenuItem::new(tr.tr("Afficher l'inspecteur")).shortcut("Ctrl Maj I")).clicked() {
-                action = 6;
-            }
-            if ui.add(MenuItem::new(tr.tr("Double vue")).shortcut("Ctrl Maj D")).clicked() {
-                action = 7;
             }
             ui.separator();
             for (i, key) in ["Nom", "Date de modification", "Taille", "Type"].iter().enumerate() {
@@ -2173,14 +2210,11 @@ impl Finder {
         });
         match action {
             1 => self.new_tab(),
-            3 => self.show_path_bar = !self.show_path_bar,
-            6 => self.inspector = !self.inspector,
-            7 => {
-                self.pane = match self.pane {
-                    Some(_) => None,
-                    None => Some(Pane::new(if fs::is_virtual(&self.cwd) { self.places[0].path.clone() } else { self.cwd.clone() }, self.show_hidden)),
-                };
+            2 => {
+                self.show_hidden = !self.show_hidden;
+                self.reload();
             }
+            3 => self.show_path_bar = !self.show_path_bar,
             4 => self.show_status_bar = !self.show_status_bar,
             5 => self.goto = Some(TextPrompt::new(self.cwd.to_string_lossy().to_string())),
             10..=13 => {
@@ -2195,11 +2229,84 @@ impl Finder {
                 self.reload();
                 self.select_paths(keep);
             }
-            2 => {
-                self.show_hidden = !self.show_hidden;
-                self.reload();
-            }
             _ => {}
+        }
+    }
+
+    fn toolbar(&mut self, ctx: &mut Context, f: chrome::Frame) {
+        let tr = self.i18n.clone();
+        let y = f.toolbar_y;
+        let mut left = f.content.min.x + 8.0;
+        if !self.sidebar_visible {
+            if components::icon_capsule(ctx, "show-sidebar", rect(left, y, 40.0, 40.0), Glyph::Sidebar) {
+                self.sidebar_visible = true;
+            }
+            left += 48.0;
+        }
+        let (back, forward) = components::nav_buttons(ctx, "nav", vec2(left, y), self.position > 0, self.position + 1 < self.history.len());
+        if back {
+            self.step(true);
+        }
+        if forward {
+            self.step(false);
+        }
+        let right = f.screen.max.x - 10.0;
+        let inspector_x = right - 40.0;
+        if components::icon_capsule(ctx, "inspector-button", rect(inspector_x, y, 40.0, 40.0), Icon::Info) {
+            self.inspector = !self.inspector;
+        }
+        let search_w = if self.search_open || !self.search.is_empty() { 180.0 } else { 40.0 };
+        let search_x = inspector_x - 8.0 - search_w;
+        if search_w > 40.0 {
+            self.search_focused = components::search_capsule(ctx, "search", rect(search_x, y, search_w, 40.0), &mut self.search, tr.tr("Rechercher"), self.focus_search);
+            self.focus_search = false;
+            if !self.search_focused && self.search.is_empty() {
+                self.search_open = false;
+            }
+        } else {
+            self.search_focused = false;
+            if components::icon_capsule(ctx, "search-button", rect(search_x, y, 40.0, 40.0), Icon::Search) {
+                self.search_open = true;
+                self.focus_search = true;
+            }
+        }
+        let pair_x = search_x - 8.0 - 80.0;
+        let (split, share) = components::button_pair(ctx, "split-share", rect(pair_x, y, 80.0, 40.0), [Glyph::Split, Glyph::Icon(Icon::Share)]);
+        if split {
+            self.apply(ctx, Cmd::Split);
+        }
+        if share {
+            let files: Vec<PathBuf> = self.selected.iter().filter(|p| p.is_file()).cloned().collect();
+            if !files.is_empty() {
+                fs::share(&files);
+            }
+        }
+        let seg_w = 168.0;
+        let seg_x = pair_x - 8.0 - seg_w;
+        components::segmented_capsule(ctx, "view", rect(seg_x, y, seg_w, 40.0), &mut self.view, &["@grid", "@list", "@columns", "@gallery"]);
+        let mut paths: Vec<PathBuf> = Vec::new();
+        let mut segments: Vec<String> = Vec::new();
+        if fs::is_virtual(&self.cwd) || self.cwd == fs::trash_files_dir() {
+            let label = self.places.iter().find(|p| p.path == self.cwd).map(|p| tr.tr(&p.label).to_string()).unwrap_or_default();
+            paths.push(self.cwd.clone());
+            segments.push(label);
+        } else {
+            let home = self.places[0].path.clone();
+            let (mut acc, rest) = match self.cwd.strip_prefix(&home) {
+                Ok(rest) => (home.clone(), rest.to_path_buf()),
+                Err(_) => (PathBuf::from("/"), self.cwd.strip_prefix("/").unwrap_or(&self.cwd).to_path_buf()),
+            };
+            paths.push(acc.clone());
+            segments.push(if acc == home { tr.tr("Dossier personnel").to_string() } else { "/".to_string() });
+            for part in rest.components() {
+                acc.push(part);
+                paths.push(acc.clone());
+                segments.push(part.as_os_str().to_string_lossy().to_string());
+            }
+        }
+        let crumb = rect(left + 100.0, y, (seg_x - left - 108.0).max(60.0), 40.0);
+        if let Some(i) = components::breadcrumb_capsule(ctx, "crumbs", crumb, &segments) {
+            self.navigate(paths[i].clone());
         }
     }
 }
@@ -2249,6 +2356,9 @@ impl App for Finder {
         let pal = palette(self.dark);
         chrome::background(ctx, &pal);
         let mut f = chrome::frame(ctx.screen);
+        if !self.sidebar_visible {
+            f.content.min.x = INSET;
+        }
         if self.inspector {
             f.content.max.x -= INSPECTOR_WIDTH;
         }
@@ -2274,7 +2384,9 @@ impl App for Finder {
         self.bottom_bars(ctx, f, &pal);
         self.tab_bar(ctx, f, &pal);
         self.header(ctx, f, &pal);
-        self.sidebar(ctx, f);
+        if self.sidebar_visible {
+            self.sidebar(ctx, f);
+        }
         self.toolbar(ctx, f);
         self.rename_dialog(ctx);
         self.quick_look(ctx, &pal);
