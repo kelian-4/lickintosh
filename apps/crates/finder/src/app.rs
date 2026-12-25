@@ -1400,7 +1400,7 @@ impl Finder {
                         let idx = visible[i];
                         let e = &entries[idx];
                         let w = ui.available_width() - 12.0;
-                        let name = truncate(&e.name, 60);
+                        let name = truncate(&e.name, ((w - 470.0) / 7.0).max(14.0) as usize);
                         let name_l = ui.layout_text(&name, &TextStyle::new(13.0));
                         let date_l = ui.layout_text(&fs::format_date(e.modified), &TextStyle::new(12.0));
                         let size_text = if e.is_dir { String::new() } else { fs::format_size(e.size, tr.tr("o")) };
@@ -1433,9 +1433,9 @@ impl Finder {
                         let text_color = pal.text();
                         p.text(vec2(res.rect.min.x + 38.0, res.rect.center().y - name_l.size.y * 0.5), &name_l, text_color);
                         let sec = pal.text_secondary;
-                        p.text(vec2(res.rect.max.x - 400.0, res.rect.center().y - date_l.size.y * 0.5), &date_l, sec);
-                        p.text(vec2(res.rect.max.x - 230.0, res.rect.center().y - size_l.size.y * 0.5), &size_l, sec);
-                        p.text(vec2(res.rect.max.x - 130.0, res.rect.center().y - kind_l.size.y * 0.5), &kind_l, sec);
+                        p.text(vec2(res.rect.max.x - 424.0, res.rect.center().y - date_l.size.y * 0.5), &date_l, sec);
+                        p.text(vec2(res.rect.max.x - 160.0 - size_l.size.x, res.rect.center().y - size_l.size.y * 0.5), &size_l, sec);
+                        p.text(vec2(res.rect.max.x - 150.0, res.rect.center().y - kind_l.size.y * 0.5), &kind_l, sec);
                         handle(ui, &res, idx, e, &mut events);
                     }
                 });
@@ -1981,9 +1981,9 @@ impl Finder {
         let bar = rect(x0, y, w, HEADER_HEIGHT);
         let columns = [
             HeaderColumn { label: tr.tr("Nom"), x: x0 + 38.0 },
-            HeaderColumn { label: tr.tr("Date de modification"), x: x0 + w - 400.0 },
-            HeaderColumn { label: tr.tr("Taille"), x: x0 + w - 230.0 },
-            HeaderColumn { label: tr.tr("Type"), x: x0 + w - 130.0 },
+            HeaderColumn { label: tr.tr("Date de modification"), x: x0 + w - 424.0 },
+            HeaderColumn { label: tr.tr("Taille"), x: x0 + w - 190.0 },
+            HeaderColumn { label: tr.tr("Type"), x: x0 + w - 150.0 },
         ];
         if let Some(col) = components::sortable_header(ctx, "list-header", bar, &columns, self.sort_col, self.sort_asc, pal) {
             if self.sort_col == col {
