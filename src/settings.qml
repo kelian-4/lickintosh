@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import Quickshell
+import Quickshell.Io
 import qs.components.glass
 import qs.components
 import qs.services
@@ -15,6 +16,15 @@ FloatingWindow {
     id: root
 
     visible: true
+    onVisibleChanged: if (!visible) Qt.quit()
+
+    function requestClose() { closer.running = true }
+
+    Process {
+        id: closer
+        command: ["sh", Quickshell.shellDir + "/assets/config/hypr/hyprlua/close-window.sh"]
+        onExited: function(code) { if (code !== 0) Qt.quit() }
+    }
     title: I18n.tr("Réglages")
     implicitWidth: 900
     implicitHeight: 620
@@ -209,7 +219,7 @@ FloatingWindow {
                                     cursorShape: Qt.PointingHandCursor
                                     onEntered: _trafficLights._hovered = true
                                     onExited:  _trafficLights._hovered = false
-                                    onClicked: Qt.quit()
+                                    onClicked: root.requestClose()
                                 }
                             }
 

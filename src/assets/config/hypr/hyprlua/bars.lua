@@ -43,6 +43,9 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("sh -c 'sleep 15; hyprctl plugin list | grep -qi lickintosh_bars || sh \"$0\" on' '" .. script .. "app-buttons.sh'")
 end)
 
+hl.unbind("SUPER + Q")
+hl.bind("SUPER + Q", hl.dsp.exec_cmd("sh '" .. script .. "close-window.sh'"))
+
 if not (hl.plugin and hl.plugin.hyprbars) then
     return
 end

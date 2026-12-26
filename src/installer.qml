@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import Quickshell
+import Quickshell.Io
 import qs.components.glass
 import qs.components
 import qs.services
@@ -26,6 +27,14 @@ FloatingWindow {
         Qt.quit()
     }
     onVisibleChanged: if (!visible) closeInstaller()
+
+    function requestClose() { closer.running = true }
+
+    Process {
+        id: closer
+        command: ["sh", Quickshell.shellDir + "/assets/config/hypr/hyprlua/close-window.sh"]
+        onExited: function(code) { if (code !== 0) root.closeInstaller() }
+    }
 
     Connections {
         target: Quickshell
@@ -203,7 +212,7 @@ FloatingWindow {
                                     cursorShape: Qt.PointingHandCursor
                                     onEntered: _trafficLights._hovered = true
                                     onExited:  _trafficLights._hovered = false
-                                    onClicked: root.closeInstaller()
+                                    onClicked: root.requestClose()
                                 }
                             }
 

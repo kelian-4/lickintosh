@@ -988,8 +988,6 @@
  "Aucune connexion VPN configurée dans NetworkManager": "No VPN connection configured in NetworkManager",
  "Afficher le Dock": "Show the Dock",
  "Désactivé : le Dock n'est pas lancé du tout.": "Off: the Dock is not started at all.",
-  "Réduire avec l'effet d'échelle": "Minimize with the scale effect",
-  "Désactivé : effet génie.": "Off: genie effect.",
   "Barres de titre": "Title bars",
   "Afficher les barres de titre": "Show title bars",
   "Les applications retrouvent leurs propres boutons quand c'est désactivé, après leur redémarrage.": "When off, applications get their own buttons back after a restart.",
@@ -999,9 +997,11 @@
   "Images par seconde maximum (0 : sans limite)": "Maximum frames per second (0: unlimited)",
   "Flou sans traînées": "Streak-free blur",
   "Évite les traînées sur les détails nets, avec un flou moins précis.": "Avoids streaks on sharp details, with a less precise blur.",
-  "Ouverture et fermeture des fenêtres": "Window opening and closing",
   "Papier froissé": "Crumpled paper",
   "Brûlure": "Burn",
   "Goutte d'eau": "Water drop",
-  "Verre brisé": "Shattered glass"
+  "Verre brisé": "Shattered glass",
+  "Animation des fenêtres": "Window animation",
+  "Aucune (celle d'Hyprland)": "None (Hyprland's)",
+  "Génie": "Genie"
 }

@@ -16,13 +16,15 @@ Singleton {
     property bool _running: false
 
     readonly property var effects: ({
+        genie: { vert: "genie", frag: "genie", cols: "24", rows: "32", duration: root.openDuration, icon: true },
+        scale: { vert: "scale", frag: "genie", cols: "24", rows: "32", duration: root.openDuration, icon: true },
         paper: { vert: "paper", frag: "paper", cols: "48", rows: "48", duration: 900 },
         burn: { vert: "full", frag: "burn", cols: "1", rows: "1", duration: 1100 },
         drop: { vert: "full", frag: "drop", cols: "1", rows: "1", duration: 1000 },
         shatter: { vert: "shatter", frag: "shatter", cols: "15", rows: "11", duration: 1000 }
     })
-    readonly property var effect: ShellConfig.options.appearance.reduceMotion ? undefined : root.effects[ShellConfig.options.appearance.windowEffect]
-    readonly property bool closeHooked: root.enabled && root.effect !== undefined
+    readonly property var effect: ShellConfig.options.appearance.reduceMotion ? undefined : root.effects[ShellConfig.options.appearance.windowAnimation]
+    readonly property bool closeHooked: root.enabled && root._running && root.effect !== undefined
     onCloseHookedChanged: root._flagClose()
     Component.onCompleted: root._flagClose()
 
@@ -38,39 +40,48 @@ Singleton {
         queueTimer.start()
     }
 
-    function _play(verb, address, rect) {
-        var m = 8000
-        var cmd = [verb, address, root.shaderDir + "/" + (ShellConfig.options.dockAppearance.minimizeEffect === "scale" ? "scale" : "genie") + ".vert", root.shaderDir + "/genie.frag", "24", "32", String(root.openDuration),
-                   m, m, m, m, root._num(rect.x), root._num(rect.y), root._num(rect.w), root._num(rect.h)]
-        fxd.write(cmd.join("\t") + "\n")
-    }
-
     function _flagClose() {
         Quickshell.execDetached(["sh", "-c", (root.closeHooked ? "touch" : "rm -f") + " \"$XDG_RUNTIME_DIR/lickintosh-close-fx\""])
     }
 
-    function _playEffect(verb, address) {
+    function _play(verb, address, key) {
         var e = root.effect
+        if (!e || !root._running)
+            return false
         var cmd = [verb, address, root.shaderDir + "/" + e.vert + ".vert", root.shaderDir + "/" + e.frag + ".frag", e.cols, e.rows, String(e.duration), 8000, 8000, 8000, 8000]
+        if (e.icon) {
+            var r = root.rectProvider ? root.rectProvider(key) : null
+            if (!r)
+                return false
+            cmd.push(root._num(r.x), root._num(r.y), root._num(r.w), root._num(r.h))
+        }
         fxd.write(cmd.join("\t") + "\n")
+        return true
     }
 
     function _window(address) {
         return Hyprland.toplevels.values.find(t => "0x" + t.address === address)
     }
 
+    function _dispatchClose(address) {
+        Hyprland.dispatch('hl.dsp.window.close({ window = "address:' + address + '" })')
+    }
+
+    function _noAnim(address, value) {
+        Hyprland.dispatch('hl.dsp.window.set_prop({ prop = "no_anim", value = "' + value + '", window = "address:' + address + '" })')
+    }
+
     function close(address) {
-        var w = root._window(address)
-        if (!root.effect || !root._running || !w || !w.workspace) {
-            Hyprland.dispatch('hl.dsp.window.close({ window = "address:' + address + '" })')
-            return
-        }
         if (root._closing[address])
             return
-        var ws = w.workspace
-        var token = { workspace: ws.name.startsWith("special") ? '"' + ws.name + '"' : ws.id }
+        var w = root._window(address)
+        var key = w && w.wayland ? w.wayland.appId.toLowerCase() : ""
+        var token = { at: Date.now() }
+        if (!w || !root._play("fxr", address, key)) {
+            root._dispatchClose(address)
+            return
+        }
         root._closing[address] = token
-        root._playEffect("fxr", address)
         root._later(root.effect.duration + 1500, function() {
             if (root._closing[address] === token)
                 root._finishClose(address)
@@ -79,20 +90,16 @@ Singleton {
 
     function _finishClose(address) {
         var token = root._closing[address]
-        if (!token || token.hidden)
+        if (!token || token.sent)
             return
-        token.hidden = true
-        root._move(address, '"special:lickintosh-closing"', false)
-        root._later(60, function() {
-            Hyprland.dispatch('hl.dsp.window.close({ window = "address:' + address + '" })')
-        })
-        root._later(3000, function() {
+        token.sent = true
+        root._noAnim(address, "1")
+        root._dispatchClose(address)
+        root._later(700, function() {
             delete root._closing[address]
-            if (!root._window(address))
-                return
-            if (root.effect)
-                root._playEffect("fx", address)
-            root._move(address, token.workspace, true)
+            fxd.write("release\t" + address + "\n")
+            if (root._window(address))
+                root._noAnim(address, "0")
         })
     }
 
@@ -102,10 +109,6 @@ Singleton {
             if (event.name === "custom" && event.data.startsWith("lickintosh-close:"))
                 root.close(event.data.slice(17))
         }
-    }
-
-    function _rect(key) {
-        return root.enabled && root._running && root.rectProvider ? root.rectProvider(key) : null
     }
 
     function expectLaunch(key, names) {
@@ -130,8 +133,10 @@ Singleton {
         if (f.length < 3)
             return
         var appId = f[2].toLowerCase()
-        if (root.effect) {
-            root._playEffect("fx", f[1])
+        if (!root.effect)
+            return
+        if (!root.effect.icon) {
+            root._play("fx", f[1], appId)
             return
         }
         if (appId === "")
@@ -141,9 +146,7 @@ Singleton {
             if (!launch.names.some(n => appId.indexOf(n) !== -1 || n.indexOf(appId) !== -1))
                 continue
             root._endLaunch(key, launch.stamp)
-            var r = root._rect(key)
-            if (r)
-                root._play("fx", f[1], r)
+            root._play("fx", f[1], key)
             return
         }
     }
@@ -156,15 +159,13 @@ Singleton {
         if (root._minimizing[address])
             return
         var target = '"' + workspaceName + '"'
-        var r = root._rect(key)
-        if (!r) {
+        if (!root._play("fxr", address, key)) {
             root._move(address, target, false)
             return
         }
         var token = { target: target }
         root._minimizing[address] = token
-        root._play("fxr", address, r)
-        root._later(root.openDuration + 300, function() {
+        root._later(root.effect.duration + 300, function() {
             if (root._minimizing[address] === token)
                 root._finishMinimize(address)
         })
@@ -179,12 +180,10 @@ Singleton {
     }
 
     function restore(address, key, workspaceId) {
-        var r = root._rect(key)
-        if (!r) {
+        if (!root._play("fx", address, key)) {
             root._move(address, workspaceId, true)
             return
         }
-        root._play("fx", address, r)
         root._later(30, function() { root._move(address, workspaceId, true) })
     }
 
@@ -214,7 +213,9 @@ Singleton {
                     root._onOpened(f)
                 else if (f[0] === "finished" || f[0] === "failed") {
                     root._finishMinimize(f[1])
-                    root._finishClose(f[1])
+                    var token = root._closing[f[1]]
+                    if (token && root.effect && Date.now() - token.at >= root.effect.duration * 0.8)
+                        root._finishClose(f[1])
                 }
             }
         }

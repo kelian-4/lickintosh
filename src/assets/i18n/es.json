@@ -1268,8 +1268,6 @@
  "Aucune connexion VPN configurée dans NetworkManager": "No hay ninguna conexión VPN configurada en NetworkManager",
  "Afficher le Dock": "Mostrar el Dock",
  "Désactivé : le Dock n'est pas lancé du tout.": "Desactivado: el Dock no se inicia en absoluto.",
-  "Réduire avec l'effet d'échelle": "Minimizar con el efecto de escala",
-  "Désactivé : effet génie.": "Desactivado: efecto genio.",
   "Barres de titre": "Barras de título",
   "Afficher les barres de titre": "Mostrar las barras de título",
   "Les applications retrouvent leurs propres boutons quand c'est désactivé, après leur redémarrage.": "Si se desactiva, las aplicaciones recuperan sus botones al reiniciarse.",
@@ -1279,9 +1277,11 @@
   "Images par seconde maximum (0 : sans limite)": "Máximo de imágenes por segundo (0: sin límite)",
   "Flou sans traînées": "Desenfoque sin estelas",
   "Évite les traînées sur les détails nets, avec un flou moins précis.": "Evita estelas en los detalles nítidos, con un desenfoque menos preciso.",
-  "Ouverture et fermeture des fenêtres": "Apertura y cierre de ventanas",
   "Papier froissé": "Papel arrugado",
   "Brûlure": "Quemado",
   "Goutte d'eau": "Gota de agua",
-  "Verre brisé": "Cristal roto"
+  "Verre brisé": "Cristal roto",
+  "Animation des fenêtres": "Animación de ventanas",
+  "Aucune (celle d'Hyprland)": "Ninguna (la de Hyprland)",
+  "Génie": "Genio"
 }

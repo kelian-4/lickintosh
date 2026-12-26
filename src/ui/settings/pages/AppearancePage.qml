@@ -184,21 +184,60 @@ ContentPage {
     }
 
     ContentSection {
-        title: I18n.tr("Ouverture et fermeture des fenêtres")
+        title: I18n.tr("Animation des fenêtres")
 
         Repeater {
             model: [
+                { id: "none", label: "Aucune (celle d'Hyprland)" },
+                { id: "genie", label: "Génie" },
+                { id: "scale", label: "Échelle" },
                 { id: "paper", label: "Papier froissé" },
                 { id: "burn", label: "Brûlure" },
                 { id: "drop", label: "Goutte d'eau" },
                 { id: "shatter", label: "Verre brisé" }
             ]
 
-            ConfigSwitch {
+            Item {
+                id: choice
+
                 required property var modelData
-                text: I18n.tr(modelData.label)
-                checked: ShellConfig.options.appearance.windowEffect === modelData.id
-                onToggled: function(v) { ShellConfig.options.appearance.windowEffect = v ? modelData.id : "none" }
+                readonly property bool selected: ShellConfig.options.appearance.windowAnimation === choice.modelData.id
+
+                Layout.fillWidth: true
+                implicitHeight: 24
+
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    radius: 8
+                    color: choiceMouse.containsMouse ? Theme.fillRow : "transparent"
+                }
+
+                CFText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: I18n.tr(choice.modelData.label)
+                    font.pixelSize: 14
+                    color: Theme.textPrimary
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 16
+                    height: 16
+                    radius: 8
+                    color: "transparent"
+                    border.width: choice.selected ? 5 : 1
+                    border.color: choice.selected ? Theme.accent : Theme.textPrimary
+                }
+
+                MouseArea {
+                    id: choiceMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ShellConfig.options.appearance.windowAnimation = choice.modelData.id
+                }
             }
         }
     }
