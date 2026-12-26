@@ -184,6 +184,26 @@ ContentPage {
     }
 
     ContentSection {
+        title: I18n.tr("Ouverture et fermeture des fenêtres")
+
+        Repeater {
+            model: [
+                { id: "paper", label: "Papier froissé" },
+                { id: "burn", label: "Brûlure" },
+                { id: "drop", label: "Goutte d'eau" },
+                { id: "shatter", label: "Verre brisé" }
+            ]
+
+            ConfigSwitch {
+                required property var modelData
+                text: I18n.tr(modelData.label)
+                checked: ShellConfig.options.appearance.windowEffect === modelData.id
+                onToggled: function(v) { ShellConfig.options.appearance.windowEffect = v ? modelData.id : "none" }
+            }
+        }
+    }
+
+    ContentSection {
         title: I18n.tr("Barres de titre")
 
         ConfigSwitch {

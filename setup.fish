@@ -1583,6 +1583,7 @@ if set -q _flag_no_hypr
         end
         sed -i '/require("hyprlua\/extras") -- lickintosh/d' $user_cfg
         cp -f $hypr_src/hyprlua/app-buttons.sh $hypr_dst/hyprlua/app-buttons.sh
+        cp -f $hypr_src/hyprlua/close-window.sh $hypr_dst/hyprlua/close-window.sh
     end
 else if test (count $hypr_files) -eq 0
     msg "    assets/config/hypr est absent, etape ignoree"

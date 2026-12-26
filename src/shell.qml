@@ -312,6 +312,8 @@ ShellRoot {
         }
     }
 
+    readonly property bool closeEffects: WindowFx.closeHooked
+
     Component.onCompleted: appRoot.decideStartup()
 
     StatusSubMenuWindow {

@@ -87,7 +87,7 @@ local function button(color, icon, action)
     hl.plugin.hyprbars.add_button({ bg_color = color, fg_color = "rgb(4a2a10)", size = 12, icon = icon, action = action })
 end
 
-button("rgb(ff5f57)", "✕", "hyprctl dispatch 'hl.dsp.window.close()'")
+button("rgb(ff5f57)", "✕", "sh '" .. script .. "close-window.sh'")
 button("rgb(febc2e)", "−", [[hyprctl dispatch 'hl.dsp.event("lickintosh-minimize")']])
 button("rgb(28c840)", "+", [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']])
 

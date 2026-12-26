@@ -15,7 +15,19 @@ Singleton {
     readonly property string shaderDir: Quickshell.shellDir + "/assets/shaders/windowfx"
     property bool _running: false
 
+    readonly property var effects: ({
+        paper: { vert: "paper", frag: "paper", cols: "48", rows: "48", duration: 900 },
+        burn: { vert: "full", frag: "burn", cols: "1", rows: "1", duration: 1100 },
+        drop: { vert: "full", frag: "drop", cols: "1", rows: "1", duration: 1000 },
+        shatter: { vert: "shatter", frag: "shatter", cols: "15", rows: "11", duration: 1000 }
+    })
+    readonly property var effect: ShellConfig.options.appearance.reduceMotion ? undefined : root.effects[ShellConfig.options.appearance.windowEffect]
+    readonly property bool closeHooked: root.enabled && root.effect !== undefined
+    onCloseHookedChanged: root._flagClose()
+    Component.onCompleted: root._flagClose()
+
     property var launches: ({})
+    property var _closing: ({})
     property var _minimizing: ({})
     property var _queue: []
 
@@ -31,6 +43,65 @@ Singleton {
         var cmd = [verb, address, root.shaderDir + "/" + (ShellConfig.options.dockAppearance.minimizeEffect === "scale" ? "scale" : "genie") + ".vert", root.shaderDir + "/genie.frag", "24", "32", String(root.openDuration),
                    m, m, m, m, root._num(rect.x), root._num(rect.y), root._num(rect.w), root._num(rect.h)]
         fxd.write(cmd.join("\t") + "\n")
+    }
+
+    function _flagClose() {
+        Quickshell.execDetached(["sh", "-c", (root.closeHooked ? "touch" : "rm -f") + " \"$XDG_RUNTIME_DIR/lickintosh-close-fx\""])
+    }
+
+    function _playEffect(verb, address) {
+        var e = root.effect
+        var cmd = [verb, address, root.shaderDir + "/" + e.vert + ".vert", root.shaderDir + "/" + e.frag + ".frag", e.cols, e.rows, String(e.duration), 8000, 8000, 8000, 8000]
+        fxd.write(cmd.join("\t") + "\n")
+    }
+
+    function _window(address) {
+        return Hyprland.toplevels.values.find(t => "0x" + t.address === address)
+    }
+
+    function close(address) {
+        var w = root._window(address)
+        if (!root.effect || !root._running || !w || !w.workspace) {
+            Hyprland.dispatch('hl.dsp.window.close({ window = "address:' + address + '" })')
+            return
+        }
+        if (root._closing[address])
+            return
+        var ws = w.workspace
+        var token = { workspace: ws.name.startsWith("special") ? '"' + ws.name + '"' : ws.id }
+        root._closing[address] = token
+        root._playEffect("fxr", address)
+        root._later(root.effect.duration + 1500, function() {
+            if (root._closing[address] === token)
+                root._finishClose(address)
+        })
+    }
+
+    function _finishClose(address) {
+        var token = root._closing[address]
+        if (!token || token.hidden)
+            return
+        token.hidden = true
+        root._move(address, '"special:lickintosh-closing"', false)
+        root._later(60, function() {
+            Hyprland.dispatch('hl.dsp.window.close({ window = "address:' + address + '" })')
+        })
+        root._later(3000, function() {
+            delete root._closing[address]
+            if (!root._window(address))
+                return
+            if (root.effect)
+                root._playEffect("fx", address)
+            root._move(address, token.workspace, true)
+        })
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "custom" && event.data.startsWith("lickintosh-close:"))
+                root.close(event.data.slice(17))
+        }
     }
 
     function _rect(key) {
@@ -59,6 +130,10 @@ Singleton {
         if (f.length < 3)
             return
         var appId = f[2].toLowerCase()
+        if (root.effect) {
+            root._playEffect("fx", f[1])
+            return
+        }
         if (appId === "")
             return
         for (var key in root.launches) {
@@ -137,8 +212,10 @@ Singleton {
                 var f = line.split("\t")
                 if (f[0] === "opened")
                     root._onOpened(f)
-                else if (f[0] === "finished" || f[0] === "failed")
+                else if (f[0] === "finished" || f[0] === "failed") {
                     root._finishMinimize(f[1])
+                    root._finishClose(f[1])
+                }
             }
         }
         onExited: function(code) { root._running = false }

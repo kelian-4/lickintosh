@@ -110,6 +110,7 @@ Singleton {
                 property string accentColor:  "#1C7AFF"
                 property real   panelOpacity: 0.85
                 property bool   reduceMotion: false
+                property string windowEffect: "none"
                 property string mode:         "glass"
                 property string blurPreset:   ""
                 property real   blurWindowOpacity: 0.80

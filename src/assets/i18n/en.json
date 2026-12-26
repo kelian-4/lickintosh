@@ -998,5 +998,10 @@
   "Réduction de la capture (1/n)": "Capture downscale (1/n)",
   "Images par seconde maximum (0 : sans limite)": "Maximum frames per second (0: unlimited)",
   "Flou sans traînées": "Streak-free blur",
-  "Évite les traînées sur les détails nets, avec un flou moins précis.": "Avoids streaks on sharp details, with a less precise blur."
+  "Évite les traînées sur les détails nets, avec un flou moins précis.": "Avoids streaks on sharp details, with a less precise blur.",
+  "Ouverture et fermeture des fenêtres": "Window opening and closing",
+  "Papier froissé": "Crumpled paper",
+  "Brûlure": "Burn",
+  "Goutte d'eau": "Water drop",
+  "Verre brisé": "Shattered glass"
 }
