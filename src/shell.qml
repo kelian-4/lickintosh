@@ -9,12 +9,17 @@ import qs.ui.topbar.statusarea
 import qs.ui.topbar.statusarea.ai
 import qs.ui.topbar.statusarea.battery
 import qs.ui.topbar.statusarea.volume
+import qs.ui.topbar.statusarea.display
 import qs.ui.topbar.statusarea.controlcenter.panels
 import qs.ui.topbar.statusarea.notifcenter
 import qs.ui.topbar
+import qs.ui.topbar.notch
 import qs.ui.topbar.statusarea.controlcenter
 import qs.ui.topbar.menubar.applemenu
 import qs.ui.dock
+import qs.components.glass
+import qs.ui.screenshot
+import qs.ui.osk
 import qs.ui.topbar.statusarea.spotlight
 import qs.ui.osd
 import qs.ui.switcher
@@ -38,6 +43,11 @@ ShellRoot {
     property int  batteryX:          0
     property bool volumeOpened:      false
     property int  volumeX:           0
+    property bool displayOpened:     false
+    property int  displayX:          0
+    property bool mirrorOpened:      false
+    property int  mirrorX:           0
+    property bool topBarsReady:      true
     property bool interfaceShown:    false
     property bool startupDecided:    false
 
@@ -54,13 +64,41 @@ ShellRoot {
             appRoot.bluetoothOpened   = false
             appRoot.batteryOpened     = false
             appRoot.volumeOpened      = false
+            appRoot.displayOpened     = false
+            appRoot.mirrorOpened      = false
             NotchState.close()
         }
     }
 
     readonly property bool anySubmenuOpened: ccOpened || appleMenuOpened || aboutOpened ||
         spotlightOpened || aiOpened || notifCenterOpened || wifiOpened || bluetoothOpened ||
-        batteryOpened || volumeOpened || NotchState.expanded
+        batteryOpened || volumeOpened || displayOpened || mirrorOpened || NotchState.expanded
+
+    readonly property bool barSubmenuOpened: ccOpened || appleMenuOpened || aboutOpened ||
+        aiOpened || notifCenterOpened || wifiOpened || bluetoothOpened ||
+        batteryOpened || volumeOpened || displayOpened || mirrorOpened || NotchState.expanded
+
+    property bool _recreatingBars: false
+    function recreateBars() {
+        if (appRoot._recreatingBars) return
+        appRoot._recreatingBars = true
+        appRoot.topBarsReady = false
+        _barsReloadTimer.restart()
+    }
+    Timer {
+        id: _barsReloadTimer
+        interval: 60
+        onTriggered: {
+            appRoot.topBarsReady = true
+            appRoot._recreatingBars = false
+        }
+    }
+
+    Connections {
+        target: StatusLayout
+        function onBarPosChanged() { appRoot.recreateBars() }
+        function onNotchPosChanged() { appRoot.recreateBars() }
+    }
 
     // One focus grab shared by every top bar. Each screen's bar used to carry its
     // own grab whitelisting only its own window; Hyprland keeps a single grab, so
@@ -68,46 +106,115 @@ ShellRoot {
     // the notch a few ms after it started opening.
     HyprlandFocusGrab {
         active: NotchState.expanded
-        windows: topBars.instances
+        windows: topBars.instances.concat(notchBars.instances)
         onCleared: NotchState.close()
     }
 
     Variants {
+        id: notchBars
+        model: (appRoot.interfaceShown && appRoot.topBarsReady && !StatusLayout.notchInBar && (!StatusLayout.notchVerticalInBar || NotchState.expanded || NotchState.visualState === "peek")) ? Quickshell.screens : []
+
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+            anchors {
+                top:    true
+                bottom: true
+                left:   true
+                right:  true
+            }
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "quickshell:notch"
+            WlrLayershell.keyboardFocus: NotchState.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            mask: Region { item: _nh.pill }
+
+            NotchHost {
+                id: _nh
+                anchors.fill: parent
+                hostActive: true
+                edge: StatusLayout.notchPos
+                topOffset: StatusLayout.notchEdgeOffset
+                zoneLeft: 20 + (StatusLayout.isLeftBar ? StatusLayout.edgeInset : 0)
+                zoneRight: width - 20 - (StatusLayout.isRightBar ? StatusLayout.edgeInset : 0)
+                notifServer: _globalNotifServer
+            }
+        }
+    }
+
+    Variants {
         id: topBars
-        model: appRoot.interfaceShown ? Quickshell.screens : []
+        model: (appRoot.interfaceShown && appRoot.topBarsReady) ? Quickshell.screens : []
         PanelWindow {
             id: topBarWindow
             required property var modelData
             property bool _revealed: true
-            readonly property int barHeight: 32
+            readonly property int barHeight: StatusLayout.barThickness
+            readonly property int barTopOffset: StatusLayout.topBarOffset
             screen: modelData
-            anchors { top: true; left: true; right: true }
-            implicitHeight: 420
+            anchors {
+                top:    StatusLayout.isTopBar || StatusLayout.isVerticalBar
+                bottom: StatusLayout.isBottomBar || StatusLayout.isVerticalBar
+                left:   StatusLayout.isLeftBar || !StatusLayout.isVerticalBar
+                right:  StatusLayout.isRightBar || !StatusLayout.isVerticalBar
+            }
+            implicitWidth:  StatusLayout.isVerticalBar ? (StatusLayout.edgeInset + 10) : screen.width
+            implicitHeight: StatusLayout.isVerticalBar ? screen.height : 420
             color: "transparent"
             exclusionMode: ExclusionMode.Normal
-            exclusiveZone: ShellConfig.options.menuBar.autoHide ? 0 : barHeight
+            exclusiveZone: ShellConfig.options.menuBar.autoHide ? 0 : StatusLayout.edgeInset
             WlrLayershell.keyboardFocus: NotchState.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-            mask: NotchState.visualState === "idle" ? _barMask : _fullMask
+            readonly property bool barHiddenAuto: ShellConfig.options.menuBar.autoHide && !topBarWindow._revealed
+            readonly property bool notchFollowsHide: (ShellConfig.options.topbar.notchPosition || "auto") === "auto" && topBarWindow.barHiddenAuto && !NotchState.expanded
+
+            Item {
+                id: _barHitBox
+                visible: !topBarWindow.barHiddenAuto
+                anchors {
+                    top:    StatusLayout.isBottomBar ? undefined : parent.top
+                    bottom: StatusLayout.isTopBar ? undefined : parent.bottom
+                    left:   StatusLayout.isRightBar ? undefined : parent.left
+                    right:  StatusLayout.isLeftBar ? undefined : parent.right
+                }
+                width:  StatusLayout.isVerticalBar ? StatusLayout.edgeInset : parent.width
+                height: StatusLayout.isVerticalBar ? parent.height : StatusLayout.edgeInset
+            }
+
+            mask: topBarWindow.barHiddenAuto
+                ? ((StatusLayout.notchInBar && !topBarWindow.notchFollowsHide) ? _hiddenWithNotchMask : _hiddenMask)
+                : (StatusLayout.notchInBar ? _barWithNotchMask : _barOnlyMask)
 
             Region {
-                id: _barMask
-                item: _topBarItem
+                id: _hiddenMask
+                item: _topBarTriggerZone
+            }
+
+            Region {
+                id: _hiddenWithNotchMask
+                item: _topBarTriggerZone
+                Region { item: _barNotchHost.pill }
+            }
+
+            Region {
+                id: _barOnlyMask
+                item: _barHitBox
                 Region { item: _topBarTriggerZone }
             }
 
             Region {
-                id: _fullMask
-                item: _topBarItem
+                id: _barWithNotchMask
+                item: _barHitBox
                 Region { item: _topBarTriggerZone }
-                Region { item: _topBarItem.notchExpandedPanel }
+                Region { item: _barNotchHost.pill }
             }
 
             Connections {
                 target: ShellConfig.options.menuBar
                 function onAutoHideChanged() {
                     if (ShellConfig.options.menuBar.autoHide) {
-                        if (!appRoot.anySubmenuOpened) _topBarHideTimer.restart()
+                        if (!appRoot.barSubmenuOpened) _topBarHideTimer.restart()
                     } else {
                         _topBarHideTimer.stop()
                         topBarWindow._revealed = true
@@ -117,9 +224,9 @@ ShellRoot {
 
             Connections {
                 target: appRoot
-                function onAnySubmenuOpenedChanged() {
+                function onBarSubmenuOpenedChanged() {
                     if (!ShellConfig.options.menuBar.autoHide) return
-                    if (appRoot.anySubmenuOpened) {
+                    if (appRoot.barSubmenuOpened) {
                         _topBarHideTimer.stop()
                         topBarWindow._revealed = true
                     } else if (!_topBarLeaveDetector.hovered) {
@@ -129,13 +236,19 @@ ShellRoot {
             }
 
             Component.onCompleted: {
-                if (ShellConfig.options.menuBar.autoHide && !appRoot.anySubmenuOpened) _topBarHideTimer.restart()
+                if (ShellConfig.options.menuBar.autoHide && !appRoot.barSubmenuOpened) _topBarHideTimer.restart()
             }
 
             MouseArea {
                 id: _topBarTriggerZone
-                anchors { top: parent.top; left: parent.left; right: parent.right }
-                height: 4
+                anchors {
+                    top:    StatusLayout.isBottomBar ? undefined : parent.top
+                    bottom: StatusLayout.isTopBar ? undefined : parent.bottom
+                    left:   StatusLayout.isRightBar ? undefined : parent.left
+                    right:  StatusLayout.isLeftBar ? undefined : parent.right
+                }
+                width:  StatusLayout.isVerticalBar ? 4 : parent.width
+                height: StatusLayout.isVerticalBar ? parent.height : 4
                 hoverEnabled: true
                 visible: ShellConfig.options.menuBar.autoHide && !topBarWindow._revealed
                 z: 10
@@ -149,17 +262,37 @@ ShellRoot {
                 id: _topBarHideTimer
                 interval: 700
                 onTriggered: {
-                    if (ShellConfig.options.menuBar.autoHide && !appRoot.anySubmenuOpened) topBarWindow._revealed = false
+                    if (ShellConfig.options.menuBar.autoHide && !appRoot.barSubmenuOpened) topBarWindow._revealed = false
                 }
+            }
+
+            Loader {
+                active: ShellConfig.options.topbar.background === "glass"
+                sourceComponent: GlassBackdrop { element: "topbar"; gateEnabled: false }
             }
 
             TopBar {
                 id: _topBarItem
                 hostWindow:       topBarWindow
                 notifServer:      _globalNotifServer
-                anchors.topMargin: (ShellConfig.options.menuBar.autoHide && !topBarWindow._revealed) ? -topBarWindow.barHeight : 0
+                anchors.topMargin: StatusLayout.isTopBar ? ((ShellConfig.options.menuBar.autoHide && !topBarWindow._revealed) ? -(topBarWindow.barHeight + topBarWindow.barTopOffset) : topBarWindow.barTopOffset) : (StatusLayout.isVerticalBar && StatusLayout.effectiveFloating ? 10 : 0)
+                anchors.bottomMargin: StatusLayout.isBottomBar ? ((ShellConfig.options.menuBar.autoHide && !topBarWindow._revealed) ? -(topBarWindow.barHeight + topBarWindow.barTopOffset) : topBarWindow.barTopOffset) : (StatusLayout.isVerticalBar && StatusLayout.effectiveFloating ? 10 : 0)
+                anchors.leftMargin: StatusLayout.isLeftBar ? ((ShellConfig.options.menuBar.autoHide && !topBarWindow._revealed) ? -(topBarWindow.barHeight + topBarWindow.barTopOffset) : topBarWindow.barTopOffset) : (!StatusLayout.isVerticalBar && StatusLayout.effectiveFloating ? 10 : 0)
+                anchors.rightMargin: StatusLayout.isRightBar ? ((ShellConfig.options.menuBar.autoHide && !topBarWindow._revealed) ? -(topBarWindow.barHeight + topBarWindow.barTopOffset) : topBarWindow.barTopOffset) : (!StatusLayout.isVerticalBar && StatusLayout.effectiveFloating ? 10 : 0)
                 Behavior on anchors.topMargin {
-                    enabled: ShellConfig.options.menuBar.autoHide
+                    enabled: ShellConfig.options.menuBar.autoHide && StatusLayout.isTopBar
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+                Behavior on anchors.bottomMargin {
+                    enabled: ShellConfig.options.menuBar.autoHide && StatusLayout.isBottomBar
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+                Behavior on anchors.leftMargin {
+                    enabled: ShellConfig.options.menuBar.autoHide && StatusLayout.isLeftBar
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+                Behavior on anchors.rightMargin {
+                    enabled: ShellConfig.options.menuBar.autoHide && StatusLayout.isRightBar
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                 }
 
@@ -170,7 +303,7 @@ ShellRoot {
                         if (!ShellConfig.options.menuBar.autoHide) return
                         if (hovered) {
                             _topBarHideTimer.stop()
-                        } else if (!appRoot.anySubmenuOpened) {
+                        } else if (!appRoot.barSubmenuOpened) {
                             _topBarHideTimer.restart()
                         }
                     }
@@ -187,6 +320,32 @@ ShellRoot {
                 onToggleBluetooth:    (x) => { appRoot.bluetoothX = x; appRoot.bluetoothOpened = !appRoot.bluetoothOpened }
                 onToggleBattery:      (x) => { appRoot.batteryX = x; appRoot.batteryOpened = !appRoot.batteryOpened }
                 onToggleVolume:       (x) => { appRoot.volumeX = x; appRoot.volumeOpened = !appRoot.volumeOpened }
+                onToggleDisplay:      (x) => { appRoot.displayX = x; appRoot.displayOpened = !appRoot.displayOpened }
+                onToggleMirror:       (x) => { appRoot.mirrorX = x; appRoot.mirrorOpened = !appRoot.mirrorOpened }
+            }
+
+            NotchHost {
+                id: _barNotchHost
+                anchors.fill: parent
+                hostActive: StatusLayout.notchInBar
+                inBar: true
+                zoneLeft: _topBarItem.notchZoneLeft
+                zoneRight: _topBarItem.notchZoneRight
+                edge: StatusLayout.isBottomBar ? "bottom" : "top"
+                topOffset: StatusLayout.topBarOffset + 3
+                themeMargin: _topBarItem.themeMargin
+                notifServer: _globalNotifServer
+                property real hideShift: topBarWindow.notchFollowsHide ? (topBarWindow.barHeight + topBarWindow.barTopOffset + 10) : 0
+                Behavior on hideShift {
+                    NumberAnimation { duration: ShellMotion.spatial(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.spatialCurve }
+                }
+                transform: Translate {
+                    y: StatusLayout.isBottomBar ? _barNotchHost.hideShift : -_barNotchHost.hideShift
+                }
+                opacity: topBarWindow.notchFollowsHide ? 0 : 1
+                Behavior on opacity {
+                    NumberAnimation { duration: ShellMotion.fade(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.effectsCurve }
+                }
             }
         }
     }
@@ -226,6 +385,10 @@ ShellRoot {
     }
     ControlGallery {}
     LazyLoader { active: appRoot.interfaceShown && !GameMode.enabled; DesktopLayer {} }
+    LazyLoader { active: appRoot.interfaceShown && ScreenshotState.active; ScreenshotOverlay {} }
+    LazyLoader { active: ScreenshotState.thumbVisible; ScreenshotThumb {} }
+    LazyLoader { active: appRoot.interfaceShown && ScreenshotState.annotateOpen; ScreenshotAnnotate {} }
+    LazyLoader { active: appRoot.interfaceShown && OskState.opened; OskWindow {} }
     WidgetGallery {}
     LazyLoader { active: appRoot.interfaceShown && ShellConfig.options.dockAppearance.enabled; Dock {} }
     WindowSwitcher {}
@@ -314,7 +477,10 @@ ShellRoot {
 
     readonly property bool closeEffects: WindowFx.closeHooked
 
-    Component.onCompleted: appRoot.decideStartup()
+    Component.onCompleted: {
+        void ResourcesState.cpuPercent
+        appRoot.decideStartup()
+    }
 
     StatusSubMenuWindow {
         opened: appRoot.wifiOpened
@@ -349,6 +515,24 @@ ShellRoot {
         onCloseRequested: appRoot.volumeOpened = false
         contentComponent: Component {
             VolumePanel {}
+        }
+    }
+
+    StatusSubMenuWindow {
+        opened: appRoot.displayOpened
+        xPos: appRoot.displayX
+        onCloseRequested: appRoot.displayOpened = false
+        contentComponent: Component {
+            DisplayPanel {}
+        }
+    }
+
+    StatusSubMenuWindow {
+        opened: appRoot.mirrorOpened
+        xPos: appRoot.mirrorX
+        onCloseRequested: appRoot.mirrorOpened = false
+        contentComponent: Component {
+            MirrorPanel {}
         }
     }
 }

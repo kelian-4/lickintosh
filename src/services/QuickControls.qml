@@ -18,7 +18,7 @@ Singleton {
         for (var i = 0; i < items.length; i++) {
             if (root.ids.indexOf(items[i].type) !== -1) return true
         }
-        return false
+        return StatusLayout.controlIds.length > 0
     }
 
     readonly property var entries: root.ids.map(function(id) {
@@ -49,6 +49,26 @@ Singleton {
     function activate(id) {
         var c = root.table[id]
         if (!c) return
+        if (c.internal === "osk") {
+            OskState.toggle()
+            return
+        }
+        if (c.internal === "clipboard") {
+            ClipboardState.toggle()
+            return
+        }
+        if (c.internal === "monitors") {
+            SettingsLauncher.open("MonitorsPage")
+            return
+        }
+        if (c.internal === "shortcuts") {
+            SettingsLauncher.open("ShortcutsPage")
+            return
+        }
+        if (c.internal === "note") {
+            WidgetState.openGallery("desktop")
+            return
+        }
         if (c.kind === "memo") {
             root.toggleMemo()
             return

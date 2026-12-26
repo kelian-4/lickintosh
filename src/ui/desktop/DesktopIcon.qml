@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import qs.services
 
 Item {
@@ -25,6 +26,9 @@ Item {
     readonly property bool selected: DesktopFiles.selection.indexOf(root.filePath) >= 0
     readonly property bool editing: DesktopFiles.renaming === root.filePath
     readonly property bool thumbnail: !root.fileIsDir && DesktopFiles.isImage(root.fileName)
+    readonly property var customStyle: DesktopFiles.folderStyles[root.fileName] || ({ tag: "", emblem: "" })
+    readonly property string tagColor: root.customStyle.tag || ""
+    readonly property string emblem: root.customStyle.emblem || ""
 
     x: root.cellX + root.followX
     y: root.cellY + root.followY
@@ -77,29 +81,60 @@ Item {
         visible: root.selected
     }
 
-    Image {
-        id: glyph
+    Item {
+        id: glyphBox
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         anchors.topMargin: 8
         width: 56
         height: 56
-        source: root.thumbnail ? "file://" + root.filePath : DesktopFiles.iconPathFor(root.fileName, root.fileIsDir)
-        sourceSize: Qt.size(112, 112)
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
+
+        Image {
+            id: glyph
+            anchors.fill: parent
+            source: root.thumbnail ? "file://" + root.filePath : DesktopFiles.iconPathFor(root.fileName, root.fileIsDir)
+            sourceSize: Qt.size(112, 112)
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            layer.enabled: root.fileIsDir && root.tagColor !== ""
+            layer.effect: MultiEffect {
+                colorization: 0.72
+                colorizationColor: root.tagColor !== "" ? root.tagColor : "#ffffff"
+            }
+        }
+
+        Item {
+            visible: root.fileIsDir && root.emblem !== ""
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: 3
+            width: 24
+            height: 24
+
+            Image {
+                id: _embImg
+                anchors.fill: parent
+                source: root.emblem !== "" ? Emojis.cdnUrl(root.emblem) : ""
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                smooth: true
+                visible: status === Image.Ready
+            }
+        }
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     }
 
     Text {
-        anchors.top: glyph.bottom
+        anchors.top: glyphBox.bottom
         anchors.topMargin: 4
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 4
-        anchors.rightMargin: 4
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(implicitWidth, root.width - 8)
         visible: !root.editing
         horizontalAlignment: Text.AlignHCenter
-        text: DesktopFiles.labelFor(root.fileName)
+        textFormat: Text.StyledText
+        text: (root.tagColor !== "" ? "<font color=\"" + root.tagColor + "\">\u25CF</font> " : "") + root.escapeHtml(DesktopFiles.labelFor(root.fileName))
         wrapMode: Text.Wrap
         maximumLineCount: 2
         elide: Text.ElideRight
@@ -112,7 +147,7 @@ Item {
     }
 
     Rectangle {
-        anchors.top: glyph.bottom
+        anchors.top: glyphBox.bottom
         anchors.topMargin: 2
         anchors.left: parent.left
         anchors.right: parent.right
@@ -138,13 +173,15 @@ Item {
             font.family: "SF Pro Text"
             renderType: Text.NativeRendering
             onAccepted: {
-                DesktopFiles.rename(root.filePath, renameInput.text)
+                var pt = root.mapToItem(null, 0, 0)
+                DesktopFiles.rename(root.filePath, renameInput.text, root.fileIsDir, { x: pt.x, y: pt.y, w: root.width, h: root.height })
                 DesktopFiles.renaming = ""
             }
             Keys.onEscapePressed: DesktopFiles.renaming = ""
             onActiveFocusChanged: {
                 if (renameInput.activeFocus || !root.editing) return
-                DesktopFiles.rename(root.filePath, renameInput.text)
+                var pt = root.mapToItem(null, 0, 0)
+                DesktopFiles.rename(root.filePath, renameInput.text, root.fileIsDir, { x: pt.x, y: pt.y, w: root.width, h: root.height })
                 DesktopFiles.renaming = ""
             }
         }

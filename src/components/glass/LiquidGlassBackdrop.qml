@@ -184,7 +184,7 @@ Item {
         hideSource: true
         textureSize: Qt.size(root.screenSize.width * root.aa, root.screenSize.height * root.aa)
         // mipmaps so the downscale below averages pixels instead of skipping them
-        mipmap: true
+        mipmap: root.denseBlur
     }
 
     // The 13-tap blur spaces its taps by u_radius: above 1 the gaps copy sharp details (text, window

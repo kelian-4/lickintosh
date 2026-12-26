@@ -189,10 +189,11 @@ Scope {
     }
 
     property real themeContentH: 640
+    property real playerContentH: 560
 
     readonly property int _lastVisibleRow: ControlCatalog.shownRows - 1
 
-    readonly property int _visibleGridHeight: Math.max((box*(_lastVisibleRow+1)) + (boxMargin*(_lastVisibleRow+1)) + boxMargin, (themeOpened || themeClosing) ? themeContentH : 0)
+    readonly property int _visibleGridHeight: Math.max((box*(_lastVisibleRow+1)) + (boxMargin*(_lastVisibleRow+1)) + boxMargin, (themeOpened || themeClosing) ? themeContentH : 0, (playerExpanded || playerClosing) ? playerContentH : 0)
 
     readonly property color glassColor: "transparent"
     readonly property color textColor:  "#ffffff"
@@ -471,13 +472,6 @@ Scope {
         }
     }
     Process { id: _shOn;       command: ["sh", "-c", "exec wf-recorder -f ~/Videos/screencast_$(date +%s).mp4"] }
-    Process {
-        id: _screenshotCmd
-        command: ["sh", "-c", "mkdir -p ~/Pictures/Screenshots && grim -g \"$(slurp)\" - | tee ~/Pictures/Screenshots/$(date +%F_%T).png | wl-copy"]
-        stderr: SplitParser {
-            onRead: line => console.warn("Screenshot error: " + line)
-        }
-    }
 
     property bool _ccLoaderActive: false
     onOpenedChanged: {
@@ -564,11 +558,15 @@ Scope {
                     Behavior on height {
                         NumberAnimation { duration: ShellMotion.spatial(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.spatialCurve }
                     }
-                    anchors.top: parent.top
-                    anchors.right: parent.right
-                    anchors.topMargin: 30
-                    anchors.rightMargin: 10
-                    transformOrigin: Item.TopRight
+                    anchors.top:    StatusLayout.isTopBar ? parent.top : undefined
+                    anchors.bottom: StatusLayout.isTopBar ? undefined : parent.bottom
+                    anchors.left:   StatusLayout.isLeftBar ? parent.left : undefined
+                    anchors.right:  StatusLayout.isLeftBar ? undefined : parent.right
+                    anchors.topMargin:    StatusLayout.isTopBar ? (30 + StatusLayout.topBarOffset) : 0
+                    anchors.bottomMargin: StatusLayout.isBottomBar ? (StatusLayout.edgeInset + 48) : (StatusLayout.isVerticalBar ? 50 : 0)
+                    anchors.leftMargin:   StatusLayout.isLeftBar ? (StatusLayout.edgeInset + 10) : 0
+                    anchors.rightMargin:  StatusLayout.isRightBar ? (StatusLayout.edgeInset + 10) : (StatusLayout.isLeftBar ? 0 : 10)
+                    transformOrigin: StatusLayout.isTopBar ? Item.TopRight : (StatusLayout.isLeftBar ? Item.BottomLeft : Item.BottomRight)
                     scale: 0.95 + 0.05 * showProgress
                     opacity: showProgress
 
@@ -585,6 +583,45 @@ Scope {
                         target: root
                         function onOpenedChanged() {
                             if (!root.opened) ccContent.showProgress = 0
+                        }
+                    }
+
+                    Item {
+                        visible: MediaCaptureState.micActive || MediaCaptureState.cameraActive
+                        z: 20
+                        anchors.bottom: parent.top
+                        anchors.bottomMargin: 6
+                        anchors.right: parent.right
+                        width: _capRow.implicitWidth + 20
+                        height: 26
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 13
+                            color: Qt.rgba(0.12, 0.12, 0.14, 0.85)
+                            border.width: 1
+                            border.color: "#28ffffff"
+                        }
+
+                        RowLayout {
+                            id: _capRow
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            Rectangle {
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: MediaCaptureState.cameraActive ? "#30d158" : "#ff9f0a"
+                            }
+
+                            CFText {
+                                text: MediaCaptureState.cameraActive && MediaCaptureState.micActive ? I18n.tr("Caméra et micro actifs")
+                                    : MediaCaptureState.cameraActive ? I18n.tr("Caméra active")
+                                    : I18n.tr("Micro actif")
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                            }
                         }
                     }
 
@@ -1359,6 +1396,13 @@ Scope {
                                         }
                                     }
 
+                                    Binding {
+                                        target: root
+                                        property: "playerContentH"
+                                        value: expCol.implicitHeight + 32 + root.boxMargin * 2
+                                        when: root.playerExpanded || root.playerClosing
+                                    }
+
                                     Column {
                                         id: expCol
                                         anchors.top: parent.top
@@ -1589,27 +1633,28 @@ Scope {
                                 CFClippingRect {
                                     id: focusCircle
                                     anchors.left: parent.left
-                                    anchors.leftMargin: 11
+                                    anchors.leftMargin: 8
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 38; height: 38; radius: 19
+                                    width: 36; height: 36; radius: 18
                                     color: "transparent"
                                     CFVI {
                                         anchors.centerIn: parent
                                         icon: "dnd.svg"
-                                        size: 26
+                                        size: 24
                                         color: root.focusOn ? "#8E44AD" : "#fff"
                                     }
                                 }
                                 CFText {
                                     anchors.left: focusCircle.right
-                                    anchors.leftMargin: 9
+                                    anchors.leftMargin: 5
                                     anchors.right: parent.right
-                                    anchors.rightMargin: 11
+                                    anchors.rightMargin: 6
                                     anchors.verticalCenter: parent.verticalCenter
-                                    elide: Text.ElideRight
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 2
                                     text: I18n.tr("Focus")
                                     font.family: "SF Pro Text"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 11
                                     font.weight: Font.DemiBold
                                     color: root.focusOn ? "#000" : "#fff"
                                 }
@@ -1649,7 +1694,7 @@ Scope {
                                 MouseArea {
                                     anchors.fill: parent
                                     onClicked: {
-                                        _screenshotCmd.running = true
+                                        ScreenshotState.open("region")
                                     }
                                     onPressed: stageWidget.isPressed = true
                                     onReleased: stageWidget.isPressed = false
@@ -2078,17 +2123,17 @@ Scope {
                                 width: root.box
                                 height: root.box
                                 radius: 32
-                                hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
+                                hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.timerOpened || root.timerClosing || root.alarmOpened || root.alarmClosing || root.stopwatchOpened || root.stopwatchClosing || root.themeOpened || root.themeClosing
                                 enabled: NightShift.enabled
                                 light: nightShiftWidget.enabled ? "transparent" : root.glassRimColor
                                 rimStrength: nightShiftWidget.enabled ? 0 : root.glassRimStrength
                                 color: nightShiftWidget.enabled ? "#fff" : root.glassColor
-                                opacity: NightShift.available ? 1 : 0.45
                                 CFVI {
                                     anchors.centerIn: parent
                                     size: 26
                                     icon: "notch/sunset.svg"
                                     color: NightShift.enabled ? Theme.accent : "#fff"
+                                    opacity: NightShift.available ? 1 : 0.45
                                 }
                                 MouseArea {
                                     anchors.fill: parent
@@ -2114,21 +2159,45 @@ Scope {
                                 width: root.box
                                 height: root.box
                                 radius: 32
-                                hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.themeOpened || root.themeClosing
+                                hideCause: root.wifiOpened || root.wifiClosing || root.btOpened || root.btClosing || root.playerExpanded || root.playerClosing || root.timerOpened || root.timerClosing || root.alarmOpened || root.alarmClosing || root.stopwatchOpened || root.stopwatchClosing || root.themeOpened || root.themeClosing
                                 enabled: QuickControls.isOn(quickWidget.modelData.type)
                                 light: quickWidget.enabled ? "transparent" : root.glassRimColor
                                 rimStrength: quickWidget.enabled ? 0 : root.glassRimStrength
                                 color: quickWidget.enabled ? "#fff" : root.glassColor
-                                opacity: QuickControls.available(quickWidget.modelData.type) ? 1 : 0.45
+                                readonly property string linkedShortcutId: quickWidget.modelData.type === "shortcutsWidget" ? ControlCatalog.shortcutIdOf(quickWidget.widgetId) : ""
+                                readonly property var linkedShortcut: quickWidget.linkedShortcutId !== "" ? ShortcutsState.byId(quickWidget.linkedShortcutId) : null
                                 CFVI {
                                     anchors.centerIn: parent
-                                    size: 26
+                                    anchors.verticalCenterOffset: quickWidget.linkedShortcut ? -7 : 0
+                                    size: quickWidget.linkedShortcut ? 20 : 26
                                     icon: QuickControls.iconOf(quickWidget.modelData.type)
                                     color: quickWidget.enabled ? Theme.accent : "#fff"
+                                    opacity: QuickControls.available(quickWidget.modelData.type) ? 1 : 0.45
+                                }
+                                CFText {
+                                    visible: quickWidget.linkedShortcut !== null
+                                    anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: 8
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    horizontalAlignment: Text.AlignHCenter
+                                    elide: Text.ElideRight
+                                    text: quickWidget.linkedShortcut ? quickWidget.linkedShortcut.name : ""
+                                    font.pixelSize: 9
+                                    font.weight: Font.Medium
+                                    color: "#e6ffffff"
                                 }
                                 MouseArea {
                                     anchors.fill: parent
-                                    onClicked: if (QuickControls.available(quickWidget.modelData.type)) QuickControls.activate(quickWidget.modelData.type)
+                                    onClicked: {
+                                        if (quickWidget.modelData.type === "shortcutsWidget" && quickWidget.linkedShortcutId !== "") {
+                                            ShortcutsState.run(quickWidget.linkedShortcutId)
+                                        } else if (QuickControls.available(quickWidget.modelData.type)) {
+                                            QuickControls.activate(quickWidget.modelData.type)
+                                        }
+                                    }
                                     onPressed: if (!root.subOpened) quickWidget.isPressed = true
                                     onReleased: quickWidget.isPressed = false
                                     onCanceled: quickWidget.isPressed = false
@@ -2669,6 +2738,218 @@ Scope {
                                     }
                                 }
                             }
+                    }
+                }
+            }
+        }
+    }
+
+    Loader {
+        active: ControlCatalog.pendingShortcutPlace !== null
+        sourceComponent: Component {
+            PanelWindow {
+                screen: {
+                    var focused = Hyprland.focusedMonitor
+                    if (focused) {
+                        var s = Quickshell.screens.find(function(sc) { return sc.name === focused.name })
+                        if (s) return s
+                    }
+                    return Quickshell.screens[0]
+                }
+                anchors { top: true; bottom: true; left: true; right: true }
+                color: "transparent"
+                exclusiveZone: -1
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.namespace: "quickshell:shortcut-picker"
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+                GlassBackdrop { element: "menus" }
+
+                Item {
+                    anchors.fill: parent
+                    focus: true
+                    Keys.onEscapePressed: ControlCatalog.cancelShortcutLink()
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: ControlCatalog.cancelShortcutLink()
+                    }
+
+                    Item {
+                        anchors.centerIn: parent
+                        width: 380
+                        height: Math.min(460, _scCol.implicitHeight + 36)
+
+                        BoxGlass {
+                            anchors.fill: parent
+                            radius: 18
+                            color: Theme.isLight ? Qt.rgba(0.95, 0.95, 0.97, 0.92) : Qt.rgba(0.11, 0.11, 0.13, 0.92)
+                            rimStrength: 1.4
+                            light: Theme.isLight ? "#50ffffff" : "#24ffffff"
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 18
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Theme.isLight ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.14)
+                        }
+
+                        MouseArea { anchors.fill: parent }
+
+                        ColumnLayout {
+                            id: _scCol
+                            anchors.fill: parent
+                            anchors.margins: 18
+                            spacing: 12
+
+                            CFText {
+                                Layout.fillWidth: true
+                                text: I18n.tr("Relier à un raccourci")
+                                font.pixelSize: 15
+                                font.weight: Font.Bold
+                                color: Theme.isLight ? "#1c1c1e" : "#ffffff"
+                            }
+
+                            CFText {
+                                Layout.fillWidth: true
+                                wrapMode: Text.WordWrap
+                                font.pixelSize: 12
+                                color: Theme.isLight ? Qt.rgba(0, 0, 0, 0.65) : Qt.rgba(1, 1, 1, 0.68)
+                                text: ShortcutsState.items.length > 0
+                                    ? I18n.tr("Choisissez un raccourci existant à associer à ce bouton :")
+                                    : I18n.tr("Aucun raccourci personnalisé n'existe encore. Créez-en un dans Réglages > Raccourcis pour pouvoir ajouter ce bouton.")
+                            }
+
+                            Flickable {
+                                visible: ShortcutsState.items.length > 0
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Math.min(240, _scList.implicitHeight)
+                                contentWidth: width
+                                contentHeight: _scList.implicitHeight
+                                clip: true
+                                boundsBehavior: Flickable.StopAtBounds
+
+                                ColumnLayout {
+                                    id: _scList
+                                    width: parent.width
+                                    spacing: 6
+
+                                    Repeater {
+                                        model: ShortcutsState.items
+
+                                        delegate: Rectangle {
+                                            id: _scRow
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            implicitHeight: 48
+                                            radius: 10
+                                            color: _scRowMa.containsMouse
+                                                ? (Theme.isLight ? "#20000000" : "#26ffffff")
+                                                : (Theme.isLight ? "#10000000" : "#14ffffff")
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 12
+                                                anchors.rightMargin: 12
+                                                spacing: 8
+
+                                                CFVI {
+                                                    size: 16
+                                                    icon: "notch/command.svg"
+                                                    color: Theme.isLight ? "#1c1c1e" : "#ffffff"
+                                                }
+
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 1
+
+                                                    CFText {
+                                                        Layout.fillWidth: true
+                                                        text: _scRow.modelData.name
+                                                        font.pixelSize: 13
+                                                        font.weight: Font.DemiBold
+                                                        color: Theme.isLight ? "#1c1c1e" : "#ffffff"
+                                                        elide: Text.ElideRight
+                                                    }
+
+                                                    CFText {
+                                                        Layout.fillWidth: true
+                                                        text: _scRow.modelData.command
+                                                        font.pixelSize: 11
+                                                        color: Theme.isLight ? Qt.rgba(0, 0, 0, 0.55) : Qt.rgba(1, 1, 1, 0.55)
+                                                        elide: Text.ElideRight
+                                                    }
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: _scRowMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: ControlCatalog.confirmShortcutLink(_scRow.modelData.id)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Item { Layout.fillWidth: true }
+
+                                Rectangle {
+                                    visible: ShortcutsState.items.length === 0
+                                    implicitWidth: _scOpenTxt.implicitWidth + 22
+                                    implicitHeight: 30
+                                    radius: 9
+                                    color: Theme.accent
+
+                                    CFText {
+                                        id: _scOpenTxt
+                                        anchors.centerIn: parent
+                                        text: I18n.tr("Ouvrir Raccourcis")
+                                        color: "#ffffff"
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            ControlCatalog.cancelShortcutLink()
+                                            SettingsLauncher.open("ShortcutsPage")
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    implicitWidth: _scCancelTxt.implicitWidth + 22
+                                    implicitHeight: 30
+                                    radius: 9
+                                    color: Theme.isLight ? "#18000000" : "#20ffffff"
+
+                                    CFText {
+                                        id: _scCancelTxt
+                                        anchors.centerIn: parent
+                                        text: I18n.tr("Annuler")
+                                        color: Theme.isLight ? "#1c1c1e" : "#ffffff"
+                                        font.pixelSize: 13
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: ControlCatalog.cancelShortcutLink()
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

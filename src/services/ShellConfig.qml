@@ -51,12 +51,17 @@ Singleton {
                 property list<var> pinnedFiles: []
             }
 
+            property JsonObject osk: JsonObject {
+                property string layout: ""
+            }
+
             property JsonObject battery: JsonObject {
                 property string powerProfile: ""
             }
 
             property JsonObject topbar: JsonObject {
                 property bool notchVisible:      true
+                property string notchPosition:   "auto"
                 property bool clockVisible:      true
                 property bool clockTextVisible:  true
                 property bool clockBadgeVisible: true
@@ -65,6 +70,7 @@ Singleton {
                 property bool batteryTextVisible:  true
                 property bool batteryIconVisible:  true
 
+                property bool showMicrophone: true
                 property bool showBluetooth:  true
                 property bool showWifi:       true
                 property bool showSystemTray: true
@@ -73,6 +79,13 @@ Singleton {
                 property bool showSpotlight:     true
                 property string clockFormat:  "ddd d MMM HH:mm"
                 property int    barHeight:    30
+                property string position:     "top"
+                property string background:   "none"
+                property bool   floating:     false
+                property real   backgroundOpacity: 0.85
+                property list<string> statusOrder:  []
+                property list<string> statusHidden: ["focus", "mirror", "keyboard"]
+                property list<string> trayHidden:   []
             }
 
             property JsonObject windowBars: JsonObject {
@@ -83,6 +96,7 @@ Singleton {
             property JsonObject dockAppearance: JsonObject {
                 property bool enable:            true
                 property bool enabled:           true
+                property string position:        "bottom"
                 property real height:            52
                 property bool hoverToReveal:     true
                 property bool monochromeIcons:   false
@@ -269,6 +283,10 @@ Singleton {
                     { "uid": "displayWidget", "type": "displayWidget", "x": 0, "y": 4 },
                     { "uid": "volumeWidget", "type": "volumeWidget", "x": 0, "y": 5 }
                 ]
+            }
+
+            property JsonObject shortcuts: JsonObject {
+                property list<var> items: []
             }
         }
     }
