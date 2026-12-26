@@ -133,22 +133,20 @@ Singleton {
         if (f.length < 3)
             return
         var appId = f[2].toLowerCase()
+        var launched = ""
+        for (var key in root.launches) {
+            if (appId === "" || !root.launches[key].names.some(n => appId.indexOf(n) !== -1 || n.indexOf(appId) !== -1))
+                continue
+            launched = key
+            root._endLaunch(key, root.launches[key].stamp)
+            break
+        }
         if (!root.effect)
             return
-        if (!root.effect.icon) {
+        if (!root.effect.icon)
             root._play("fx", f[1], appId)
-            return
-        }
-        if (appId === "")
-            return
-        for (var key in root.launches) {
-            var launch = root.launches[key]
-            if (!launch.names.some(n => appId.indexOf(n) !== -1 || n.indexOf(appId) !== -1))
-                continue
-            root._endLaunch(key, launch.stamp)
-            root._play("fx", f[1], key)
-            return
-        }
+        else if (launched !== "")
+            root._play("fx", f[1], launched)
     }
 
     function _move(address, workspace, follow) {
