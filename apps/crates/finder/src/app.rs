@@ -25,7 +25,8 @@ const CELL_MIN_WIDTH: f32 = 122.0;
 const CELL_HEIGHT: f32 = 152.0;
 const ROW_HEIGHT: f32 = 26.0;
 const HEADER_HEIGHT: f32 = 24.0;
-const INSPECTOR_WIDTH: f32 = 264.0;
+const INSPECTOR_WIDTH: f32 = 280.0;
+const PREVIEW_COLUMN_WIDTH: f32 = 290.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Cmd {
@@ -219,6 +220,7 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
 
 
 pub struct Finder {
+    inspector_apps: (PathBuf, Vec<(String, String)>),
     visits: std::collections::HashMap<PathBuf, u64>,
     favorites: Vec<PathBuf>,
     confirm_delete: bool,
@@ -356,6 +358,7 @@ impl Finder {
         let places = fs::all_places();
         let cwd = fs::home();
         let mut f = Self {
+            inspector_apps: (PathBuf::new(), Vec::new()),
             visits: std::collections::HashMap::new(),
             favorites: Vec::new(),
             confirm_delete: false,
@@ -1578,7 +1581,7 @@ impl Finder {
         let preview_entry = current.clone().filter(|e| !e.is_dir);
         let n = self.columns.len();
         let bars = self.bars_height();
-        let total = (n + preview_entry.is_some() as usize) as f32 * col_w;
+        let total = n as f32 * col_w + if preview_entry.is_some() { PREVIEW_COLUMN_WIDTH } else { 0.0 };
         let shift = (total - f.content.width()).max(0.0);
         let active = self.col_active;
         let accent = pal.accent;
@@ -1635,7 +1638,7 @@ impl Finder {
             }
             if let Some(e) = &preview_entry {
                 let x = f.content.min.x - shift + n as f32 * col_w;
-                let cx = x + col_w * 0.5;
+                let cx = x + PREVIEW_COLUMN_WIDTH * 0.5;
                 let tex = if lickintosh_ui::thumbs::supported(&e.path) && !e.is_dir { thumbs.as_mut().and_then(|t| t.get(&e.path)) } else { None };
                 let name_l = ui.layout_text(&truncate(&e.name, 26), &TextStyle::new(14.0).weight(Weight::Semibold));
                 let meta_l = ui.layout_text(&format!("{} · {}", tr.tr(fs::kind_label(e.kind)), fs::format_size(e.size, tr.tr("o"))), &TextStyle::new(12.0));
@@ -1648,9 +1651,9 @@ impl Finder {
                     (None, Some(g)) => draw_texture(&mut p, c, 120.0, g),
                     _ => draw_glyph(&mut p, c, 110.0, e.kind, pal),
                 }
-                p.text_centered(rect(x, top + 180.0, col_w, 24.0), &name_l, pal.text(), 1.0);
-                p.text_centered(rect(x, top + 206.0, col_w, 20.0), &meta_l, pal.text_secondary, 1.0);
-                p.text_centered(rect(x, top + 228.0, col_w, 20.0), &date_l, pal.text_secondary, 1.0);
+                p.text_centered(rect(x, top + 180.0, PREVIEW_COLUMN_WIDTH, 24.0), &name_l, pal.text(), 1.0);
+                p.text_centered(rect(x, top + 206.0, PREVIEW_COLUMN_WIDTH, 20.0), &meta_l, pal.text_secondary, 1.0);
+                p.text_centered(rect(x, top + 228.0, PREVIEW_COLUMN_WIDTH, 20.0), &date_l, pal.text_secondary, 1.0);
             }
         });
         if let Some((ci, i, double)) = picked {
@@ -1760,20 +1763,39 @@ impl Finder {
         let entry = self.current_entry();
         let tex = entry.as_ref().filter(|e| !e.is_dir && lickintosh_ui::thumbs::supported(&e.path)).and_then(|e| self.thumbs.as_mut().and_then(|t| t.get(&e.path)));
         let glyph = match &entry {
-            Some(e) if tex.is_none() => entry_icon(self.icons.as_mut(), ctx, e, &self.places, 120.0),
+            Some(e) if tex.is_none() => entry_icon(self.icons.as_mut(), ctx, e, &self.places, 128.0),
             _ => None,
         };
         let mut rows: Vec<(String, String)> = Vec::new();
+        let mut permissions = String::new();
+        let mut tags = Vec::new();
         if let Some(e) = &entry {
+            if self.inspector_apps.0 != e.path {
+                self.inspector_apps = (e.path.clone(), if e.is_dir { Vec::new() } else { fs::open_with_apps(&e.path) });
+            }
+            tags = strata_core::tags::read(&e.path);
             rows.push((tr.tr("Type").to_string(), tr.tr(fs::kind_label(e.kind)).to_string()));
             if !e.is_dir {
                 rows.push((tr.tr("Taille").to_string(), fs::format_size(e.size, tr.tr("o"))));
             }
+            if let Ok(meta) = std::fs::metadata(&e.path) {
+                use std::os::unix::fs::PermissionsExt;
+                if let Ok(created) = meta.created() {
+                    rows.push((tr.tr("Création").to_string(), fs::format_date(Some(created))));
+                }
+                permissions = fs::permission_text(meta.permissions().mode());
+            }
             rows.push((tr.tr("Date de modification").to_string(), fs::format_date(e.modified)));
-            let parent = e.path.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
-            rows.push((tr.tr("Emplacement").to_string(), truncate(&parent, 30)));
+            rows.push((tr.tr("Emplacement").to_string(), e.path.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default()));
+            if e.kind == Kind::Image
+                && let Some((w, h)) = lickintosh_ui::thumbs::dimensions(&e.path)
+            {
+                rows.push((tr.tr("Dimensions").to_string(), format!("{w} × {h}")));
+            }
         }
-        let selected_count = self.selected.len();
+        let apps = self.inspector_apps.1.clone();
+        let mut toggled = None;
+        let mut launch = None;
         region(ctx, "inspector", area, |ui| {
             ui.painter().line(vec2(area.min.x, area.min.y), vec2(area.min.x, area.max.y), 1.0, Color::black(0.1));
             let Some(e) = &entry else {
@@ -1781,25 +1803,88 @@ impl Finder {
                 ui.painter().text_centered(area, &empty, pal.text_secondary, 1.0);
                 return;
             };
-            let title = if selected_count > 1 { format!("{selected_count} {}", tr.tr("éléments")) } else { truncate(&e.name, 30) };
-            let title_l = ui.layout_text(&title, &TextStyle::new(14.0).weight(Weight::Semibold));
-            let layouts: Vec<_> = rows.iter().map(|(k, v)| (ui.layout_text(k, &TextStyle::new(11.0)), ui.layout_text(v, &TextStyle::new(12.0)))).collect();
-            let mut p = ui.painter();
-            let center = vec2(area.center().x, area.min.y + 84.0);
-            match (tex, glyph) {
-                (Some(t), _) => draw_thumb(&mut p, center, 140.0, t, 1.0),
-                (None, Some(g)) => draw_texture(&mut p, center, 120.0, g),
-                _ => draw_glyph(&mut p, center, 110.0, e.kind, pal),
-            }
-            p.text_centered(rect(area.min.x, area.min.y + 170.0, area.width(), 22.0), &title_l, pal.text(), 1.0);
-            let mut y = area.min.y + 208.0;
-            for (k, v) in &layouts {
-                p.text(vec2(area.min.x + 16.0, y), k, pal.text_secondary);
-                p.text(vec2(area.min.x + 16.0, y + 16.0), v, pal.text());
-                y += 44.0;
-            }
+            ui.in_rect(Id::new("inspector-body"), area.shrink2(vec2(12.0, 0.0)), |ui| {
+                ui.spacing = 0.0;
+                ScrollArea::new().id("inspector-scroll").show(ui, |ui| {
+                    let w = ui.available_width();
+                    let preview = ui.allocate(vec2(w, 230.0));
+                    let title = ui.layout_text(&truncate(&e.name, 32), &TextStyle::new(13.0).weight(Weight::Semibold));
+                    {
+                        let mut p = ui.painter();
+                        p.fill(preview, Corner::Radius(10.0), Color::black(0.04));
+                        match (tex, glyph) {
+                            (Some(t), _) => draw_thumb(&mut p, preview.center(), 200.0, t, 1.0),
+                            (None, Some(g)) => draw_texture(&mut p, preview.center(), 128.0, g),
+                            _ => draw_glyph(&mut p, preview.center(), 110.0, e.kind, pal),
+                        }
+                    }
+                    let r = ui.allocate(vec2(w, 30.0));
+                    ui.painter().text_centered(r, &title, pal.text(), 1.0);
+                    let heading = |ui: &mut Ui, text: &str| {
+                        let layout = ui.layout_text(text, &TextStyle::new(13.0).weight(Weight::Semibold));
+                        let r = ui.allocate(vec2(w, 32.0));
+                        let mut p = ui.painter();
+                        p.line(vec2(r.min.x, r.min.y + 4.0), vec2(r.max.x, r.min.y + 4.0), 1.0, Color::black(0.1));
+                        p.text(vec2(r.min.x, r.min.y + 12.0), &layout, pal.text());
+                    };
+                    let line = |ui: &mut Ui, key: &str, value: &str| {
+                        let k = ui.layout_text(key, &TextStyle::new(12.0));
+                        let v = ui.layout_text(&lickintosh_ui::format::truncate_middle(value, 24), &TextStyle::new(12.0));
+                        let r = ui.allocate(vec2(w, 20.0));
+                        let mut p = ui.painter();
+                        p.text(vec2(r.min.x, r.min.y + 2.0), &k, pal.text_secondary);
+                        p.text(vec2(r.max.x - v.size.x, r.min.y + 2.0), &v, pal.text());
+                    };
+                    heading(ui, tr.tr("Informations"));
+                    for (k, v) in &rows {
+                        line(ui, k, v);
+                    }
+                    heading(ui, tr.tr("Étiquettes"));
+                    let row = ui.allocate(vec2(w, 24.0));
+                    for (i, (name, color)) in strata_core::tags::COLORS.iter().enumerate() {
+                        let dot = rect(row.min.x + 24.0 * i as f32, row.min.y + 4.0, 14.0, 14.0);
+                        let res = ui.interact(Id::new(("inspector-tag", i)), dot.expand(4.0), Sense::Click);
+                        let mut p = ui.painter();
+                        if tags.iter().any(|t| t == name) {
+                            p.stroke(dot.expand(3.0), Corner::Radius(10.0), 1.5, Color::hex(*color));
+                        }
+                        p.fill(dot, Corner::Radius(7.0), Color::hex(*color));
+                        if res.clicked() {
+                            toggled = Some(*name);
+                        }
+                    }
+                    if !apps.is_empty() {
+                        heading(ui, tr.tr("Ouvrir avec"));
+                        for (i, (name, _)) in apps.iter().enumerate() {
+                            let layout = ui.layout_text(name, &TextStyle::new(12.0));
+                            let r = ui.allocate(vec2(w, 22.0));
+                            let res = ui.interact(Id::new(("inspector-app", i)), r, Sense::Click);
+                            let mut p = ui.painter();
+                            if res.hovered {
+                                p.fill(r, Corner::Radius(6.0), Color::black(0.05));
+                            }
+                            p.text(vec2(r.min.x + 4.0, r.min.y + 3.0), &layout, pal.text());
+                            if res.clicked() {
+                                launch = Some(i);
+                            }
+                        }
+                    }
+                    heading(ui, tr.tr("Partage et permissions"));
+                    line(ui, tr.tr("Permissions"), &permissions);
+                });
+            });
         });
+        if let Some(e) = &entry {
+            if let Some(tag) = toggled {
+                let _ = strata_core::tags::toggle(&e.path, tag);
+                self.tags.remove(&e.path);
+            }
+            if let Some((_, id)) = launch.and_then(|i| self.inspector_apps.1.get(i)) {
+                fs::launch_with(id, &e.path);
+            }
+        }
     }
+
 
     fn transfer(&mut self, sources: Vec<PathBuf>, target: PathBuf, moving: bool) {
         let clashes = sources

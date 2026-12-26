@@ -395,6 +395,17 @@ pub fn sort_entries(entries: &mut [Entry], column: usize, ascending: bool) {
     });
 }
 
+pub fn permission_text(mode: u32) -> String {
+    let mut out = String::new();
+    for shift in [6, 3, 0] {
+        let bits = (mode >> shift) & 7;
+        out.push(if bits & 4 != 0 { 'r' } else { '-' });
+        out.push(if bits & 2 != 0 { 'w' } else { '-' });
+        out.push(if bits & 1 != 0 { 'x' } else { '-' });
+    }
+    format!("{out} ({:o})", mode & 0o7777)
+}
+
 pub fn dir_size(path: &Path, limit: usize) -> (u64, usize) {
     let mut total = 0u64;
     let mut count = 0usize;
@@ -467,6 +478,11 @@ mod tests {
         assert!(trashed_as(info, Path::new("/t/files/a.txt.2")));
         assert!(!trashed_as(info, Path::new("/t/files/a.txt")));
         assert!(!trashed_as(info, Path::new("/other/files/a.txt.2")));
+    }
+
+    #[test]
+    fn permissions_read_like_ls() {
+        assert_eq!(permission_text(0o100644), "rw-r--r-- (644)");
     }
 
     #[test]
