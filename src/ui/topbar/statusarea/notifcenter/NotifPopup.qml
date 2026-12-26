@@ -13,14 +13,26 @@ Scope {
 
     property var notifServer: null
 
-    readonly property int popupWidth:  340
-    readonly property int topOffset:   StatusLayout.isTopBar ? (52 + StatusLayout.topBarOffset) : 16
-    readonly property int rightMargin: StatusLayout.isRightBar ? (StatusLayout.edgeInset + 10) : 10
-    readonly property int gap:         8
-    readonly property int animDur:     280
+    readonly property int popupWidth:   340
+    readonly property bool atBottom:    !StatusLayout.isTopBar
+    readonly property bool atLeft:      StatusLayout.isLeftBar
+    readonly property int topOffset:    StatusLayout.isTopBar ? (52 + StatusLayout.topBarOffset) : 16
+    readonly property int bottomOffset: StatusLayout.isBottomBar ? (StatusLayout.edgeInset + 10) : 14
+    readonly property int sideMargin:   StatusLayout.isVerticalBar ? (StatusLayout.edgeInset + 10) : 10
+    readonly property int gap:          8
+    readonly property int animDur:      280
+    property bool posReady:             true
+
+    Connections {
+        target: StatusLayout
+        function onBarPosChanged() {
+            root.posReady = false
+            Qt.callLater(function() { root.posReady = true })
+        }
+    }
 
     Loader {
-        active: NotifService.popupModel.count > 0
+        active: root.posReady && NotifService.popupModel.count > 0
         sourceComponent: Component {
             PanelWindow {
                 screen: {
@@ -39,13 +51,14 @@ Scope {
                 exclusiveZone: -1
                 mask:          Region { item: _col }
                 anchors {
-                    top: !StatusLayout.isBottomBar
-                    bottom: StatusLayout.isBottomBar
-                    right: true
+                    top:    !root.atBottom
+                    bottom: root.atBottom
+                    left:   root.atLeft
+                    right:  !root.atLeft
                 }
 
-                implicitWidth:  root.popupWidth + root.rightMargin
-                implicitHeight: Math.max(1, _col.implicitHeight + (StatusLayout.isBottomBar ? (StatusLayout.edgeInset + 10) : root.topOffset) + root.gap)
+                implicitWidth:  root.popupWidth + root.sideMargin
+                implicitHeight: Math.max(1, _col.implicitHeight + (root.atBottom ? root.bottomOffset : root.topOffset) + root.gap)
 
                 Connections {
                     target: NotifService
@@ -63,12 +76,14 @@ Scope {
 
                 Column {
                     id: _col
-                    anchors.top:          StatusLayout.isBottomBar ? undefined : parent.top
-                    anchors.bottom:       StatusLayout.isBottomBar ? parent.bottom : undefined
-                    anchors.right:        parent.right
-                    anchors.topMargin:    StatusLayout.isBottomBar ? 0 : root.topOffset
-                    anchors.bottomMargin: StatusLayout.isBottomBar ? (StatusLayout.edgeInset + 10) : 0
-                    anchors.rightMargin:  root.rightMargin
+                    anchors.top:          root.atBottom ? undefined : parent.top
+                    anchors.bottom:       root.atBottom ? parent.bottom : undefined
+                    anchors.left:         root.atLeft ? parent.left : undefined
+                    anchors.right:        root.atLeft ? undefined : parent.right
+                    anchors.topMargin:    root.atBottom ? 0 : root.topOffset
+                    anchors.bottomMargin: root.atBottom ? root.bottomOffset : 0
+                    anchors.leftMargin:   root.atLeft ? root.sideMargin : 0
+                    anchors.rightMargin:  root.atLeft ? 0 : root.sideMargin
                     spacing: root.gap
 
                     Repeater {
@@ -97,8 +112,10 @@ Scope {
                                 _out.start()
                             }
 
+                            readonly property real slideDist: (root.atLeft ? -1 : 1) * (root.popupWidth + root.sideMargin + 20)
+
                             Component.onCompleted: {
-                                wrap.x = root.popupWidth + root.rightMargin + 20
+                                wrap.x = wrap.slideDist
                                 _in.start()
                             }
 
@@ -114,7 +131,7 @@ Scope {
                             NumberAnimation {
                                 id: _out
                                 target: wrap; property: "x"
-                                to: root.popupWidth + root.rightMargin + 20
+                                to: wrap.slideDist
                                 duration: root.animDur
                                 easing.type: Easing.InCubic
                                 onFinished: {

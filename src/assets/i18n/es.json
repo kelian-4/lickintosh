@@ -1387,5 +1387,9 @@
     "Dossier vide": "Carpeta vacía",
     "Archive vide": "Archivo vacío",
     "Chargement de l'aperçu…": "Cargando vista previa…",
-    "Microphone": "Micrófono"
+    "Microphone": "Micrófono",
+    "Relier à un raccourci": "Vincular a un atajo",
+    "Choisissez un raccourci existant à associer à ce bouton :": "Elige un atajo existente para vincularlo a este botón:",
+    "Aucun raccourci personnalisé n'existe encore. Créez-en un dans Réglages > Raccourcis pour pouvoir ajouter ce bouton.": "Aún no hay atajos personalizados. Crea uno en Ajustes > Atajos para poder añadir este botón.",
+    "Ouvrir Raccourcis": "Abrir Atajos"
 }

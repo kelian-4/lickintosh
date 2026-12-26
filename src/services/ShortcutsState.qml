@@ -69,9 +69,20 @@ Singleton {
         return true
     }
 
+    function byId(id) {
+        if (!id) return null
+        for (var i = 0; i < root.items.length; i++) {
+            if (root.items[i].id === id) return root.items[i]
+        }
+        return null
+    }
+
     function remove(id) {
         var list = root.items.filter(function(it) { return it.id !== id })
         ShellConfig.options.shortcuts.items = list
+        var cc = ShellConfig.options.controlCenter.items
+        var filtered = cc.filter(function(it) { return it.shortcutId !== id })
+        if (filtered.length !== cc.length) ShellConfig.options.controlCenter.items = filtered
         root.applyBinds()
     }
 

@@ -245,7 +245,24 @@ Singleton {
             '    done; ' +
             '  fi; ' +
             'fi; ' +
-            'xdg-open "$1" >/dev/null 2>&1 || gio open "$1" >/dev/null 2>&1',
+            'if [ "${1%.desktop}" != "$1" ] && [ -f "$1" ]; then ' +
+            '  if command -v gio >/dev/null 2>&1 && gio launch "$1" >/dev/null 2>&1; then exit 0; fi; ' +
+            'fi; ' +
+            'if [ -f "$1" ] && [ ! -s "$1" ]; then ' +
+            '  edef=$(xdg-mime query default inode/x-empty 2>/dev/null); ' +
+            '  if [ -z "$edef" ]; then ' +
+            '    tdef=$(xdg-mime query default text/plain 2>/dev/null); ' +
+            '    if [ -n "$tdef" ] && command -v gtk-launch >/dev/null 2>&1; then exec gtk-launch "$tdef" "$1"; fi; ' +
+            '    for ed in kate kwrite code codium gedit gnome-text-editor mousepad featherpad leafpad pluma xed geany; do ' +
+            '      command -v "$ed" >/dev/null 2>&1 && exec "$ed" "$1"; ' +
+            '    done; ' +
+            '  fi; ' +
+            'fi; ' +
+            'if command -v gio >/dev/null 2>&1 && gio open "$1" >/dev/null 2>&1; then exit 0; fi; ' +
+            'if command -v xdg-open >/dev/null 2>&1 && xdg-open "$1" >/dev/null 2>&1; then exit 0; fi; ' +
+            'for ed in kate kwrite code codium gedit gnome-text-editor mousepad featherpad leafpad pluma xed geany; do ' +
+            '  command -v "$ed" >/dev/null 2>&1 && exec "$ed" "$1"; ' +
+            'done',
             [path]
         )
     }

@@ -70,8 +70,8 @@ Scope {
                 Item {
                     id: panel
                     width:  root.panelWidth
-                    height: StatusLayout.isBottomBar ? Math.min(_col.implicitHeight, parent.height - root.bottomOffset - 14) : 0
-                    anchors.top:          StatusLayout.isBottomBar ? undefined : parent.top
+                    height: !StatusLayout.isTopBar ? Math.min(_col.implicitHeight, parent.height - root.bottomOffset - 14) : 0
+                    anchors.top:          !StatusLayout.isTopBar ? undefined : parent.top
                     anchors.left:         StatusLayout.isLeftBar ? parent.left : undefined
                     anchors.right:        StatusLayout.isLeftBar ? undefined : parent.right
                     anchors.bottom:       parent.bottom

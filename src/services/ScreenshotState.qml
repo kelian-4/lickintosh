@@ -19,6 +19,24 @@ Singleton {
     property bool annotateOpen: false
     property bool lensCapture: false
     property string lastPath: ""
+    property string _pendingMode: ""
+
+    Timer {
+        id: _openTimer
+        interval: 180
+        repeat: false
+        onTriggered: {
+            var m = root._pendingMode
+            root._pendingMode = ""
+            if (m !== "") root.open(m)
+        }
+    }
+
+    function openAfter(mode, ms) {
+        root._pendingMode = mode || "region"
+        _openTimer.interval = ms > 0 ? ms : 180
+        _openTimer.restart()
+    }
 
     readonly property string picturesDir: Quickshell.env("HOME") + "/Pictures/Screenshots"
     readonly property string videosDir: Quickshell.env("HOME") + "/Videos/Recordings"

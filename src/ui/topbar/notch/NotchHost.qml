@@ -6,6 +6,7 @@ Item {
     id: root
 
     property bool hostActive: true
+    property bool inBar: false
     property real zoneLeft: 0
     property real zoneRight: root.width
     property string edge: "top"
@@ -15,6 +16,7 @@ Item {
 
     readonly property alias pill: notchPill
     readonly property bool sideEdge: root.edge === "left" || root.edge === "right"
+    readonly property real edgeMinPad: root.inBar ? 0 : 8
     readonly property bool notchEnabled: ShellConfig.options.topbar.notchVisible && root.hostActive
 
     onNotchEnabledChanged: {
@@ -78,7 +80,7 @@ Item {
             var raw = root.edge === "bottom" ? (root.height - height - root.topOffset)
                     : root.sideEdge          ? ((root.height - height) / 2)
                     : root.topOffset
-            return Math.max(8, Math.min(raw, Math.max(8, root.height - height - 8)))
+            return Math.max(root.edgeMinPad, Math.min(raw, Math.max(root.edgeMinPad, root.height - height - root.edgeMinPad)))
         }
         width:  (root.sideEdge && root.notchIdleShape) ? 26 : root.notchTargetWidth
         height: (root.sideEdge && root.notchIdleShape) ? root.notchTargetWidth : root.notchTargetHeight

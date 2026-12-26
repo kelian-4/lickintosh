@@ -20,6 +20,7 @@ Singleton {
     property bool galleryOpen: false
     property var preview: null
     property var leaving: []
+    property var pendingShortcutPlace: null
 
     readonly property var categories: [
         { key: "connectivity", title: I18n.tr("Connectivity"), icon: "notch/bluetooth.svg",  tint: Theme.accent },
@@ -57,7 +58,7 @@ Singleton {
     readonly property var packedLayout: root.built.layout
     readonly property var occupied: root.built.occupied
     readonly property int lastRow: root.built.lastRow
-    readonly property int shownRows: root.lastRow + 1 + (root.galleryOpen ? root.editExtraRows : 0)
+    readonly property int shownRows: Math.min(root.maxRows, root.lastRow + 1 + (root.galleryOpen ? root.editExtraRows : 0))
 
     Timer {
         id: leaveTimer
@@ -154,10 +155,19 @@ Singleton {
         return false
     }
 
+    function shortcutIdOf(uid) {
+        for (var i = 0; i < root.items.length; i++) {
+            if (root.items[i].uid === uid) return root.items[i].shortcutId || ""
+        }
+        return ""
+    }
+
     function instancesOfTypes(types) {
-        var out = root.items.filter(function(it) { return types.indexOf(it.type) !== -1 }).map(function(it) { return { uid: it.uid, type: it.type } })
+        var out = root.items.filter(function(it) { return types.indexOf(it.type) !== -1 }).map(function(it) {
+            return { uid: it.uid, type: it.type, shortcutId: it.shortcutId || "" }
+        })
         for (var i = 0; i < root.leaving.length; i++) {
-            if (types.indexOf(root.leaving[i].type) !== -1) out.push({ uid: root.leaving[i].uid, type: root.leaving[i].type })
+            if (types.indexOf(root.leaving[i].type) !== -1) out.push({ uid: root.leaving[i].uid, type: root.leaving[i].type, shortcutId: "" })
         }
         return out
     }
@@ -238,11 +248,25 @@ Singleton {
         var p = root.preview
         root.preview = null
         if (!p) return false
-        root.place(p.uid, p.type, p.x, p.y, p.moves)
+        if (p.type === "shortcutsWidget" && (!p.uid || p.uid === "")) {
+            root.pendingShortcutPlace = { mode: "place", type: p.type, x: p.x, y: p.y, moves: p.moves }
+            return false
+        }
+        root.place(p.uid, p.type, p.x, p.y, p.moves, "")
         return true
     }
 
-    function place(uid, type, x, y, moves) {
+    function _copyItem(it, x, y) {
+        var obj = { uid: it.uid, type: it.type }
+        if (x !== undefined && y !== undefined) {
+            obj.x = x
+            obj.y = y
+        }
+        if (it.shortcutId) obj.shortcutId = it.shortcutId
+        return obj
+    }
+
+    function place(uid, type, x, y, moves, shortcutId) {
         if (!root.infoOf(type)) return
         var layout = root.packedLayout
         var list = []
@@ -252,24 +276,53 @@ Singleton {
             var pos = layout[it.uid]
             if (it.uid === uid) {
                 existing = true
-                list.push({ uid: it.uid, type: it.type, x: x, y: y })
+                list.push(root._copyItem(it, x, y))
             } else if (moves && moves[it.uid]) {
-                list.push({ uid: it.uid, type: it.type, x: moves[it.uid].x, y: moves[it.uid].y })
+                list.push(root._copyItem(it, moves[it.uid].x, moves[it.uid].y))
             } else if (pos) {
-                list.push({ uid: it.uid, type: it.type, x: pos.xPos, y: pos.yPos })
+                list.push(root._copyItem(it, pos.xPos, pos.yPos))
             } else {
-                list.push({ uid: it.uid, type: it.type })
+                list.push(root._copyItem(it))
             }
         }
-        if (!existing) list.push({ uid: type + "_" + Date.now(), type: type, x: x, y: y })
+        if (!existing) {
+            var entry = { uid: type + "_" + Date.now(), type: type, x: x, y: y }
+            if (shortcutId) entry.shortcutId = shortcutId
+            list.push(entry)
+        }
         ShellConfig.options.controlCenter.items = list
     }
 
     function add(type) {
-        if (!root.infoOf(type)) return
+        var info = root.infoOf(type)
+        if (!info) return
+        if (!root.firstFree(root.occupied, info.w, info.h)) return
+        if (type === "shortcutsWidget") {
+            root.pendingShortcutPlace = { mode: "add", type: type }
+            return
+        }
         var list = root.items.slice()
         list.push({ uid: type + "_" + Date.now(), type: type })
         ShellConfig.options.controlCenter.items = list
+    }
+
+    function confirmShortcutLink(shortcutId) {
+        var p = root.pendingShortcutPlace
+        root.pendingShortcutPlace = null
+        if (!p || !shortcutId) return
+        if (p.mode === "place") {
+            root.place("", p.type, p.x, p.y, p.moves, shortcutId)
+        } else {
+            var info = root.infoOf(p.type)
+            if (!info || !root.firstFree(root.occupied, info.w, info.h)) return
+            var list = root.items.slice()
+            list.push({ uid: p.type + "_" + Date.now(), type: p.type, shortcutId: shortcutId })
+            ShellConfig.options.controlCenter.items = list
+        }
+    }
+
+    function cancelShortcutLink() {
+        root.pendingShortcutPlace = null
     }
 
     function remove(uid) {
@@ -281,7 +334,7 @@ Singleton {
             var it = root.items[i]
             if (it.uid === uid) continue
             var pos = layout[it.uid]
-            list.push(pos ? { uid: it.uid, type: it.type, x: pos.xPos, y: pos.yPos } : { uid: it.uid, type: it.type })
+            list.push(pos ? root._copyItem(it, pos.xPos, pos.yPos) : root._copyItem(it))
         }
         root.leaving = root.leaving.concat([{ uid: uid, type: type }])
         leaveTimer.restart()

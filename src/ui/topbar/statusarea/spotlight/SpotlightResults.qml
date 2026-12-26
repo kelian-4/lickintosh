@@ -113,8 +113,9 @@ ListView {
                 PowerState.request(row.modelData.powerAction)
                 root.itemClicked(row.modelData)
             } else if (row.modelData.screenshotMode) {
-                ScreenshotState.open(row.modelData.screenshotMode)
+                var sm = row.modelData.screenshotMode
                 root.itemClicked(row.modelData)
+                ScreenshotState.openAfter(sm, 180)
             } else if (row.modelData.cmd) {
                 Quickshell.execDetached(["sh", "-c", row.modelData.cmd])
                 root.itemClicked(row.modelData)
@@ -206,12 +207,12 @@ ListView {
 
             Text {
                 anchors.centerIn: parent
-                visible:  (!row.isApp && !row.modelData.isWallpaper && !row.modelData.clipImage && !row.modelData.isImage && !row.modelData.isEmoji && !row.modelData.icon) || (ico.status !== Image.Ready && !row.modelData.icon)
-                text:     row.modelData.isEmoji ? row.modelData.value : (row.modelData.name || row.modelData.title || "?")[0].toUpperCase()
+                visible: !row.modelData.isEmoji && ((!row.isApp && !row.modelData.isWallpaper && !row.modelData.clipImage && !row.modelData.isImage && !row.modelData.icon) || (ico.status !== Image.Ready && !row.modelData.icon))
+                text: (row.modelData.name || row.modelData.title || "?")[0].toUpperCase()
                 color: Theme.ink(parent, false)
-                font.pixelSize: row.modelData.isEmoji ? 20 : 16
-                font.weight:    Font.Bold
-                renderType:     Text.NativeRendering
+                font.pixelSize: 16
+                font.weight: Font.Bold
+                renderType: Text.NativeRendering
             }
         }
 

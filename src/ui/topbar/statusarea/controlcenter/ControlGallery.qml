@@ -87,7 +87,7 @@ Scope {
                                         delegate: Column {
                                             id: tile
                                             required property var modelData
-                                            readonly property bool added: ShellConfig.ccWidgetVisible(tile.modelData.id)
+                                            readonly property bool added: tile.modelData.id === "shortcutsWidget" ? false : ShellConfig.ccWidgetVisible(tile.modelData.id)
 
                                             width: Math.max(face.width, 96)
                                             spacing: 6

@@ -87,12 +87,16 @@ Item {
                     }
                 }
 
-                Text {
-                    visible: root.activeEmblem !== ""
+                Image {
+                    visible: root.activeEmblem !== "" && status === Image.Ready
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: 5
-                    text: root.activeEmblem
-                    font.pixelSize: 36
+                    width: 40
+                    height: 40
+                    source: root.activeEmblem !== "" ? Emojis.cdnUrl(root.activeEmblem) : ""
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    smooth: true
                 }
             }
 

@@ -1109,5 +1109,9 @@
     "Dossier vide": "Empty folder",
     "Archive vide": "Empty archive",
     "Chargement de l'aperçu…": "Loading preview…",
-    "Microphone": "Microphone"
+    "Microphone": "Microphone",
+    "Relier à un raccourci": "Link to a shortcut",
+    "Choisissez un raccourci existant à associer à ce bouton :": "Choose an existing shortcut to link to this button:",
+    "Aucun raccourci personnalisé n'existe encore. Créez-en un dans Réglages > Raccourcis pour pouvoir ajouter ce bouton.": "No custom shortcuts exist yet. Create one in Settings > Shortcuts before adding this button.",
+    "Ouvrir Raccourcis": "Open Shortcuts"
 }

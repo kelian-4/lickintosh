@@ -74,6 +74,10 @@ ShellRoot {
         spotlightOpened || aiOpened || notifCenterOpened || wifiOpened || bluetoothOpened ||
         batteryOpened || volumeOpened || displayOpened || mirrorOpened || NotchState.expanded
 
+    readonly property bool barSubmenuOpened: ccOpened || appleMenuOpened || aboutOpened ||
+        aiOpened || notifCenterOpened || wifiOpened || bluetoothOpened ||
+        batteryOpened || volumeOpened || displayOpened || mirrorOpened || NotchState.expanded
+
     property bool _recreatingBars: false
     function recreateBars() {
         if (appRoot._recreatingBars) return
@@ -162,17 +166,46 @@ ShellRoot {
             exclusiveZone: ShellConfig.options.menuBar.autoHide ? 0 : StatusLayout.edgeInset
             WlrLayershell.keyboardFocus: NotchState.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-            mask: StatusLayout.notchInBar ? _barWithNotchMask : _barOnlyMask
+            readonly property bool barHiddenAuto: ShellConfig.options.menuBar.autoHide && !topBarWindow._revealed
+            readonly property bool notchFollowsHide: (ShellConfig.options.topbar.notchPosition || "auto") === "auto" && topBarWindow.barHiddenAuto && !NotchState.expanded
+
+            Item {
+                id: _barHitBox
+                visible: !topBarWindow.barHiddenAuto
+                anchors {
+                    top:    StatusLayout.isBottomBar ? undefined : parent.top
+                    bottom: StatusLayout.isTopBar ? undefined : parent.bottom
+                    left:   StatusLayout.isRightBar ? undefined : parent.left
+                    right:  StatusLayout.isLeftBar ? undefined : parent.right
+                }
+                width:  StatusLayout.isVerticalBar ? StatusLayout.edgeInset : parent.width
+                height: StatusLayout.isVerticalBar ? parent.height : StatusLayout.edgeInset
+            }
+
+            mask: topBarWindow.barHiddenAuto
+                ? ((StatusLayout.notchInBar && !topBarWindow.notchFollowsHide) ? _hiddenWithNotchMask : _hiddenMask)
+                : (StatusLayout.notchInBar ? _barWithNotchMask : _barOnlyMask)
+
+            Region {
+                id: _hiddenMask
+                item: _topBarTriggerZone
+            }
+
+            Region {
+                id: _hiddenWithNotchMask
+                item: _topBarTriggerZone
+                Region { item: _barNotchHost.pill }
+            }
 
             Region {
                 id: _barOnlyMask
-                item: _topBarItem
+                item: _barHitBox
                 Region { item: _topBarTriggerZone }
             }
 
             Region {
                 id: _barWithNotchMask
-                item: _topBarItem
+                item: _barHitBox
                 Region { item: _topBarTriggerZone }
                 Region { item: _barNotchHost.pill }
             }
@@ -181,7 +214,7 @@ ShellRoot {
                 target: ShellConfig.options.menuBar
                 function onAutoHideChanged() {
                     if (ShellConfig.options.menuBar.autoHide) {
-                        if (!appRoot.anySubmenuOpened) _topBarHideTimer.restart()
+                        if (!appRoot.barSubmenuOpened) _topBarHideTimer.restart()
                     } else {
                         _topBarHideTimer.stop()
                         topBarWindow._revealed = true
@@ -191,9 +224,9 @@ ShellRoot {
 
             Connections {
                 target: appRoot
-                function onAnySubmenuOpenedChanged() {
+                function onBarSubmenuOpenedChanged() {
                     if (!ShellConfig.options.menuBar.autoHide) return
-                    if (appRoot.anySubmenuOpened) {
+                    if (appRoot.barSubmenuOpened) {
                         _topBarHideTimer.stop()
                         topBarWindow._revealed = true
                     } else if (!_topBarLeaveDetector.hovered) {
@@ -203,7 +236,7 @@ ShellRoot {
             }
 
             Component.onCompleted: {
-                if (ShellConfig.options.menuBar.autoHide && !appRoot.anySubmenuOpened) _topBarHideTimer.restart()
+                if (ShellConfig.options.menuBar.autoHide && !appRoot.barSubmenuOpened) _topBarHideTimer.restart()
             }
 
             MouseArea {
@@ -229,7 +262,7 @@ ShellRoot {
                 id: _topBarHideTimer
                 interval: 700
                 onTriggered: {
-                    if (ShellConfig.options.menuBar.autoHide && !appRoot.anySubmenuOpened) topBarWindow._revealed = false
+                    if (ShellConfig.options.menuBar.autoHide && !appRoot.barSubmenuOpened) topBarWindow._revealed = false
                 }
             }
 
@@ -270,7 +303,7 @@ ShellRoot {
                         if (!ShellConfig.options.menuBar.autoHide) return
                         if (hovered) {
                             _topBarHideTimer.stop()
-                        } else if (!appRoot.anySubmenuOpened) {
+                        } else if (!appRoot.barSubmenuOpened) {
                             _topBarHideTimer.restart()
                         }
                     }
@@ -295,12 +328,24 @@ ShellRoot {
                 id: _barNotchHost
                 anchors.fill: parent
                 hostActive: StatusLayout.notchInBar
+                inBar: true
                 zoneLeft: _topBarItem.notchZoneLeft
                 zoneRight: _topBarItem.notchZoneRight
                 edge: StatusLayout.isBottomBar ? "bottom" : "top"
                 topOffset: StatusLayout.topBarOffset + 3
                 themeMargin: _topBarItem.themeMargin
                 notifServer: _globalNotifServer
+                property real hideShift: topBarWindow.notchFollowsHide ? (topBarWindow.barHeight + topBarWindow.barTopOffset + 10) : 0
+                Behavior on hideShift {
+                    NumberAnimation { duration: ShellMotion.spatial(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.spatialCurve }
+                }
+                transform: Translate {
+                    y: StatusLayout.isBottomBar ? _barNotchHost.hideShift : -_barNotchHost.hideShift
+                }
+                opacity: topBarWindow.notchFollowsHide ? 0 : 1
+                Behavior on opacity {
+                    NumberAnimation { duration: ShellMotion.fade(); easing.type: Easing.BezierSpline; easing.bezierCurve: ShellMotion.effectsCurve }
+                }
             }
         }
     }

@@ -53,12 +53,12 @@ Item {
         }
 
         CFSwitch {
+            id: _sw
             checked: root.checked
-            onCheckedChanged: {
-                if (checked !== root.checked) {
-                    root.checked = checked
-                    root.toggled(checked)
-                }
+            onToggled: {
+                var next = _sw.checked
+                _sw.checked = Qt.binding(function() { return root.checked })
+                root.toggled(next)
             }
         }
     }
