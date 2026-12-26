@@ -3,6 +3,7 @@ mod capture;
 mod fs;
 mod jobs;
 mod pane;
+mod palette;
 mod scan;
 
 use rust_glass::prelude::*;

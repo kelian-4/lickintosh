@@ -1,4 +1,5 @@
 use crate::fs::{self, Entry, Kind, Place};
+use crate::palette::{Launcher, LauncherEvent};
 use crate::pane::{Pane, PaneEvent};
 use crate::jobs::{self, RepoState, Transfer};
 use crate::scan::{Job, Scanner};
@@ -30,6 +31,7 @@ const PREVIEW_COLUMN_WIDTH: f32 = 290.0;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Cmd {
+    Palette,
     Share,
     DeleteNow,
     FolderFromSelection,
@@ -207,7 +209,7 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
         ui.separator();
         entry(ui, tr.tr("Ouvrir un terminal ici"), None, "", Cmd::Terminal, &mut out);
         entry(ui, tr.tr("Copier le chemin"), Some(Icon::Link), "", Cmd::CopyFolderPath, &mut out);
-        entry(ui, tr.tr("Se connecter au serveur"), None, "Ctrl K", Cmd::Connect, &mut out);
+        entry(ui, tr.tr("Se connecter au serveur"), None, "Ctrl Maj K", Cmd::Connect, &mut out);
         ui.separator();
     }
     entry(ui, tr.tr("Afficher les fichiers cachés"), None, "", Cmd::ToggleHidden, &mut out);
@@ -220,6 +222,7 @@ fn background_menu(ui: &mut Ui, tr: &I18n, in_trash: bool, can_paste: bool) -> O
 
 
 pub struct Finder {
+    launcher: Option<Launcher>,
     inspector_apps: (PathBuf, Vec<(String, String)>),
     visits: std::collections::HashMap<PathBuf, u64>,
     favorites: Vec<PathBuf>,
@@ -358,6 +361,7 @@ impl Finder {
         let places = fs::all_places();
         let cwd = fs::home();
         let mut f = Self {
+            launcher: None,
             inspector_apps: (PathBuf::new(), Vec::new()),
             visits: std::collections::HashMap::new(),
             favorites: Vec::new(),
@@ -910,6 +914,7 @@ impl Finder {
                 }
             }
             Cmd::NewTab => self.new_tab(),
+            Cmd::Palette => self.launcher = Some(Launcher::new(self.launcher_folders())),
             Cmd::Share => {
                 let files: Vec<PathBuf> = self.selected.iter().filter(|p| p.is_file()).cloned().collect();
                 if !files.is_empty() {
@@ -1111,7 +1116,7 @@ impl Finder {
     }
 
     fn shortcuts(&mut self, ctx: &mut Context) {
-        if self.rename.is_some() || self.search_focused {
+        if self.rename.is_some() || self.search_focused || self.launcher.is_some() {
             return;
         }
         let mods = ctx.input.modifiers;
@@ -1139,7 +1144,7 @@ impl Finder {
                 self.apply(ctx, Cmd::Split);
             }
             if ctx.input.take_key(Key::Char('k')) {
-                self.apply(ctx, Cmd::Connect);
+                self.apply(ctx, if mods.shift { Cmd::Connect } else { Cmd::Palette });
             }
             if ctx.input.take_key(Key::Char('t')) {
                 self.apply(ctx, Cmd::NewTab);
@@ -2079,6 +2084,51 @@ impl Finder {
         }
     }
 
+    fn launcher_folders(&self) -> Vec<PathBuf> {
+        let mut ranked: Vec<(&PathBuf, u64)> = self.visits.iter().map(|(p, n)| (p, *n)).collect();
+        ranked.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+        let mut out: Vec<PathBuf> = ranked.into_iter().map(|(p, _)| p.clone()).collect();
+        out.extend(self.places.iter().filter(|p| !fs::is_virtual(&p.path)).map(|p| p.path.clone()));
+        out.extend(self.entries.iter().filter(|e| e.is_dir).map(|e| e.path.clone()));
+        let mut seen = HashSet::new();
+        out.retain(|p| p.is_dir() && seen.insert(p.clone()));
+        out
+    }
+
+    fn launcher_ui(&mut self, ctx: &mut Context, pal: &Palette) {
+        let Some(mut launcher) = self.launcher.take() else { return };
+        let tr = self.i18n.clone();
+        let list = [
+            ("Nouveau dossier", "Ctrl Maj N", Cmd::NewFolder),
+            ("Nouvel onglet", "Ctrl T", Cmd::NewTab),
+            ("Aller au dossier", "Ctrl Maj G", Cmd::GoTo),
+            ("Double vue", "Ctrl Maj D", Cmd::Split),
+            ("Ouvrir un terminal ici", "", Cmd::Terminal),
+            ("Nouveau fichier", "", Cmd::NewFile),
+            ("Afficher les fichiers cachés", "Ctrl Maj .", Cmd::ToggleHidden),
+            ("Lire les informations", "Ctrl I", Cmd::Info),
+            ("Se connecter au serveur", "Ctrl Maj K", Cmd::Connect),
+            ("Copier le chemin", "", Cmd::CopyFolderPath),
+        ];
+        let commands: Vec<(String, String)> = list.iter().map(|(l, s, _)| (tr.tr(l).to_string(), s.to_string())).collect();
+        match launcher.show(ctx, pal, &commands, tr.tr("Aller à un dossier ou lancer une commande…")) {
+            LauncherEvent::Open => self.launcher = Some(launcher),
+            LauncherEvent::Closed => {
+                ctx.set_focus(None);
+            }
+            LauncherEvent::Folder(p) => {
+                ctx.set_focus(None);
+                self.navigate(p);
+            }
+            LauncherEvent::Command(i) => {
+                ctx.set_focus(None);
+                if let Some((_, _, cmd)) = list.get(i) {
+                    self.apply(ctx, *cmd);
+                }
+            }
+        }
+    }
+
     fn drag_badge(&mut self, ctx: &mut Context) {
         let Some(paths) = &self.drag else { return };
         let Some(p) = ctx.input.pointer else { return };
@@ -2592,6 +2642,7 @@ impl App for Finder {
         if let Some(area) = pane_area {
             self.second_pane(ctx, area, &pal);
         }
+        self.launcher_ui(ctx, &pal);
         self.conflict_dialog(ctx);
         self.delete_dialog(ctx);
         self.drag_badge(ctx);
