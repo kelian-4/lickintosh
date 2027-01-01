@@ -468,6 +468,7 @@ ContentPage {
             Repeater {
                 model: [
                     { id: "",       name: I18n.tr("Défaut") },
+                    { id: "auto",   name: I18n.tr("Suivre le thème") },
                     { id: "dark",   name: I18n.tr("Sombre") },
                     { id: "clear",  name: I18n.tr("Transparent") },
                     { id: "tinted", name: I18n.tr("Teinté") }

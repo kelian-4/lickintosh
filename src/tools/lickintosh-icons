@@ -8,6 +8,7 @@ LK=lickintosh
 DATA="${LICKINTOSH_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/$LK}"
 SRC="$DATA/build/tahoe-icons"
 OUT="$DATA/appearance"
+HERE="$(cd "$(dirname "$0")" && pwd)"
 die() { echo "lickintosh-icons: $*" >&2; exit 1; }
 missing() {
     for tool in git python3 zstd rsvg-convert; do
@@ -51,6 +52,7 @@ build() {
         mkdir -p "$OUT.new/${pair#*:}"
         cp -L "$tmp/bundle/themes/MacTahoeGenerated-${pair%:*}/apps/128/"*.png "$OUT.new/${pair#*:}/" || die "copie impossible"
     done
+    python3 -I "$HERE/lickintosh-icons-dark.py" "$OUT.new" || die "rendu sombre impossible"
     cp -r "$tmp/bundle/notices" "$OUT.new/notices" 2>/dev/null
     rm -rf "$OUT"
     mv "$OUT.new" "$OUT" || die "installation impossible : $OUT"

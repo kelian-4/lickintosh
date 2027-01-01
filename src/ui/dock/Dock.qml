@@ -809,6 +809,11 @@ Scope {
     }
 
     Connections {
+        target: TintedIcons
+        function onLoadedChanged() { Qt.callLater(dockRoot._rebuildGroupedClients) }
+    }
+
+    Connections {
         target: Hyprland
         function onRawEvent(event) {
             if (event.name === "custom" && event.data === "lickintosh-minimize") {

@@ -16,24 +16,23 @@ Singleton {
         : ""
     readonly property string style: ShellConfig.options.appearance.iconStyle === "dark" ? "dark"
         : ShellConfig.options.appearance.iconStyle === "clear" ? (Theme.isLight ? "clear-light" : "clear-dark")
+        : ShellConfig.options.appearance.iconStyle === "auto" && !Theme.isLight ? "dark"
         : ""
     readonly property string request: root.wanted !== "" ? root.wanted : root.style
 
-    property string extension: ".svg"
-    property string directory: ""
-    property var names: ({})
+    property var loaded: ({ directory: "", extension: ".svg", names: ({}) })
 
     onRequestChanged: root._apply()
     Component.onCompleted: root._apply()
 
     function path(name) {
-        return root.directory !== "" && root.names[name] === true ? "file://" + root.directory + "/" + name + root.extension : ""
+        var set = root.loaded
+        return set.directory !== "" && set.names[name] === true ? "file://" + set.directory + "/" + name + set.extension : ""
     }
 
     function _apply() {
         if (root.request === "") {
-            root.directory = ""
-            root.names = ({})
+            root.loaded = { directory: "", extension: ".svg", names: ({}) }
         } else if (!selector.running) {
             selector.applied = root.request
             selector.command = root.wanted !== ""
@@ -52,16 +51,13 @@ Singleton {
                 if (selector.applied !== root.request)
                     return
                 if (lines.length < 2) {
-                    root.directory = ""
-                    root.names = ({})
+                    root.loaded = { directory: "", extension: ".svg", names: ({}) }
                     return
                 }
                 var set = {}
                 for (var i = 1; i < lines.length; i++)
                     set[lines[i]] = true
-                root.extension = root.wanted !== "" ? ".svg" : ".png"
-                root.names = set
-                root.directory = lines[0]
+                root.loaded = { directory: lines[0], extension: root.wanted !== "" ? ".svg" : ".png", names: set }
             }
         }
         onExited: if (selector.applied !== root.request) Qt.callLater(root._apply)
