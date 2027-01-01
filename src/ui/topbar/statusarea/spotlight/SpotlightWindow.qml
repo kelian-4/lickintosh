@@ -1007,7 +1007,12 @@ Scope {
                         var eventRest = root.extractRest(sub, ["event ", "rdv "])
                         if (eventRest !== null) {
                             var parsed = ActionState.parseEvent(eventRest)
-                            if (parsed) {
+                            if (eventRest.trim() === "" && CalendarState.upcoming.length > 0) {
+                                for (var ev = 0; ev < CalendarState.upcoming.length; ev++) {
+                                    var item_ = CalendarState.upcoming[ev]
+                                    out.push({ title: item_.title, description: Qt.formatDateTime(new Date(item_.at), "dddd dd MMMM HH:mm"), icon: "notch/plus-circle.svg", eventDelete: item_.id })
+                                }
+                            } else if (parsed) {
                                 out.push({ title: parsed.title, description: Qt.formatDateTime(parsed.date, "dddd dd MMMM HH:mm"), icon: "notch/plus-circle.svg", eventText: eventRest.trim() })
                             } else {
                                 out.push({ title: I18n.tr("Format : demain 15h dentiste"), description: ">rdv", icon: "notch/plus-circle.svg", dummy: true })
@@ -1127,11 +1132,15 @@ Scope {
                                                     out.push({ title: "Emoji",           description: "Prefix: >: ou >emoji",   icon: "face-smile",             dummy: true, targetPrefix: ">emoji " })
                                                     out.push({ title: I18n.tr("Traduction"), description: "Prefix: >tr [langue] texte", icon: "notch/globe.svg", dummy: true, targetPrefix: ">tr " })
                                                     out.push({ title: "Commande shell",  description: "Prefix: >$ ou >sh",      icon: "utilities-terminal",     dummy: true, targetPrefix: ">sh " })
- out.push({ title: I18n.tr("Événement"), description: "Prefix: >rdv demain 15h dentiste", icon: "notch/plus-circle.svg", dummy: true, targetPrefix: ">rdv " })
+ out.push({ title: I18n.tr("Outils d'écriture"), description: "SUPER + W", icon: "notch/list.svg", tool: "writing", instantClose: true })
+                                                    out.push({ title: I18n.tr("Contexte d'écran"), description: "SUPER + I", icon: "search.svg", tool: "screen", instantClose: true })
+                                                    out.push({ title: I18n.tr("Journal"), description: "SUPER + J", icon: "notch/list.svg", tool: "journal", instantClose: true })
+                                                    out.push({ title: I18n.tr("Overlay de jeu"), description: "SUPER + G", icon: "indicator.svg", tool: "overlay", instantClose: true })
+                                                    out.push({ title: I18n.tr("Événement"), description: "Prefix: >rdv demain 15h dentiste", icon: "notch/plus-circle.svg", dummy: true, targetPrefix: ">rdv " })
                                                     out.push({ title: "Todo",            description: "Prefix: >+ ou >todo — vide pour voir la liste",    icon: "notch/check-circle.svg",               dummy: true, targetPrefix: ">todo " })
                                                 }
                                                 var sys2 = root.allActions.filter(function(a) {
-                                                    if (filter === "") return true
+                                                    if (filter === "") return !a.tool
                                                     if (a.title.toLowerCase().indexOf(filter) !== -1) return true
                                                     if (a.keywords) {
                                                         for (var ki = 0; ki < a.keywords.length; ki++) {
@@ -1206,6 +1215,7 @@ Scope {
                     if (a.screenshotMode) return I18n.tr("Capturer")
                     if (a.cmd || a.tool) return I18n.tr("Exécuter")
                     if (a.eventText) return I18n.tr("Ajouter")
+                    if (a.eventDelete) return I18n.tr("Supprimer")
                     if (a.path) return I18n.tr("Ouvrir")
                     return ""
                 }

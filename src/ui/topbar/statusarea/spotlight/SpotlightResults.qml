@@ -116,10 +116,11 @@ ListView {
                 var sm = row.modelData.screenshotMode
                 root.itemClicked(row.modelData)
                 ScreenshotState.openAfter(sm, 180)
-            } else if (row.modelData.tool || row.modelData.eventText) {
+            } else if (row.modelData.tool || row.modelData.eventText || row.modelData.eventDelete) {
                 var picked = row.modelData
                 root.itemClicked(picked)
                 if (picked.tool) ActionState.run(picked.tool)
+                else if (picked.eventDelete) CalendarState.remove(picked.eventDelete)
                 else ActionState.addEvent(picked.eventText)
             } else if (row.modelData.cmd) {
                 Quickshell.execDetached(["sh", "-c", row.modelData.cmd])

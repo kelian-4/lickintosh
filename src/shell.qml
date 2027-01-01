@@ -59,6 +59,11 @@ ShellRoot {
         case "missionControl": Quickshell.execDetached(["hyprctl", "eval", "hl.plugin.hymission.toggle(\"onlycurrentworkspace\")"]); break
         case "allWindows":    Quickshell.execDetached(["hyprctl", "eval", "hl.plugin.hymission.toggle(\"forceall\")"]); break
         case "stageManager":  Quickshell.execDetached(["hyprctl", "eval", "hl.plugin.hymission.stage_toggle()"]); break
+        case "writing":       ActionState.writing(); break
+        case "screenContext": ActionState.screen(); break
+        case "journal":       ActionState.toggle("journal"); break
+        case "gameOverlay":   ActionState.toggle("overlay"); break
+        case "assistant":     appRoot.aiOpened = !appRoot.aiOpened; break
         case "desktop":       hotCorners.toggleDesktop(); break
         case "spotlight":     appRoot.spotlightOpened = !appRoot.spotlightOpened; break
         case "launchpad":     LauncherState.openApplications(); break

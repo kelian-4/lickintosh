@@ -362,5 +362,12 @@
   "Ajouter": "Ajouter",
   "Supprimer": "Supprimer",
   "Aucun texte reconnu dans la zone.": "Aucun texte reconnu dans la zone.",
-  "Désactivé": "Désactivé"
+  "Désactivé": "Désactivé",
+  "Style des icônes": "Style des icônes",
+  "Sombre": "Sombre",
+  "Transparent": "Transparent",
+  "Teinté": "Teinté",
+  "Défaut": "Défaut",
+  "Assistant IA": "Assistant IA",
+  "Teinté suit la couleur d'accentuation. Sombre et Transparent sont générés par setup.fish à partir de macos-tahoe-liquid-kde (lestercorderomurillo).": "Teinté suit la couleur d'accentuation. Sombre et Transparent sont générés par setup.fish à partir de macos-tahoe-liquid-kde (lestercorderomurillo)."
 }

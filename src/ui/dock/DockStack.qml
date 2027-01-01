@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.services
+import qs.components
 import qs.components.glass
 
 PanelWindow {
@@ -139,7 +140,7 @@ PanelWindow {
                         light: "#20ffffff"
                     }
 
-                    Text {
+                    CFText {
                         id: _fanLabel
                         anchors.centerIn: parent
                         width: Math.min(implicitWidth, 220)

@@ -182,6 +182,8 @@ Writing Tools (`SUPER + W`, on the selected text), screen context (`SUPER + I`, 
 
 Window snapping: drag a floating window (`SUPER + V` to float it) to a screen edge or corner. Uses [hyprsnapedge](https://github.com/hyprnux/hyprsnapedge) (BSD-3-Clause).
 
+Dark and clear icon styles (Settings, Appearance) are generated locally by `setup.fish` with the icon toolset of [macos-tahoe-liquid-kde](https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde) by Lester Cordero Murillo.
+
 To store secrets in KeePassXC, enable *Secret Service integration* in its settings.
 
 Scripts can show a Live Activity in the notch: `qs -c lickintosh ipc call activity set <id> <title> <percent>`, then `... activity done <id>`.

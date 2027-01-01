@@ -556,6 +556,15 @@ end
 
 function pkg_for --argument-names family item
     switch $item
+        case iconbuild
+            switch $family
+                case arch
+                    printf '%s\n' git zstd librsvg python-pillow
+                case debian
+                    printf '%s\n' git zstd librsvg2-bin python3-pil
+                case fedora
+                    printf '%s\n' git zstd librsvg2-tools python3-pillow
+            end
         case ocr
             switch $family
                 case arch
@@ -565,8 +574,6 @@ function pkg_for --argument-names family item
                 case fedora
                     printf '%s\n' tesseract tesseract-langpack-fra slurp grim wl-clipboard
             end
-        case khal
-            echo khal
         case localsend scrcpy keepassxc gnome-network-displays
             echo $item
         case malcontent
@@ -1998,11 +2005,11 @@ else
     end
 end
 
-say "Outils (texte a l'ecran, calendrier)"
+say "Outils (texte a l'ecran)"
 if test $dev_mode -eq 0; and contains -- $family arch debian fedora
-    if ask "    Installer la lecture de texte a l'ecran et le calendrier (tesseract, khal) ?"
+    if ask "    Installer la lecture de texte a l'ecran (tesseract) ?"
         refresh_index $family
-        install_items $family ocr khal
+        install_items $family ocr
     end
     if not set -q assume_yes
         if ask "    Installer les apps compagnons (LocalSend, scrcpy, KeePassXC, ecrans sans fil, controle parental) ?"
@@ -2013,12 +2020,6 @@ if test $dev_mode -eq 0; and contains -- $family arch debian fedora
         end
     end
 end
-if command -q khal; and not test -e ~/.config/khal/config
-    mkdir -p ~/.config/khal ~/.local/share/calendars/lickintosh
-    printf '%s\n' '# lickintosh' '[calendars]' '[[lickintosh]]' 'path = ~/.local/share/calendars/lickintosh' 'type = calendar' >~/.config/khal/config
-    msg "    calendrier local cree"
-end
-
 say "Icones teintees (couleur d'accentuation)"
 set -l tint_dir ~/.local/share/$lk/tinted
 if not test -f $unpacked/tinted/SOURCE
@@ -2030,6 +2031,19 @@ else
     mkdir -p (dirname $tint_dir)
     cp -a $unpacked/tinted $tint_dir
     msg "    icones teintees installees : active-les dans Reglages, Apparence"
+end
+
+say "Styles d'icones sombre et transparent"
+if test $dev_mode -eq 0; and ask "    Generer les icones sombres et transparentes (telechargement depuis macos-tahoe-liquid-kde) ?"
+    if contains -- $family arch debian fedora
+        refresh_index $family
+        install_items $family iconbuild
+    end
+    if run_logged "icones (icon-toolset)" sh $src/tools/lickintosh-icons build
+        msg "    styles d'icones installes : choisis-les dans Reglages, Apparence"
+    else
+        set -a warnings "Styles d'icones : generation impossible (relance setup.fish apres avoir installe les dependances)"
+    end
 end
 
 say "Fastfetch Lickintosh"
