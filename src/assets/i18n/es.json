@@ -1474,5 +1474,6 @@
   "Style des icônes": "Estilo de iconos",
   "Transparent": "Transparente",
   "Teinté": "Teñido",
-  "Teinté suit la couleur d'accentuation. Sombre et Transparent sont générés par setup.fish à partir de macos-tahoe-liquid-kde (lestercorderomurillo).": "Teñido sigue el color de acento. Oscuro y Transparente los genera setup.fish a partir de macos-tahoe-liquid-kde (lestercorderomurillo)."
+  "Teinté suit la couleur d'accentuation. Sombre et Transparent sont générés par setup.fish à partir de macos-tahoe-liquid-kde (lestercorderomurillo).": "Teñido sigue el color de acento. Oscuro y Transparente los genera setup.fish a partir de macos-tahoe-liquid-kde (lestercorderomurillo).",
+  "Trop de tentatives. Patientez %1 s": "Demasiados intentos. Espera %1 s"
 }
