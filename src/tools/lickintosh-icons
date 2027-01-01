@@ -1,0 +1,64 @@
+#!/bin/sh
+PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+export PATH
+REV=311dd2a596f9db94ae9d821d61237b5abc3b2776
+URL="${LICKINTOSH_TAHOE_URL:-https://github.com/lestercorderomurillo/macos-tahoe-liquid-kde}"
+LK=lickintosh
+[ "${LICKINTOSH_DEV:-}" = 1 ] && LK=lickintosh-dev
+DATA="${LICKINTOSH_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/$LK}"
+SRC="$DATA/build/tahoe-icons"
+OUT="$DATA/appearance"
+die() { echo "lickintosh-icons: $*" >&2; exit 1; }
+missing() {
+    for tool in git python3 zstd rsvg-convert; do
+        command -v "$tool" >/dev/null 2>&1 || printf ' %s' "$tool"
+    done
+    python3 -c 'import PIL' 2>/dev/null || printf ' python-pillow'
+}
+fetch() {
+    mkdir -p "$SRC" || exit 1
+    [ -d "$SRC/.git" ] || { git -C "$SRC" init -q && git -C "$SRC" remote add origin "$URL"; } || die "git init"
+    git -C "$SRC" sparse-checkout set --no-cone '/*' '!/*/' '/LICENSES/' '/src/scripts/' '/src/offline/icons/' '!/src/offline/icons/prebuilt/' || die "git sparse-checkout"
+    if ! git -C "$SRC" cat-file -e "$REV^{commit}" 2>/dev/null; then
+        GIT_TERMINAL_PROMPT=0 git -C "$SRC" fetch -q --depth 1 --filter=blob:none origin "$REV" || die "telechargement impossible"
+    fi
+    git -C "$SRC" checkout -q -f "$REV" || die "version introuvable : $REV"
+}
+wanted() {
+    zstd -dcq "$SRC/src/offline/icons/MacTahoeLiquidKde-Icons.tar.zst" | tar -t | sed -n 's|^MacTahoeLiquidKde-Icons/apps/scalable/\(.*\)\.svg$|\1|p' | sort -u > "$1/known"
+    {
+        echo gnome-settings
+        echo system-file-manager
+        echo utilities-terminal
+        IFS=:
+        for base in "${XDG_DATA_HOME:-$HOME/.local/share}" ${XDG_DATA_DIRS:-/usr/local/share:/usr/share} /var/lib/flatpak/exports/share; do
+            sed -n 's/^Icon=//p' "$base"/applications/*.desktop 2>/dev/null
+        done
+    } | sort -u > "$1/installed"
+    comm -12 "$1/known" "$1/installed"
+}
+build() {
+    m="$(missing)"
+    [ -z "$m" ] || die "prerequis manquants :$m"
+    fetch
+    tmp="$(mktemp -d "$DATA/build/icons.XXXXXX")" || exit 1
+    trap 'rm -rf "$tmp"' EXIT INT TERM
+    names="$(wanted "$tmp")"
+    [ -n "$names" ] || die "aucune icone installee n'est connue"
+    python3 -I "$SRC/icon-toolset" build --output "$tmp/bundle" --variants dark clear-light clear-dark --sizes 128 --icons $names >/dev/null || die "generation impossible"
+    rm -rf "$OUT.new"
+    for pair in Dark:dark Clear-Light:clear-light Clear-Dark:clear-dark; do
+        mkdir -p "$OUT.new/${pair#*:}"
+        cp -L "$tmp/bundle/themes/MacTahoeGenerated-${pair%:*}/apps/128/"*.png "$OUT.new/${pair#*:}/" || die "copie impossible"
+    done
+    cp -r "$tmp/bundle/notices" "$OUT.new/notices" 2>/dev/null
+    rm -rf "$OUT"
+    mv "$OUT.new" "$OUT" || die "installation impossible : $OUT"
+    echo "styles d'icones installes : $OUT"
+}
+case "${1:-build}" in
+    build) build ;;
+    remove) rm -rf "$SRC" "$OUT" ;;
+    status) [ -d "$OUT/dark" ] && echo "styles d'icones : installes" || echo "styles d'icones : non installes" ;;
+    *) echo "usage: lickintosh-icons [build | remove | status]" >&2; exit 2 ;;
+esac

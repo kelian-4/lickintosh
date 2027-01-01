@@ -456,11 +456,59 @@ ContentPage {
             }
         }
 
-        ConfigSwitch {
-            text: I18n.tr("Icônes teintées")
-            description: I18n.tr("Les icônes d'applications du Dock, du bureau et de Spotlight suivent la couleur d'accentuation.")
-            checked: ShellConfig.options.appearance.tintedIcons
-            onToggled: function(v) { ShellConfig.options.appearance.tintedIcons = v }
+        CFText {
+            text: I18n.tr("Style des icônes")
+            font.pixelSize: 14
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 10
+
+            Repeater {
+                model: [
+                    { id: "",       name: I18n.tr("Défaut") },
+                    { id: "dark",   name: I18n.tr("Sombre") },
+                    { id: "clear",  name: I18n.tr("Transparent") },
+                    { id: "tinted", name: I18n.tr("Teinté") }
+                ]
+
+                Rectangle {
+                    id: styleChip
+                    required property var modelData
+                    readonly property string current: ShellConfig.options.appearance.tintedIcons ? "tinted" : ShellConfig.options.appearance.iconStyle
+
+                    width: styleText.implicitWidth + 24
+                    height: 28
+                    radius: 14
+                    color: styleChip.current === styleChip.modelData.id ? Theme.accent : Theme.fillControl
+
+                    CFText {
+                        id: styleText
+                        anchors.centerIn: parent
+                        text: styleChip.modelData.name
+                        font.pixelSize: 12
+                        color: styleChip.current === styleChip.modelData.id ? "#ffffff" : Theme.textPrimary
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            ShellConfig.options.appearance.tintedIcons = styleChip.modelData.id === "tinted"
+                            ShellConfig.options.appearance.iconStyle = styleChip.modelData.id === "tinted" ? "" : styleChip.modelData.id
+                        }
+                    }
+                }
+            }
+        }
+
+        CFText {
+            Layout.fillWidth: true
+            text: I18n.tr("Teinté suit la couleur d'accentuation. Sombre et Transparent sont générés par setup.fish à partir de macos-tahoe-liquid-kde (lestercorderomurillo).")
+            font.pixelSize: 12
+            gray: true
+            wrapMode: Text.WordWrap
         }
     }
 

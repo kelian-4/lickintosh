@@ -144,6 +144,7 @@ Singleton {
                 property real   glassDarkenStrength: 0.50
                 property string accentOverride: ""
                 property bool   tintedIcons:    false
+                property string iconStyle:      ""
                 property bool   blurApplied:  false
                 property string blurStatus:   ""
             }
