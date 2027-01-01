@@ -272,39 +272,13 @@ Scope {
             "if [ -f \"$f\" ]; then touch \"$f\"; rm -f \"$tmp\"; else mv \"$tmp\" \"$f\"; fi\n" +
             "ls -t \"$dir\" | tail -n +61 | while IFS= read -r old; do rm -f \"$dir/$old\"; done\n"
 
-        var lensScript =
-            "#!/usr/bin/env bash\n" +
-            "exec > \"$HOME/.cache/quickshell/spotlight_lens_debug.log\" 2>&1\n" +
-            "echo \"=== $(date) ===\"\n" +
-            "sleep 0.5\n" +
-            "echo \"lancement de slurp...\"\n" +
-            "geom=$(slurp)\n" +
-            "echo \"resultat slurp: [$geom]\"\n" +
-            "if [ -z \"$geom\" ]; then echo \"slurp annule ou echoue\"; exit 1; fi\n" +
-            "grim -g \"$geom\" /tmp/lens.png\n" +
-            "echo \"code retour grim: $?\"\n" +
-            "if [ ! -s /tmp/lens.png ]; then echo \"capture manquante ou vide\"; exit 1; fi\n" +
-            "echo \"upload vers uguu.se...\"\n" +
-            "response=$(curl -sS --max-time 20 -F \"files[]=@/tmp/lens.png\" https://uguu.se/upload)\n" +
-            "echo \"code retour curl: $?\"\n" +
-            "echo \"reponse upload: $response\"\n" +
-            "imageLink=$(echo \"$response\" | grep -o '\"url\"[[:space:]]*:[[:space:]]*\"[^\"]*\"' | head -1 | sed -e 's/.*\"url\"[[:space:]]*:[[:space:]]*\"//' -e 's/\"$//' -e 's#\\\\/#/#g')\n" +
-            "echo \"lien extrait: $imageLink\"\n" +
-            "if [ -z \"$imageLink\" ] || [ \"$imageLink\" = \"null\" ]; then echo \"upload echoue, abandon\"; exit 1; fi\n" +
-            "xdg-open \"https://lens.google.com/uploadbyurl?url=${imageLink}\"\n" +
-            "echo \"code retour xdg-open: $?\"\n" +
-            "rm -f /tmp/lens.png\n" +
-            "echo \"termine\"\n"
-
         var textB64  = root.toBase64(textScript)
         var imageB64 = root.toBase64(imageScript)
-        var lensB64  = root.toBase64(lensScript)
         clipScriptWriteProc.command = ["bash", "-c",
             "mkdir -p ~/.cache/quickshell && " +
             "echo " + textB64 + " | base64 -d > ~/.cache/quickshell/spotlight_clip_watch.sh && " +
             "echo " + imageB64 + " | base64 -d > ~/.cache/quickshell/spotlight_clip_watch_img.sh && " +
-            "echo " + lensB64 + " | base64 -d > ~/.cache/quickshell/spotlight_lens.sh && " +
-            "chmod +x ~/.cache/quickshell/spotlight_clip_watch.sh ~/.cache/quickshell/spotlight_clip_watch_img.sh ~/.cache/quickshell/spotlight_lens.sh"
+            "chmod +x ~/.cache/quickshell/spotlight_clip_watch.sh ~/.cache/quickshell/spotlight_clip_watch_img.sh"
         ]
         clipScriptWriteProc.running = true
     }

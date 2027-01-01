@@ -85,10 +85,7 @@ Singleton {
         root.lastPath = path
         if (root.lensCapture) {
             root.lensCapture = false
-            var script = 'resp=$(curl -sS --max-time 20 -F "files[]=@$1" https://uguu.se/upload); ' +
-                'link=$(printf "%s" "$resp" | grep -o \'"url"[[:space:]]*:[[:space:]]*"[^"]*"\' | head -1 | sed -e \'s/.*"url"[[:space:]]*:[[:space:]]*"//\' -e \'s/"$//\' -e \'s#\\\\/#/#g\'); ' +
-                '[ -n "$link" ] && xdg-open "https://lens.google.com/uploadbyurl?url=${link}"'
-            Quickshell.execDetached(["sh", "-c", script, "sh", path])
+            Quickshell.execDetached(["sh", Quickshell.shellDir + "/tools/lickintosh-lens", path, I18n.tr("Envoi à Google Lens…")])
             return
         }
         if (root.copyToClipboard) ClipboardState.copyImageFile(path)

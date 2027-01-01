@@ -1,0 +1,24 @@
+#!/bin/sh
+image="$1"
+message="${2:-Google Lens}"
+[ -s "$image" ] || exit 1
+dir="${XDG_RUNTIME_DIR:-$HOME/.cache}/lickintosh-lens"
+mkdir -p -m 700 "$dir" || exit 1
+page="$(mktemp "$dir/XXXXXX.html")" || exit 1
+{
+    printf '<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>Google Lens</title>'
+    printf '<body style="font:16px sans-serif;text-align:center;padding-top:40vh"><p>%s</p>' "$message"
+    printf '<form method="post" enctype="multipart/form-data" action="https://lens.google.com/v3/upload"><input type="file" name="encoded_image" hidden></form>'
+    printf '<script>const d="'
+    base64 -w0 "$image"
+    printf '";const f=document.forms[0];const t=new DataTransfer();'
+    printf 't.items.add(new File([Uint8Array.from(atob(d),c=>c.charCodeAt(0))],"image.png",{type:"image/png"}));'
+    printf 'f.elements.encoded_image.files=t.files;f.action+="?st="+Date.now();f.submit();</script>'
+} > "$page"
+if ! xdg-open "$page"; then
+    notify-send "Google Lens" "xdg-open a échoué" 2>/dev/null
+    rm -f "$page"
+    exit 1
+fi
+sleep 60
+rm -f "$page"
