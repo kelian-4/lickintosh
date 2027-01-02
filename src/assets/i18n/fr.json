@@ -379,5 +379,10 @@
   "Micro indisponible : vérifie que PipeWire tourne et que pw-record est installé.": "Micro indisponible : vérifie que PipeWire tourne et que pw-record est installé.",
   "Transcription impossible (relance setup.fish pour installer TinyASR).": "Transcription impossible (relance setup.fish pour installer TinyASR).",
   "Aucune parole détectée.": "Aucune parole détectée.",
-  "Transcription locale avec TinyASR, installé par setup.fish (français, anglais, espagnol, allemand, italien, portugais).": "Transcription locale avec TinyASR, installé par setup.fish (français, anglais, espagnol, allemand, italien, portugais)."
+  "Transcription…": "Transcription…",
+  "Maintenant": "Maintenant",
+  "%1 min": "%1 min",
+  "Annuler": "Annuler",
+  "Terminer": "Terminer",
+  "Transcription locale avec TinyASR, installé par setup.fish. La langue est celle du shell.": "Transcription locale avec TinyASR, installé par setup.fish. La langue est celle du shell."
 }

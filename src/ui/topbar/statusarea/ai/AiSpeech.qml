@@ -31,6 +31,13 @@ Item {
         recProc.running = false
     }
 
+    function cancel() {
+        if (!root.recording && !root.transcribing) return
+        root._done()
+        recProc.running = false
+        asrProc.running = false
+    }
+
     function _done() {
         root.recording = false
         root.transcribing = false
@@ -57,8 +64,7 @@ Item {
                 if (root.recording) root._fail(I18n.tr("Micro indisponible : vérifie que PipeWire tourne et que pw-record est installé.") + " " + recErr.text.trim().substring(0, 200))
                 return
             }
-            var lang = AiConfig.whisperLang === "auto" || AiConfig.whisperLang === "" ? I18n.lang : AiConfig.whisperLang
-            asrProc.command = ["sh", Quickshell.shellDir + "/tools/lickintosh-asr", "transcribe", root._tmpWav, lang]
+            asrProc.command = ["sh", Quickshell.shellDir + "/tools/lickintosh-asr", "transcribe", root._tmpWav, I18n.lang]
             asrProc.running = true
         }
     }

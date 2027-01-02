@@ -1478,5 +1478,9 @@
   "Micro indisponible : vérifie que PipeWire tourne et que pw-record est installé.": "Micrófono no disponible: comprueba que PipeWire funciona y que pw-record está instalado.",
   "Transcription impossible (relance setup.fish pour installer TinyASR).": "No se pudo transcribir (vuelve a ejecutar setup.fish para instalar TinyASR).",
   "Aucune parole détectée.": "No se detectó voz.",
-  "Transcription locale avec TinyASR, installé par setup.fish (français, anglais, espagnol, allemand, italien, portugais).": "Transcripción local con TinyASR, instalado por setup.fish (francés, inglés, español, alemán, italiano, portugués)."
+  "Transcription…": "Transcribiendo…",
+  "Maintenant": "Ahora",
+  "%1 min": "%1 min",
+  "Terminer": "Terminar",
+  "Transcription locale avec TinyASR, installé par setup.fish. La langue est celle du shell.": "Transcripción local con TinyASR, instalado por setup.fish. Usa el idioma del shell."
 }

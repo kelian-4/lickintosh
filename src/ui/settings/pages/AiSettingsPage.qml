@@ -438,27 +438,8 @@ ContentPage {
     ContentSection {
         title: I18n.tr("Reconnaissance vocale")
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-
-            CFText {
-                text: I18n.tr("Langue")
-                font.pixelSize: 14
-                color: Theme.textPrimary
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-            }
-
-            CFText {
-                text: AiConfig.whisperLang
-                gray: true
-                font.pixelSize: 13
-            }
-        }
-
         CFText {
-            text: I18n.tr("Transcription locale avec TinyASR, installé par setup.fish (français, anglais, espagnol, allemand, italien, portugais).")
+            text: I18n.tr("Transcription locale avec TinyASR, installé par setup.fish La langue est celle du shell.")
             font.pixelSize: 11
             gray: true
             Layout.fillWidth: true

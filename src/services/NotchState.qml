@@ -105,9 +105,11 @@ Singleton {
     property bool focusActive: false
 
     readonly property string ambientKind: {
+        if (DictationState.recording || DictationState.transcribing) return "dictation"
         if (MediaCaptureState.cameraActive) return "capture-camera"
         if (MediaCaptureState.micActive)    return "capture-mic"
         if (ActivityState.items.length > 0) return "transfer"
+        if (CalendarState.soon) return "event"
         if (MprisState.hasPlayer && MprisState.isPlaying) return "media"
         if (TimerState.running)     return "timer"
         if (StopwatchState.running) return "stopwatch"

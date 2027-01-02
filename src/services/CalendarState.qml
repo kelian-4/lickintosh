@@ -18,6 +18,30 @@ Singleton {
     property var upcoming: []
     property var events: []
 
+    property double now: Date.now()
+    readonly property var soon: {
+        var limit = root.now + 600000
+        var found = root.upcoming.filter(function(e) {
+            var d = new Date(e.at)
+            return e.at >= root.now - 60000 && e.at <= limit && (d.getHours() !== 0 || d.getMinutes() !== 0)
+        })
+        found.sort(function(a, b) { return a.at - b.at })
+        return found.length > 0 ? found[0] : null
+    }
+    readonly property string soonText: {
+        if (!root.soon) return ""
+        var minutes = Math.max(0, Math.ceil((root.soon.at - root.now) / 60000))
+        return minutes === 0 ? I18n.tr("Maintenant") : I18n.tr("%1 min").replace("%1", minutes)
+    }
+
+    Timer {
+        interval: 15000
+        running: root.upcoming.length > 0
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.now = Date.now()
+    }
+
     function add(title, date) {
         root._load()
         var list = root.stored.slice()

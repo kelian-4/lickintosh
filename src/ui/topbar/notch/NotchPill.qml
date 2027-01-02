@@ -28,6 +28,8 @@ Item {
             case "focus":          return "dnd.svg"
             case "capture-camera": return "notch/camera.svg"
             case "capture-mic":    return "notch/mic.svg"
+            case "dictation":      return "notch/mic.svg"
+            case "event":          return "notch/calender.svg"
             case "transfer":       return "arrow-right.svg"
             default:               return ""
         }
@@ -46,6 +48,8 @@ Item {
             case "capture-camera": return I18n.tr("Caméra active")
             case "capture-mic":    return "Micro actif"
             case "transfer":       return ActivityState.top ? ActivityState.top.title : ""
+            case "dictation":      return DictationState.transcribing ? I18n.tr("Transcription…") : I18n.tr("Dictée")
+            case "event":          return CalendarState.soon ? CalendarState.soon.title : ""
             default:               return ""
         }
     }
@@ -80,8 +84,8 @@ Item {
             Layout.preferredHeight: 14
             size: 14
             icon: root._icon(root.kind)
-            colorized: root.kind === "focus"
-            color: root.kind === "focus" ? "#BF8AFF" : "#ffffff"
+            colorized: root.kind === "focus" || root.kind === "dictation"
+            color: root.kind === "focus" ? "#BF8AFF" : root.kind === "dictation" ? "#FF453A" : "#ffffff"
         }
 
         VectorImage {
@@ -121,6 +125,15 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             text: ActivityState.progressText(ActivityState.top)
             color: "#0a84ff"
+            font.pixelSize: 11
+            font.family: "SF Pro Text"
+        }
+
+        Text {
+            visible: root.kind === "dictation" || root.kind === "event"
+            Layout.alignment: Qt.AlignVCenter
+            text: root.kind === "event" ? CalendarState.soonText : DictationState.transcribing ? "…" : DictationState.elapsedText
+            color: root.kind === "event" ? "#0a84ff" : "#FF453A"
             font.pixelSize: 11
             font.family: "SF Pro Text"
         }
