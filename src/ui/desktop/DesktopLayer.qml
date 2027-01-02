@@ -32,6 +32,15 @@ Scope {
             showDesktopWidgets: false
         }
 
+        GlassBackdrop {
+            id: menuGlass
+            shared: false
+            gateEnabled: false
+            captureWindows: false
+            useCompositorScene: false
+            ready: menu.visible && !Theme.plainSurfaces
+        }
+
         Item {
             id: stage
             anchors.fill: parent
@@ -1023,6 +1032,7 @@ Scope {
 
         WidgetContextMenu {
             id: menu
+            backdrop: menuGlass
 
             property var target: ({ kind: "desktop" })
 

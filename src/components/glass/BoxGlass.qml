@@ -28,7 +28,8 @@ Item {
 
     readonly property Item registered: GlassRegistry.lookup(QsWindow.window)
     readonly property string element: registered ? registered.element : ""
-    property Item backdrop: Theme.useGlass(box) ? registered : null
+    property Item ownBackdrop: null
+    property Item backdrop: Theme.useGlass(box) ? (ownBackdrop || registered) : null
     readonly property bool glassed: backdrop !== null
     readonly property bool plainBackground: box.color.a >= 0.45
         && Math.max(box.color.r, box.color.g, box.color.b) - Math.min(box.color.r, box.color.g, box.color.b) < 0.12

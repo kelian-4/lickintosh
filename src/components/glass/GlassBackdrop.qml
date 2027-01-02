@@ -20,6 +20,7 @@ LiquidGlassBackdrop {
         return Qt.point(x, y)
     }
 
+    property bool shared: true
     property bool gateEnabled: !Theme.plainSurfaces
     property int gateTimeout: 400
     property bool revealed: !gateEnabled
@@ -35,11 +36,11 @@ LiquidGlassBackdrop {
     }
 
     onWinChanged: {
-        if (win)
+        if (win && shared)
             GlassRegistry.register(win, root)
     }
     Component.onCompleted: {
-        if (win)
+        if (win && shared)
             GlassRegistry.register(win, root)
         if (glassReady)
             revealed = true

@@ -8,6 +8,7 @@ Item {
     id: root
 
     property var entries: []
+    property Item backdrop: null
     property var subEntries: []
     property real subY: 0
     readonly property int rowHeight: 28
@@ -54,6 +55,7 @@ Item {
 
         BoxGlass {
             anchors.fill: parent
+            ownBackdrop: root.backdrop
             radius: 13
             color: Qt.rgba(0.11, 0.11, 0.13, 0.84)
             rimStrength: 1.4
