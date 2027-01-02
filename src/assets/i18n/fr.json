@@ -372,5 +372,12 @@
   "Teinté suit la couleur d'accentuation. Sombre et Transparent sont générés par setup.fish à partir de macos-tahoe-liquid-kde (lestercorderomurillo).": "Teinté suit la couleur d'accentuation. Sombre et Transparent sont générés par setup.fish à partir de macos-tahoe-liquid-kde (lestercorderomurillo).",
   "Trop de tentatives. Patientez %1 s": "Trop de tentatives. Patientez %1 s",
   "Suivre le thème": "Suivre le thème",
-  "Envoi à Google Lens…": "Envoi à Google Lens…"
+  "Envoi à Google Lens…": "Envoi à Google Lens…",
+  "Dictée": "Dictée",
+  "Parle, puis appuie de nouveau sur SUPER + N.": "Parle, puis appuie de nouveau sur SUPER + N.",
+  "Texte copié dans le presse-papiers.": "Texte copié dans le presse-papiers.",
+  "Micro indisponible : vérifie que PipeWire tourne et que pw-record est installé.": "Micro indisponible : vérifie que PipeWire tourne et que pw-record est installé.",
+  "Transcription impossible (relance setup.fish pour installer TinyASR).": "Transcription impossible (relance setup.fish pour installer TinyASR).",
+  "Aucune parole détectée.": "Aucune parole détectée.",
+  "Transcription locale avec TinyASR, installé par setup.fish (français, anglais, espagnol, allemand, italien, portugais).": "Transcription locale avec TinyASR, installé par setup.fish (français, anglais, espagnol, allemand, italien, portugais)."
 }

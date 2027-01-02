@@ -53,6 +53,7 @@ ShellRoot {
     property bool topBarsReady:      true
     property bool interfaceShown:    false
     property bool startupDecided:    false
+    readonly property var dictation: DictationState
 
     function cornerAction(action) {
         switch (action) {
@@ -62,6 +63,7 @@ ShellRoot {
         case "writing":       ActionState.writing(); break
         case "screenContext": ActionState.screen(); break
         case "journal":       ActionState.toggle("journal"); break
+        case "dictation":     DictationState.toggle(); break
         case "gameOverlay":   ActionState.toggle("overlay"); break
         case "assistant":     appRoot.aiOpened = !appRoot.aiOpened; break
         case "desktop":       hotCorners.toggleDesktop(); break

@@ -50,6 +50,7 @@ hl.bind(mainMod .. " + H", hl.dsp.global("lickintosh:show-desktop"))
 hl.bind(mainMod .. " + W", hl.dsp.global("lickintosh:writing-tools"))
 hl.bind(mainMod .. " + I", hl.dsp.global("lickintosh:screen-context"))
 hl.bind(mainMod .. " + J", hl.dsp.global("lickintosh:journal"))
+hl.bind(mainMod .. " + N", hl.dsp.global("lickintosh:dictation"))
 hl.bind(mainMod .. " + G", hl.dsp.global("lickintosh:game-overlay"))
 
 local zoom = 1

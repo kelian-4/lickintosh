@@ -443,25 +443,6 @@ ContentPage {
             spacing: 10
 
             CFText {
-                text: I18n.tr("Modèle Whisper")
-                font.pixelSize: 14
-                color: Theme.textPrimary
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-            }
-
-            CFText {
-                text: AiConfig.whisperModel
-                gray: true
-                font.pixelSize: 13
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 10
-
-            CFText {
                 text: I18n.tr("Langue")
                 font.pixelSize: 14
                 color: Theme.textPrimary
@@ -477,7 +458,7 @@ ContentPage {
         }
 
         CFText {
-            text: I18n.tr("Nécessite whisper-cpp et un modèle ggml compatible installés sur le système.")
+            text: I18n.tr("Transcription locale avec TinyASR, installé par setup.fish (français, anglais, espagnol, allemand, italien, portugais).")
             font.pixelSize: 11
             gray: true
             Layout.fillWidth: true

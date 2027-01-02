@@ -565,6 +565,15 @@ function pkg_for --argument-names family item
                 case fedora
                     printf '%s\n' git zstd librsvg2-tools python3-pillow
             end
+        case asrbuild
+            switch $family
+                case arch
+                    printf '%s\n' git rust gcc curl wtype wl-clipboard
+                case debian
+                    printf '%s\n' git cargo gcc curl wtype wl-clipboard
+                case fedora
+                    printf '%s\n' git cargo gcc curl wtype wl-clipboard
+            end
         case ocr
             switch $family
                 case arch
@@ -1988,6 +1997,19 @@ else if run_logged "hyprsnapedge (make)" sh $src/tools/lickintosh-snapedge build
     msg "    apercu de placement installe : glisse une fenetre flottante vers un bord"
 else
     set -a warnings "Placement des fenetres : compilation de hyprsnapedge impossible (relance setup.fish apres avoir installe les dependances)"
+end
+
+say "Dictee et transcription vocale (TinyASR)"
+if test $dev_mode -eq 0; and ask "    Installer la transcription vocale locale (environ 70 Mo de modeles) ?"
+    if contains -- $family arch debian fedora
+        refresh_index $family
+        install_items $family asrbuild
+    end
+    if run_logged "TinyASR (cargo)" sh $src/tools/lickintosh-asr build
+        msg "    dictee installee : SUPER + N pour commencer et terminer"
+    else
+        set -a warnings "Dictee : installation de TinyASR impossible (relance setup.fish apres avoir installe les dependances)"
+    end
 end
 
 say "Module presse-papiers natif (Lickintosh.Clipboard)"

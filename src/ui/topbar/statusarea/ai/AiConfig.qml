@@ -18,9 +18,7 @@ Singleton {
 
     property var customProviders: []
 
-    property string whisperModel: "base"
     property string whisperLang:  "fr"
-    property string whisperModelPath: ""
 
     property string systemPrompt: ""
 
@@ -105,7 +103,6 @@ Singleton {
                     if (o.ollamaModel)      root.ollamaModel      = o.ollamaModel
                     if (o.ollamaHost)       root.ollamaHost       = o.ollamaHost
                     if (o.customProviders)  root.customProviders  = o.customProviders
-                    if (o.whisperModel)     root.whisperModel     = o.whisperModel
                     if (o.whisperLang)      root.whisperLang      = o.whisperLang
                     if (o.systemPrompt !== undefined) root.systemPrompt = o.systemPrompt
                     if (!root.keyringAvailable && o.keys) root.keys = o.keys
@@ -262,7 +259,6 @@ Singleton {
                 ollamaModel:      root.ollamaModel,
                 ollamaHost:       root.ollamaHost,
                 customProviders:  root.customProviders,
-                whisperModel:     root.whisperModel,
                 whisperLang:      root.whisperLang,
                 systemPrompt:     root.systemPrompt
             }

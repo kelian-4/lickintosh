@@ -62,6 +62,7 @@ Singleton {
     function run(name) {
         if (name === "writing") root.writing()
         else if (name === "screen") root.screen()
+        else if (name === "dictation") DictationState.toggle()
         else root.toggle(name)
     }
 

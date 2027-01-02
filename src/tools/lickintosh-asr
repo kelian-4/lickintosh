@@ -1,0 +1,73 @@
+#!/bin/sh
+PATH="$HOME/.local/bin:$HOME/.cargo/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+export PATH
+REV=82df8aaa266baacd80f54f80459028dd24e55b31
+URL="${LICKINTOSH_TINYASR_URL:-https://github.com/dkaraush/tinyasr}"
+MODELS="${LICKINTOSH_TINYASR_MODELS:-https://huggingface.co/TelegramMessenger/TinyASR/resolve/688bb321efd4609a4ff1378647faba0a6ce4e48e/models}"
+VAD_SHA=4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13
+FR_SHA=bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226
+EN_SHA=7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20
+LK=lickintosh
+[ "${LICKINTOSH_DEV:-}" = 1 ] && LK=lickintosh-dev
+DATA="${LICKINTOSH_DATA:-${XDG_DATA_HOME:-$HOME/.local/share}/$LK}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SRC="$DATA/build/tinyasr"
+BIN="$DATA/bin/lickintosh-asr"
+DIR="$DATA/tinyasr"
+
+die() { echo "lickintosh-asr: $*" >&2; exit 1; }
+
+pack() {
+    case "$1" in
+        fr*|de*) echo fr-de ;;
+        en*|es*|it*|pt*) echo en-es-it-pt ;;
+        *) return 1 ;;
+    esac
+}
+
+model() {
+    archive="${DIR:?}/${1:?}"
+    [ -s "${archive%.gz}" ] && return 0
+    curl -fsSL -o "$archive" "$MODELS/$1" || die "telechargement impossible : $1"
+    echo "$2  $archive" | sha256sum -c - >/dev/null 2>&1 || die "empreinte incorrecte : $1"
+    gunzip -f "$archive" || die "decompression impossible : $1"
+}
+
+build() {
+    for tool in git cargo cc curl sha256sum gunzip; do
+        command -v "$tool" >/dev/null 2>&1 || die "prerequis manquant : $tool"
+    done
+    mkdir -p "$SRC" "$DATA/bin" "$DIR" || exit 1
+    if [ ! -x "$BIN" ] || [ "$(cat "$BIN.rev" 2>/dev/null)" != "$REV" ] || [ "$HERE/lickintosh-asr.c" -nt "$BIN" ]; then
+        [ -d "$SRC/.git" ] || git -C "$SRC" init -q || die "git init"
+        git -C "$SRC" remote get-url origin >/dev/null 2>&1 || git -C "$SRC" remote add origin "$URL" || die "git remote"
+        git -C "$SRC" sparse-checkout set --no-cone /Cargo.toml /src/ /include/ || die "git sparse-checkout"
+        GIT_TERMINAL_PROMPT=0 git -C "$SRC" fetch -q --depth 1 --filter=blob:none origin "$REV" || die "telechargement impossible"
+        git -C "$SRC" checkout -q -f "$REV" || die "version introuvable : $REV"
+        (cd "$SRC" && CARGO_TARGET_DIR="$SRC/target" cargo build --release --features c-api) || die "echec de la compilation (Rust 1.85 minimum)"
+        cc -O2 -I"$SRC/include" -o "$BIN.new" "$HERE/lickintosh-asr.c" "$SRC/target/release/libtinyasr.a" -lpthread -ldl -lm || die "echec de l'edition de liens"
+        mv -f "$BIN.new" "$BIN" || die "installation impossible : $BIN"
+        echo "$REV" > "$BIN.rev"
+        rm -rf "${SRC:?}"
+    fi
+    model silero_vad.onnx.gz "$VAD_SHA"
+    model fr-de.tzf.gz "$FR_SHA"
+    model en-es-it-pt.tzf.gz "$EN_SHA"
+    echo "TinyASR installe"
+}
+
+transcribe() {
+    [ -x "$BIN" ] || die "non installe"
+    name="$(pack "$2")" || die "langue non installee : $2"
+    out="$("$BIN" "$DIR/$name.tzf" "$DIR/silero_vad.onnx" "$2" "$1")" || exit 1
+    printf '%s\n' "$out" | python3 -c 'import json,sys
+words = [p["text"].strip() for line in sys.stdin if line.strip() for p in json.loads(line)]
+print(" ".join(w for w in words if w))'
+}
+
+case "${1:-build}" in
+    build) build ;;
+    transcribe) [ $# -eq 3 ] || die "usage: transcribe FICHIER.wav LANGUE"; transcribe "$2" "$3" ;;
+    status) [ -x "$BIN" ] && echo "TinyASR : installe" || echo "TinyASR : non installe" ;;
+    *) echo "usage: lickintosh-asr [build | transcribe FICHIER.wav LANGUE | status]" >&2; exit 2 ;;
+esac

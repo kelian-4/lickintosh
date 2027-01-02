@@ -386,6 +386,7 @@ Scope {
         { title: I18n.tr("Outils d'écriture"), description: "SUPER + W", icon: "notch/list.svg", tool: "writing", keywords: ["writing", "ecriture", "corriger", "reformuler"], instantClose: true },
         { title: I18n.tr("Contexte d'écran"), description: "SUPER + I", icon: "search.svg", tool: "screen", keywords: ["screen", "ecran", "ocr", "visuel"], instantClose: true },
         { title: I18n.tr("Journal"), description: "SUPER + J", icon: "notch/list.svg", tool: "journal", keywords: ["journal", "diary", "note"], instantClose: true },
+        { title: I18n.tr("Dictée"), description: "SUPER + N", icon: "notch/tool.svg", tool: "dictation", keywords: ["dictee", "dictation", "voix"], instantClose: true },
         { title: I18n.tr("Overlay de jeu"), description: "SUPER + G", icon: "indicator.svg", tool: "overlay", keywords: ["game", "jeu", "overlay"], instantClose: true }
     ]
 
@@ -1109,6 +1110,7 @@ Scope {
  out.push({ title: I18n.tr("Outils d'écriture"), description: "SUPER + W", icon: "notch/list.svg", tool: "writing", instantClose: true })
                                                     out.push({ title: I18n.tr("Contexte d'écran"), description: "SUPER + I", icon: "search.svg", tool: "screen", instantClose: true })
                                                     out.push({ title: I18n.tr("Journal"), description: "SUPER + J", icon: "notch/list.svg", tool: "journal", instantClose: true })
+                                                    out.push({ title: I18n.tr("Dictée"), description: "SUPER + N", icon: "notch/tool.svg", tool: "dictation", instantClose: true })
                                                     out.push({ title: I18n.tr("Overlay de jeu"), description: "SUPER + G", icon: "indicator.svg", tool: "overlay", instantClose: true })
                                                     out.push({ title: I18n.tr("Événement"), description: "Prefix: >rdv demain 15h dentiste", icon: "notch/plus-circle.svg", dummy: true, targetPrefix: ">rdv " })
                                                     out.push({ title: "Todo",            description: "Prefix: >+ ou >todo — vide pour voir la liste",    icon: "notch/check-circle.svg",               dummy: true, targetPrefix: ">todo " })

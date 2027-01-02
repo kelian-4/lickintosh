@@ -26,6 +26,7 @@ ContentSection {
         { id: "writing",        name: I18n.tr("Outils d'écriture") },
         { id: "screenContext",  name: I18n.tr("Contexte d'écran") },
         { id: "journal",        name: I18n.tr("Journal") },
+        { id: "dictation",      name: I18n.tr("Dictée") },
         { id: "gameOverlay",    name: I18n.tr("Overlay de jeu") },
         { id: "assistant",      name: I18n.tr("Assistant IA") },
         { id: "launchpad",      name: I18n.tr("Applications") },
