@@ -306,8 +306,8 @@ Singleton {
     function detached(cmd) { Quickshell.execDetached(["sh", "-c", cmd]) }
     readonly property string startCmd: "setsid sh " + q(shellInstallDir + "/tools/lickintosh-start") + " >/dev/null 2>&1 &"
     function startShell() { detached(startCmd) }
-    function stopShell() { detached("pkill -f '[l]ickintosh-start'; qs -c lickintosh kill") }
-    function restartShell() { detached("pkill -f '[l]ickintosh-start'; qs -c lickintosh kill >/dev/null 2>&1; for i in $(seq 50); do pgrep -fx '(.*/)?(qs|quickshell) (-c|--config) lickintosh' >/dev/null || break; sleep 0.2; done; " + startCmd) }
+    function stopShell() { detached("pkill -f '[l]ickintosh-start$'; qs -c lickintosh kill") }
+    function restartShell() { detached("pkill -f '[l]ickintosh-start$'; qs -c lickintosh kill >/dev/null 2>&1; for i in $(seq 50); do pgrep -fx '(.*/)?(qs|quickshell) (-c|--config) lickintosh' >/dev/null || break; sleep 0.2; done; " + startCmd) }
     function lockScreen() { detached("qs -c lickintosh ipc call lock lock") }
     function openPath(p) { Quickshell.execDetached(["xdg-open", p]) }
 
